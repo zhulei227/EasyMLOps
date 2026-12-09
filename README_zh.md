@@ -342,6 +342,7 @@ table.transform_single(x_test.to_dict("record")[0])
 |------|------|
 | **DecisionModelPipe** | 类 Jev 决策模型 pipe：state + typed questions(choice/score/noul) → 校准概率，单次前向非自回归；后端 laya(本地)/service(Jev 兼容 HTTP) |
 | **LoRAFineTuner** | LoRA/QLoRA 微调：`auto_adapt()` 自动推断 target_modules，`train_sft`/`train_decision`/`load_adapter`/`merge_and_export` |
+| **DecisionModelServer** | 服务化部署模板：决策管道一键暴露为 Jev 兼容 HTTP `/v1/systemone`（默认+动态题目），与 service 后端客户端对偶互调 |
 | **DecisionSampleGenerator** | 带标签表格 → Jev 契约微调样本（criteria 数据派生，split 可复现） |
 
 > 生态：Jev/OneJev/Jeff/Laya（<1B 决策模型，毫秒级单次前向）；完整链路

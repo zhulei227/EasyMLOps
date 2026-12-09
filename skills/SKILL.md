@@ -187,6 +187,7 @@ pip install "numpy<2" "Pillow<10" "torch>=1.12.0" "torchvision>=0.13.0"
 | 端到端完整示例 | [10_example.md](./references/docs/10_example.md) |
 | YOLO 视觉任务 | [11_yolo.md](./references/docs/11_yolo.md) |
 | OCR 文本识别 | [12_ocr.md](./references/docs/12_ocr.md) |
+| LLM/决策模型（类 Jev 生态）与 LoRA 微调 | [13_llm.md](./references/docs/13_llm.md) |
 
 ## Kaggle 优胜方案挖掘（kaggle_solutions/ 子技能，离线自包含）
 

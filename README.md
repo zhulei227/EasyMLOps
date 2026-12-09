@@ -344,6 +344,7 @@ The Table Pipeline is the core module for tabular data processing.
 |-------|-------------|
 | **DecisionModelPipe** | Jev-like decision pipe: state + typed questions(choice/score/noul) → calibrated probabilities in a single forward pass; backends laya(local)/service(Jev-compatible HTTP) |
 | **LoRAFineTuner** | LoRA/QLoRA fine-tuning: `auto_adapt()` infers target_modules, `train_sft`/`train_decision`/`load_adapter`/`merge_and_export` |
+| **DecisionModelServer** | Serving template: expose a decision pipeline as a Jev-compatible HTTP `/v1/systemone` (default + dynamic questions), dual with the service-backend client |
 | **DecisionSampleGenerator** | Labeled table data → Jev-contract fine-tuning samples (criteria derived from data, reproducible split) |
 
 > Ecosystem: Jev/OneJev/Jeff/Laya (<1B decision models, millisecond single forward);

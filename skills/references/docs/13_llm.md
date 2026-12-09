@@ -1,0 +1,132 @@
+﻿# LLM/决策模型 (easymlops.llm)
+
+类 Jev 生态的决策模型与微调工具集。文档对照 easymlops 0.2.13 实测校正
+（mock 引擎/服务契约/tiny 模型 LoRA 全部真实执行；laya 真实推理需 py3.9+，见文末约束）。
+
+## 模块导入
+
+```python
+from easymlops.llm import (DecisionModelPipe, DecisionSampleGenerator,
+                           LoRAFineTuner, DecisionModelServer)
+```
+
+## 1. Jev 生态与决策模型范式
+
+"System One 决策模型"：输入 **state**（文本/JSON/对话）+ **typed questions**，
+**单次前向**返回校准概率——非自回归、无文本生成、无解析幻觉、毫秒级。
+
+| 模型族 | 说明 |
+|--------|------|
+| Jev（TypeSafe） | 托管闭源，范式鼻祖 |
+| OneJev（0.8B-27B） | 多模态（截图/照片/视频/文本），Qwen3.5 架构 |
+| Jeff（firelex，0.8B/2B） | Jev 兼容零样本分类微调，22-28ms/决策 |
+| Laya（421M/322M） | Apache-2.0 本地决策模型，非自回归，CPU 可跑（`pip install laya`） |
+
+三种决策原语：
+- **choice**：从选项中选一个标签（路由/意图分类）
+- **score**：序数评分量表的期望等级（紧急程度）
+- **noul**：P(true) 校准概率（护栏/风险判断）
+
+## 2. DecisionModelPipe（决策 pipe）
+
+```python
+import pandas as pd
+from easymlops.llm import DecisionModelPipe
+
+df = pd.DataFrame({"text": ["我要退款", "物流太慢了"]})
+QUESTIONS = [
+    {"name": "intent", "type": "choice", "instructions": "用户意图",
+     "criteria": {"refund": "退款", "logistics": "物流", "other": "其他"}},
+    {"name": "urgency", "type": "score", "criteria": ["lvl0", "lvl1", "lvl2"]},
+    {"name": "is_angry", "type": "noul", "instructions": "是否愤怒语气"},
+]
+pipe = DecisionModelPipe(questions=QUESTIONS, backend="laya", state_col="text")
+pipe.fit(df)
+out = pipe.transform(df.copy())   # 追加 intent_pred/intent_refund/... 列
+single = pipe.transform_single({"text": "我要退款"})
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| questions | list | 必填 | 题目定义（name/type/instructions/criteria） |
+| backend | str | "laya" | "laya"(本地 Router) / "service"(Jev 兼容 HTTP) |
+| state_col | str | "state" | 输入 state 列名 |
+| api_base/api_key | str | None/"EMPTY" | service 后端地址与密钥 |
+| min_confidence | float | None | laya 置信度门控（低于弃权） |
+
+输出契约：
+- choice → `{name}_pred`（标签）+ `{name}_{opt}`（各选项概率列）
+- score → `{name}_pred` + `{name}_level`（等级序号）+ `{name}_{lvl}`（分布）
+- noul → `{name}_p`（P(true)）
+
+payload 字段异常时安全降级为 None（含 `{q}_error` 列说明）。
+
+## 3. DecisionSampleGenerator（微调样本生成）
+
+```python
+from easymlops.llm import DecisionSampleGenerator
+
+gen = DecisionSampleGenerator(
+    questions=[{"name": "intent", "type": "choice", "instructions": "用户意图"}],
+    text_col="text", random_state=42)
+samples = gen.generate(df, label_map={"intent": "label"})   # → Jev 契约样本
+train, val = gen.split(samples, val_ratio=0.2)              # 可复现切分
+```
+
+- choice 的 criteria 未显式给出时**从数据派生**；显式给出则为**封闭标签空间**
+  （数据中的未知标签行自动跳过，`gen.last_skipped_` 报告）
+- noul 标签布尔化兼容 1/0/true/yes/是 等
+
+## 4. LoRAFineTuner（微调接口）
+
+```python
+from easymlops.llm import LoRAFineTuner
+
+tuner = LoRAFineTuner("OmniJev/OneJev-0.8B", lora_rank=8, use_qlora=False)
+info = tuner.auto_adapt()          # 自动推断 target_modules（扫描全部投影层）
+tuner.train_sft(samples, output_dir="adapter_out", epochs=3)   # 通用因果 LM SFT
+tuner.train_decision(samples, output_dir="adapter_out")        # Jev 契约样本(causal 骨干)
+tuner.load_adapter("adapter_out")  # 挂载 adapter 推理
+tuner.merge_and_export("merged")   # 合并导出完整模型(可再服务化)
+```
+
+- `auto_adapt()`：扫描 nn.Linear **与 GPT 系 Conv1D**，按名称规则选出注入点；
+  扫描失败回退 peft `all-linear`——OneJev/Jeff（Qwen3.5 系）、Laya（ModernBERT 系）、
+  GPT 系零配置适配
+- `train_decision`：causal 系骨干把决策样本转 SFT 文本；modernbert 系提示使用
+  laya 官方微调配方
+- QLoRA 需 `pip install bitsandbytes`；<1B 模型 LoRA 单卡 8GB 可跑
+
+## 5. DecisionModelServer（服务化部署模板）
+
+```python
+from easymlops.llm import DecisionModelServer
+
+server = DecisionModelServer(pipe)     # pipe 为已装配的 DecisionModelPipe
+server.run(host="0.0.0.0", port=8900)  # 或 app = server.build_app() 交给 gunicorn
+```
+
+- `POST /v1/systemone` `{"state": ..., "questions": 可选}` → 引擎 payload 透传
+  （questions 缺省用 pipe 装配的默认题目；本地 laya 后端支持动态题目）
+- `GET /health` → 状态 + 题目清单
+- 与客户端对偶：`DecisionModelPipe(backend="service", api_base="http://host:8900")`
+  直接指向本服务（验收含闭环互调一致性测试）
+
+## 6. 完整链路
+
+```
+表格数据 → DecisionSampleGenerator.generate/split → LoRAFineTuner.train_decision
+  → adapter → load_adapter 推理 / merge_and_export 导出
+  → DecisionModelServer 服务化 ⇄ DecisionModelPipe(backend="service") 客户端
+```
+
+端到端可执行示例见 `docs/llm_decision_demo.ipynb`（mock 引擎 + tiny 模型，CPU 可跑）。
+
+## 版本实测陷阱
+
+- **laya 真实推理需 py3.9+**：transformers>=4.48 才支持 ModernBERT，py3.8 上限 4.46；
+  py3.8 环境用 service 后端或 mock。测试开关：设 `EASYMLOPS_TEST_REAL_LAYA=1`
+  （checkpoint 经 `HF_ENDPOINT=https://hf-mirror.com` 下载）
+- peft 0.13 验证通过（tiny GPT2 CPU LoRA 训练 + adapter 管理 + 合并导出）
+- Laya 已知限制（官方文档）：高基数标签空间（>20 选项）精度下降；选项位置偏差；
+  multilingual 检查点未拟合温度（需自行校准）
