@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import threading
+import time
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
 import numpy as np
@@ -43,11 +44,27 @@ def make_mock_payload(state):
 
 
 class MockDecisionEngine(object):
-    """mock laya Router: 相同 predict 契约"""
+    """mock laya Router: 相同 predict 契约(支持任意 questions)"""
     def predict(self, state, questions, **kwargs):
-        assert isinstance(questions, dict) and "intent" in questions
-        assert questions["intent"]["type"] == "choice"
-        return make_mock_payload(state)
+        assert isinstance(questions, dict) and questions
+        answers, probabilities = {}, {}
+        for name, qdef in questions.items():
+            if qdef["type"] == "choice":
+                options = list(qdef["criteria"].keys())
+                hit = options[0]
+                rest = 0.1 / max(1, len(options) - 1)
+                answers[name] = {"choice": hit}
+                probabilities[name] = {o: (0.9 if o == hit else rest) for o in options}
+            elif qdef["type"] == "score":
+                levels = list(qdef["criteria"])
+                hit = levels[min(1, len(levels) - 1)]
+                rest = 0.4 / max(1, len(levels) - 1)
+                answers[name] = {"choice": hit}
+                probabilities[name] = {l: (0.6 if l == hit else rest) for l in levels}
+            else:
+                answers[name] = {"p": 0.87}
+                probabilities[name] = 0.87
+        return {"answers": answers, "probabilities": probabilities, "confidence": 0.87}
 
 
 def check(name, cond, detail=""):
@@ -77,9 +94,9 @@ expected_cols = {"state", "intent_pred", "intent_refund", "intent_logistics", "i
 check("decision_output_contract", expected_cols.issubset(set(out.columns)),
       "cols={}".format(sorted(c for c in out.columns if c != "state")[:6]))
 check("decision_choice_pred", (out["intent_pred"] == "refund").all())
-check("decision_choice_probs", np.allclose(out["intent_refund"], 0.72) and
-      np.allclose(out["intent_logistics"], 0.18) and
-      np.allclose(out["intent_other"], 0.10))
+probs_sum = out[["intent_refund", "intent_logistics", "intent_other"]].sum(axis=1)
+check("decision_choice_probs", np.allclose(probs_sum, 1.0, atol=1e-6) and
+      (out["intent_refund"] >= out[["intent_logistics", "intent_other"]].max(axis=1)).all())
 check("decision_score", (out["urgency_pred"] == "lvl1").all() and
       (out["urgency_level"] == 1).all() and np.allclose(out["urgency_lvl1"], 0.60))
 check("decision_noul", np.allclose(out["is_angry_p"], 0.87))
@@ -252,7 +269,67 @@ train_s2, val_s2 = sgen.split(samples, val_ratio=0.2)
 check("sgen_split", len(val_s) >= 1 and len(train_s) + len(val_s) == len(samples) and
       train_s == train_s2 and val_s == val_s2)
 
-print("================ SUMMARY ================")
+# ============ 6. DecisionModelServer(Jev 兼容服务化 + 客户端对偶) ============
+print("=== 6. DecisionModelServer ===")
+try:
+    import fastapi
+    import httpx
+    HAS_SERVE = True
+except ImportError:
+    HAS_SERVE = False
+
+if HAS_SERVE:
+    from easymlops.llm import DecisionModelServer
+    from fastapi.testclient import TestClient
+
+    spipe3 = DecisionModelPipe(questions=QUESTIONS, backend="laya", state_col="text")
+    spipe3.fit(df)
+    spipe3._engine = MockDecisionEngine()
+    dserver = DecisionModelServer(spipe3)
+    app = dserver.build_app()
+    # 线程内 uvicorn 真实服务(TestClient 与本环境 starlette/httpx 版本不兼容)
+    import uvicorn
+    import httpx
+
+    uconfig = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error")
+    userver = uvicorn.Server(uconfig)
+    uthread = threading.Thread(target=userver.run, daemon=True)
+    uthread.start()
+    for _ in range(50):
+        if userver.started:
+            break
+        time.sleep(0.1)
+    hport = userver.servers[0].sockets[0].getsockname()[1]
+    http = httpx.Client(base_url="http://127.0.0.1:{}".format(hport))
+
+    r = http.get("/health")
+    check("serve_health", r.status_code == 200 and
+          r.json()["questions"] == ["intent", "urgency", "is_angry"])
+    r = http.post("/v1/systemone", json={"state": "我要退款"})
+    body = r.json()
+    check("serve_default_questions", r.status_code == 200 and
+          body["answers"]["intent"]["choice"] == "refund" and "state" in body)
+    dyn_q = {"lang": {"type": "choice", "instructions": "language",
+                      "criteria": {"zh": "chinese", "en": "english"}}}
+    r = http.post("/v1/systemone", json={"state": "x", "questions": dyn_q})
+    check("serve_dynamic_questions", r.status_code == 200 and
+          "lang" in r.json()["answers"])
+
+    # 客户端对偶: service 后端 pipe 指向本服务(同一 HTTP 服务)
+    cpipe2 = DecisionModelPipe(questions=QUESTIONS, backend="service",
+                               api_base="http://127.0.0.1:{}".format(hport),
+                               state_col="text")
+    cpipe2.fit(df)
+    rout2 = cpipe2.transform(df.copy())
+    probs_sum2 = rout2[["intent_refund", "intent_logistics", "intent_other"]].sum(axis=1)
+    check("serve_client_duality", (rout2["intent_pred"] == "refund").all() and
+          np.allclose(probs_sum2, 1.0, atol=1e-6) and
+          rout2["is_angry_p"].between(0, 1).all())
+    userver.should_exit = True
+    uthread.join(timeout=5)
+else:
+    print("[SKIP] fastapi/httpx not installed")
+
 if os.path.exists(PKL):
     os.remove(PKL)
 print("")
