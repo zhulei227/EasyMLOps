@@ -333,6 +333,58 @@ else:
 if os.path.exists(PKL):
     os.remove(PKL)
 print("")
+
+# ============ 7. DecisionModelEvaluator + TemperatureCalibrator ============
+print("=== 7. evaluator + temperature calibration ===")
+from easymlops.llm import DecisionModelEvaluator, TemperatureCalibrator
+from easymlops.llm.eval import expected_calibration_error
+
+rng_e = np.random.RandomState(11)
+n_e = 400
+overconfident = pd.DataFrame({
+    "intent_pred": ["refund"] * n_e,
+    "intent_refund": [0.95] * n_e,
+    "intent_logistics": [0.03] * n_e,
+    "intent_other": [0.02] * n_e,
+    "is_angry_p": rng_e.uniform(0.95, 0.99, n_e),
+})
+true_labels = pd.DataFrame({
+    "label": rng_e.choice(["refund", "logistics"], n_e),   # 50% 正确
+    "angry": rng_e.choice([0, 1], n_e),                    # 50% 为真
+})
+
+ev = DecisionModelEvaluator(questions=QUESTIONS)
+report = ev.evaluate(true_labels, overconfident,
+                     label_map={"intent": "label", "is_angry": "angry"})
+check("eval_high_ece_choice", abs(report["intent"]["accuracy"] - 0.5) < 0.05 and
+      report["intent"]["ece"] > 0.4,
+      "acc={} ece={}".format(report["intent"]["accuracy"], report["intent"]["ece"]))
+check("eval_high_ece_noul", report["is_angry"]["auc"] is not None and
+      report["is_angry"]["ece"] > 0.4,
+      "auc={} ece={}".format(report["is_angry"]["auc"], report["is_angry"]["ece"]))
+
+calib = TemperatureCalibrator()
+p_val = np.full(200, 0.95)
+y_val = rng_e.choice([0, 1], 200)
+calib.fit(p_val, y_val)
+p_cal = calib.transform(np.full(200, 0.95))
+ece_before, _ = expected_calibration_error(np.full(200, 0.95), y_val)
+ece_after, _ = expected_calibration_error(np.asarray(p_cal), y_val)
+check("calib_temperature_fitted", calib.temperature > 1.0 and
+      0.3 < float(np.mean(p_cal)) < 1.0,
+      "T={:.2f} mean_p_cal={:.3f}".format(calib.temperature, float(np.mean(p_cal))))
+check("calib_reduces_ece", ece_after < ece_before,
+      "before={:.3f} after={:.3f}".format(ece_before, ece_after))
+c2 = TemperatureCalibrator()
+c2.set_params({**c2.get_params(), "temperature": calib.temperature})
+check("calib_params_roundtrip", abs(c2.temperature - calib.temperature) < 1e-12)
+
+p_well = np.concatenate([np.full(100, 0.7), np.full(100, 0.3)])
+y_well = np.concatenate([rng_e.binomial(1, 0.7, 100), rng_e.binomial(1, 0.3, 100)])
+ece_well, bins_well = expected_calibration_error(p_well, y_well)
+check("ece_well_calibrated", ece_well < 0.1 and len(bins_well) >= 2,
+      "ece={:.3f}".format(ece_well))
+
 print("================ SUMMARY ================")
 print("PASS: {}, FAIL: {}".format(len(PASS), len(FAIL)))
 if FAIL:

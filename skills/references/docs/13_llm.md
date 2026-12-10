@@ -112,7 +112,28 @@ server.run(host="0.0.0.0", port=8900)  # 或 app = server.build_app() 交给 gun
 - 与客户端对偶：`DecisionModelPipe(backend="service", api_base="http://host:8900")`
   直接指向本服务（验收含闭环互调一致性测试）
 
-## 6. 完整链路
+## 6. 评估与校准（DecisionModelEvaluator / TemperatureCalibrator）
+
+```python
+from easymlops.llm import DecisionModelEvaluator, TemperatureCalibrator
+
+ev = DecisionModelEvaluator(questions=QUESTIONS, n_bins=10)
+report = ev.evaluate(df, out, label_map={"intent": "label", "is_angry": "angry"})
+print(report["intent"]["accuracy"], report["intent"]["ece"])   # ECE 是 Jev 生态核心指标
+print(report["is_angry"]["bins"])                              # 置信度分桶报告
+
+calib = TemperatureCalibrator()
+calib.fit(val_p, val_labels)        # 验证集拟合温度(标准 logit 参数化, T>1 降自信)
+calibrated_p = calib.transform(test_p)
+```
+
+- 评估按题型：choice 准确率（选中项概率为 confidence）、noul AUC（秩统计，无
+  sklearn 依赖）、score 等级 MAE；全部附 ECE 与分桶报告
+- `label_map` 可部分覆盖（缺标签的题目标记 `skipped`）
+- Laya 官方坦承检查点过度自信（multilingual 未拟合温度）——TemperatureCalibrator
+  在验证集上拟合 T 最小化 NLL，把过度自信概率拉回校准
+
+## 7. 完整链路
 
 ```
 表格数据 → DecisionSampleGenerator.generate/split → LoRAFineTuner.train_decision

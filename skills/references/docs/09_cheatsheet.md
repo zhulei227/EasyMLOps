@@ -220,6 +220,8 @@
 | LoRAFineTuner | LoRA/QLoRA 微调接口：auto_adapt() 自动推断 target_modules（扫描全部投影层，兼容 GPT 系 Conv1D/ModernBERT/Qwen 系），train_sft/train_decision, load_adapter, merge_and_export | model_id, lora_rank, lora_alpha, use_qlora, local_path |
 | DecisionSampleGenerator | 微调样本生成：带标签表格 → Jev 契约样本({"state","questions","answers"})，criteria 从数据派生(显式给出则为封闭空间)，split 可复现 | questions, text_col, random_state |
 | DecisionModelServer | 服务化部署模板：把已装配的 DecisionModelPipe 暴露为 Jev 兼容 HTTP(POST /v1/systemone, GET /health)，与 service 后端客户端对偶；依赖 fastapi+uvicorn | pipe, build_app()/run(host, port) |
+| DecisionModelEvaluator | 决策模型评估：choice 准确率/noul AUC/score MAE + **ECE 校准误差** + 置信度分桶；label_map 可部分覆盖(缺标签题 skipped) | questions, n_bins; evaluate(df, out, label_map) |
+| TemperatureCalibrator | 温度缩放校准(标准 logit 参数化, T>1 降自信)：验证集数值梯度拟合 T 最小化 NLL，把过度自信概率拉回校准 | max_iter, lr; fit(probs, labels)/transform(probs)/get_params |
 
 > 后端 "laya"：本地 `pip install laya`（421M/322M 非 AR 决策模型，CPU 可跑，Apache-2.0）；
 > 后端 "service"：Jev 兼容 HTTP `POST {api_base}/v1/systemone`（Jeff-serve/laya serve/OneJev）。
