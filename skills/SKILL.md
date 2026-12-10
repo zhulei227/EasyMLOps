@@ -108,10 +108,10 @@ python scripts/deploy_fastapi.py   # 然后访问 http://127.0.0.1:8901/health �
 
 ## 离线安装
 
-skill 已随附 wheel（`assets/easymlops-0.2.10-py3-none-any.whl`，与 PyPI 最新版本一致），可直接本地化安装：
+skill 已随附 wheel（`assets/easymlops-0.2.15-py3-none-any.whl`，与 PyPI 最新版本一致），可直接本地化安装：
 
 ```bash
-pip install <本skill目录>/assets/easymlops-0.2.10-py3-none-any.whl
+pip install <本skill目录>/assets/easymlops-0.2.15-py3-none-any.whl
 ```
 
 注意：wheel 不携带依赖，核心功能仍需安装 lightgbm、scikit-learn、pandas；0.2.4 起 psutil、matplotlib、arch（GARCH）已在依赖声明中；时序深度模型另需 torch，部署另需 fastapi、uvicorn。
@@ -303,7 +303,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | LoRAFineTuner | `easymlops.llm`（v0.2.12，需 transformers+peft） | LoRA/QLoRA 微调：`auto_adapt()` 自动推断 target_modules（兼容 GPT 系 Conv1D/Qwen/ModernBERT），`train_sft`/`train_decision`/`load_adapter`/`merge_and_export`；<1B 模型单卡 8GB 可跑 |
 | DecisionSampleGenerator | `easymlops.llm`（v0.2.12） | 微调训练数据流水线：带标签表格 → Jev 契约样本；choice 的 criteria 从数据派生（显式给出则为封闭标签空间，未知标签行跳过）；`split` 可复现。完整链路：generate → split → tuner.train_decision |
 | DecisionModelServer | `easymlops.llm`（v0.2.13，需 fastapi+uvicorn） | 服务化部署模板：`DecisionModelServer(pipe).run(port=8900)` 把决策管道暴露为 Jev 兼容 HTTP `/v1/systemone`（默认题目 + 动态题目透传），与 `backend="service"` 客户端对偶互调 |
-| DecisionModelEvaluator / TemperatureCalibrator | `easymlops.llm`（v0.2.14） | 决策模型质量评估（choice 准确率/noul AUC/score MAE + ECE 校准误差 + 置信度分桶）与温度缩放校准（标准 logit 参数化，验证集拟合 T 降过度自信——Jev 生态核心指标） |
+| DecisionModelEvaluator / TemperatureCalibrator | `easymlops.llm`（v0.2.15） | 决策模型质量评估（choice 准确率/noul AUC/score MAE + ECE 校准误差 + 置信度分桶）与温度缩放校准（标准 logit 参数化，验证集拟合 T 降过度自信——Jev 生态核心指标） |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）
