@@ -183,6 +183,7 @@
 |------|------|---------|
 | TextTfidfSvd | 文本列 → TF-IDF → TruncatedSVD 压缩特征追加 | cols, n_components, tfidf_params, drop_origin_cols |
 | TextStatsFeatures | 文本统计特征：长度/词数/数字占比/大写占比（v0.2.7） | cols, drop_origin_cols |
+| TextEmbeddingPipe | 文本语义嵌入（v0.2.15）：transformers AutoModel mean pooling 句向量（384 维），L2 归一化，模型懒加载；补齐文本特征三板斧（统计→词袋→语义） | cols, model_name(all-MiniLM-L6-v2/bge-small-zh), max_length, normalize |
 
 ## 超参搜索 (tuner，v0.2.5，需 optuna)
 

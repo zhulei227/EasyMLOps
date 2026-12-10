@@ -184,3 +184,121 @@ class TextStatsFeatures(TablePipeObjectBase):
             for col in self.cols:
                 s.pop(col, None)
         return s
+
+
+class TextEmbeddingPipe(TablePipeObjectBase):
+    """
+    文本语义嵌入特征（v0.2.15 新增）：文本列 → 预训练句向量（transformers
+    AutoModel mean pooling），补齐文本特征三板斧的语义层
+    （TextStats 统计 → TextTfidfSvd 词袋 → TextEmbedding 语义）。
+
+    模型懒加载；save/load 持久化配置，load 后按恢复参数重建模型。
+    输出列：`{col}_emb_{i}`（i=0..dim-1），可选 L2 归一化（余弦检索友好）。
+
+    Args:
+        cols: 文本列；None 表示全部 object 列
+        model_name: HF 模型名（推荐 "sentence-transformers/all-MiniLM-L6-v2"
+                    英文 ~90MB / "BAAI/bge-small-zh-v1.5" 中文 ~100MB，
+                    均为 encoder 模型，CPU 可跑）
+        max_length: 分词截断长度
+        batch_size: 批量编码大小
+        normalize: 是否 L2 归一化
+        device: "cpu"/"cuda"，None 自动
+        **kwargs: 其他父类参数
+
+    Example:
+        >>> from easymlops.table.text_features import TextEmbeddingPipe
+        >>> pipe = TextEmbeddingPipe(cols=["text"],
+        ...                          model_name="sentence-transformers/all-MiniLM-L6-v2")
+        >>> pipe.fit(df)
+        >>> out = pipe.transform(df)   # 追加 text_emb_0 ... text_emb_383 列
+    """
+
+    def __init__(self, cols, model_name="sentence-transformers/all-MiniLM-L6-v2",
+                 max_length=128, batch_size=32, normalize=True, device=None, **kwargs):
+        super().__init__(**kwargs)
+        self.cols = [cols] if isinstance(cols, str) else list(cols)
+        if len(self.cols) == 0:
+            raise Exception("TextEmbeddingPipe requires at least one text col")
+        self.model_name = model_name
+        self.max_length = int(max_length)
+        self.batch_size = int(batch_size)
+        self.normalize = bool(normalize)
+        self.device = device
+        self._tokenizer = None
+        self._model = None
+
+    def _load_model(self):
+        if self._model is None:
+            try:
+                import torch
+                from transformers import AutoModel, AutoTokenizer
+            except ImportError:
+                raise ImportError("TextEmbeddingPipe requires transformers+torch: "
+                                  "pip install transformers torch")
+            self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+            self._model = AutoModel.from_pretrained(self.model_name)
+            if self.device is None:
+                self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            self._model.to(self.device)
+            self._model.eval()
+        return self._model
+
+    def _encode(self, texts):
+        """批量编码 → (n, dim) numpy。"""
+        import torch
+        model = self._load_model()
+        vectors = []
+        with torch.no_grad():
+            for start in range(0, len(texts), self.batch_size):
+                batch = [t if isinstance(t, str) else "" for t in texts[start:start + self.batch_size]]
+                encoded = self._tokenizer(batch, padding=True, truncation=True,
+                                          max_length=self.max_length,
+                                          return_tensors="pt").to(self.device)
+                output = model(**encoded)
+                # mean pooling(含 attention mask 加权)
+                hidden = output.last_hidden_state
+                mask = encoded["attention_mask"].unsqueeze(-1).float()
+                summed = (hidden * mask).sum(dim=1)
+                counts = mask.sum(dim=1).clamp(min=1e-9)
+                mean = (summed / counts).cpu().numpy()
+                vectors.append(mean)
+        vec = np.concatenate(vectors, axis=0).astype(float)
+        if self.normalize:
+            norm = np.linalg.norm(vec, axis=1, keepdims=True)
+            vec = vec / np.clip(norm, 1e-9, None)
+        return vec
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        self._load_model()   # 触发模型加载/下载
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        result = s.copy()
+        for col in self.cols:
+            vec = self._encode(list(s[col].fillna("")))
+            for i in range(vec.shape[1]):
+                result["{}_emb_{}".format(col, i)] = vec[:, i]
+        return result
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        result = dict(s)
+        for col in self.cols:
+            vec = self._encode([s.get(col, "")])[0]
+            for i in range(len(vec)):
+                result["{}_emb_{}".format(col, i)] = float(vec[i])
+        return result
+
+    def udf_get_params(self) -> dict_type:
+        return {"model_name": self.model_name, "max_length": self.max_length,
+                "batch_size": self.batch_size, "normalize": self.normalize,
+                "device": self.device}
+
+    def udf_set_params(self, params: dict_type):
+        self.model_name = params["model_name"]
+        self.max_length = params["max_length"]
+        self.batch_size = params["batch_size"]
+        self.normalize = params["normalize"]
+        self.device = params["device"]
+        self._tokenizer = None
+        self._model = None   # load 后按恢复的参数重建模型

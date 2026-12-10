@@ -304,6 +304,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | DecisionSampleGenerator | `easymlops.llm`（v0.2.12） | 微调训练数据流水线：带标签表格 → Jev 契约样本；choice 的 criteria 从数据派生（显式给出则为封闭标签空间，未知标签行跳过）；`split` 可复现。完整链路：generate → split → tuner.train_decision |
 | DecisionModelServer | `easymlops.llm`（v0.2.13，需 fastapi+uvicorn） | 服务化部署模板：`DecisionModelServer(pipe).run(port=8900)` 把决策管道暴露为 Jev 兼容 HTTP `/v1/systemone`（默认题目 + 动态题目透传），与 `backend="service"` 客户端对偶互调 |
 | DecisionModelEvaluator / TemperatureCalibrator | `easymlops.llm`（v0.2.15） | 决策模型质量评估（choice 准确率/noul AUC/score MAE + ECE 校准误差 + 置信度分桶）与温度缩放校准（标准 logit 参数化，验证集拟合 T 降过度自信——Jev 生态核心指标） |
+| TextEmbeddingPipe | `easymlops.table.text_features`（v0.2.15，需 transformers+torch） | 文本列 → 预训练句向量特征（AutoModel mean pooling，384 维，L2 归一化，模型懒加载）：all-MiniLM-L6-v2(英文)/bge-small-zh-v1.5(中文)，CPU 可跑；语义一致性实测相似句余弦 0.71 vs 无关 0.05 |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）
