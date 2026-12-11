@@ -309,6 +309,10 @@ The Table Pipeline is the core module for tabular data processing.
 | **HillClimbingStackingClassification** | Classification hill climbing: per-class StratifiedKFold+AUC greedy weighting (v0.2.10) |
 | **TabNetClassification / TabNetRegression** | TabNet-style: sparsemax feature selection + multi-step decisions (v0.2.11, requires torch) |
 | **TextEmbeddingPipe** | Text semantic embeddings: pretrained sentence vectors (v0.2.16, requires transformers), English 384-dim / Chinese 512-dim + L2 normalization, dual-model semantics verified |
+| **AdversarialValidationPipe** | Adversarial validation: train/test distribution shift diagnosis + source-probability feature (v0.2.17) |
+| **MultiSeedAveragingPipe** | Multi-seed averaging ensemble: variance reduction (v0.2.17) |
+| **PolynomialInteractionPipe** | Pairwise polynomial interaction features for numeric columns (v0.2.17) |
+| **ThresholdOptimization** | Binary F1-optimal threshold search post-processing (v0.2.17) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end

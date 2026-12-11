@@ -450,3 +450,70 @@ class AnomalyScoreFeatures(TablePipeObjectBase):
         self.iforest_model = params["iforest_model"]
         self.impute_values_ = params["impute_values_"]
         self.feature_cols_ = params["feature_cols_"]
+
+
+class PolynomialInteractionPipe(TablePipeObjectBase):
+    """
+    多项式交互特征（v0.2.17 新增，源自 Kaggle: polynomial/interaction features）：
+    数值列的乘积交互项（degree=2, interaction_only）——LGBM 等树模型对
+    乘法交互不敏感，显式交互列常带来增益。
+
+    输出列：`{a}_x_{b}`（a<b 的两两乘积）。NaN 传播为 NaN（与乘法一致）。
+
+    Args:
+        cols: 参与交互的数值列（必填，>=2）
+        drop_origin_cols: 是否删除原数值列
+        **kwargs: 其他父类参数
+
+    Example:
+        >>> from easymlops.table.features import PolynomialInteractionPipe
+        >>> pipe = PolynomialInteractionPipe(cols=["amount", "price"])
+        >>> result = pipe.fit_transform(df)   # 追加 amount_x_price 列
+    """
+
+    def __init__(self, cols, drop_origin_cols=False, **kwargs):
+        super().__init__(**kwargs)
+        self.cols = [cols] if isinstance(cols, str) else list(cols)
+        if len(self.cols) < 2:
+            raise Exception("PolynomialInteractionPipe requires >=2 numeric cols")
+        self.drop_origin_cols = bool(drop_origin_cols)
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        missing = [c for c in self.cols if c not in s.columns]
+        if missing:
+            raise Exception("cols not in input: {}".format(missing))
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        result = s.copy()
+        for i in range(len(self.cols)):
+            for j in range(i + 1, len(self.cols)):
+                a, b = self.cols[i], self.cols[j]
+                result["{}_x_{}".format(a, b)] = \
+                    pd.to_numeric(result[a], errors="coerce") * \
+                    pd.to_numeric(result[b], errors="coerce")
+        if self.drop_origin_cols:
+            result = result.drop(columns=[c for c in self.cols
+                                          if c in result.columns])
+        return result
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        result = dict(s)
+        for i in range(len(self.cols)):
+            for j in range(i + 1, len(self.cols)):
+                a, b = self.cols[i], self.cols[j]
+                try:
+                    result["{}_x_{}".format(a, b)] = float(s[a]) * float(s[b])
+                except (TypeError, ValueError, KeyError):
+                    result["{}_x_{}".format(a, b)] = np.nan
+        if self.drop_origin_cols:
+            for c in self.cols:
+                result.pop(c, None)
+        return result
+
+    def udf_get_params(self) -> dict_type:
+        return {"cols": self.cols, "drop_origin_cols": self.drop_origin_cols}
+
+    def udf_set_params(self, params: dict_type):
+        self.cols = params["cols"]
+        self.drop_origin_cols = params["drop_origin_cols"]

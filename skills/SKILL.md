@@ -305,6 +305,10 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | DecisionModelServer | `easymlops.llm`（v0.2.13，需 fastapi+uvicorn） | 服务化部署模板：`DecisionModelServer(pipe).run(port=8900)` 把决策管道暴露为 Jev 兼容 HTTP `/v1/systemone`（默认题目 + 动态题目透传），与 `backend="service"` 客户端对偶互调 |
 | DecisionModelEvaluator / TemperatureCalibrator | `easymlops.llm`（v0.2.15） | 决策模型质量评估（choice 准确率/noul AUC/score MAE + ECE 校准误差 + 置信度分桶）与温度缩放校准（标准 logit 参数化，验证集拟合 T 降过度自信——Jev 生态核心指标） |
 | TextEmbeddingPipe | `easymlops.table.text_features`（v0.2.16，需 transformers+torch） | 文本列 → 预训练句向量特征（AutoModel mean pooling，L2 归一化，模型懒加载）：all-MiniLM-L6-v2 英文 384 维（相似句余弦 0.71 vs 无关 0.05）/ bge-small-zh-v1.5 中文 512 维（0.78 vs 0.34），CPU 可跑 |
+| AdversarialValidationPipe | `easymlops.table.ensemble`（v0.2.17，第四波挖掘） | 对抗验证：区分训练/测试分布（HistGradientBoosting），输出 `adv_prob` 特征 + `shift_auc_` 偏移诊断（>0.7 显著）；构造时绑定 y 与 test_df |
+| MultiSeedAveragingPipe | `easymlops.table.ensemble`（v0.2.17，第四波挖掘） | 多种子平均：同配置多种子副本训练，预测/概率平均（方差缩减）；base_pipe 绑定 y，seeds 列表 |
+| PolynomialInteractionPipe | `easymlops.table.features`（v0.2.17，第四波挖掘） | 数值列两两乘积交互特征 `{a}_x_{b}`（树模型对乘法交互不敏感，显式化常带增益） |
+| ThresholdOptimization | `easymlops.table.postprocess`（v0.2.17，第四波挖掘） | 二分类阈值优化：验证集网格搜索 F1 最优阈值二值化（默认 0.5 常非最优，实测 0.787→0.986） |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）

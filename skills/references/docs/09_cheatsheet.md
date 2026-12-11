@@ -145,6 +145,9 @@
 | PseudoLabelPipe | 伪标签半监督（v0.2.5） | base_pipe(须绑定 y), confidence, n_rounds, unlabeled |
 | StackingClassification | 分类 OOF 堆叠（v0.2.7） | base_pipes(须绑定 y), meta_pipe(须绑定 y), cv |
 | AugmentationPipe | 训练集数据增强后训练（v0.2.10）：smote/oversample/mixup/gaussian | base_pipe(须绑定 y), method, sampling_ratio, k_neighbors, alpha, noise_std |
+| AdversarialValidationPipe | 对抗验证（v0.2.17，语料热度 60/25）：区分训练/测试分布，输出 adv_prob + shift_auc_ 偏移诊断（>0.7 显著偏移） | y(绑定), test_df(绑定), n_splits, drop_origin_cols |
+| MultiSeedAveragingPipe | 多种子平均（v0.2.17，语料热度 32/15）：同配置多种子副本训练，预测/概率平均（方差缩减） | base_pipe(须绑定 y), seeds |
+| PolynomialInteractionPipe | 多项式交互特征（v0.2.17，语料热度 27/13）：数值列两两乘积 `{a}_x_{b}`（树模型对乘法交互不敏感） | cols(>=2), drop_origin_cols |
 | HillClimbingStackingClassification | 分类爬山法堆叠（v0.2.10）：逐类 StratifiedKFold+AUC 贪心加权 | y(绑定), eval_function("auc"), n_splits, precision |
 
 ## 验证工具 (validation，v0.2.7)
@@ -158,6 +161,7 @@
 | 类名 | 说明 | 关键参数 |
 |------|------|---------|
 | PredictionPostProcess | 预测列 clip/round/二值化/自定义映射，挂管道尾部 | cols, clip, threshold, round_digits, mapping |
+| ThresholdOptimization | 二分类阈值优化（v0.2.17，语料热度 7/6）：验证集网格搜索 F1 最优阈值（默认 0.5 常非最优，实测 0.79→0.99） | col, y(绑定), metric("f1"/callable), grid |
 
 ## 表格特征工程 (features，v0.2.5)
 

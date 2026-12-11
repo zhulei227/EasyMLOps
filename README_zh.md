@@ -309,6 +309,10 @@ table.transform_single(x_test.to_dict("record")[0])
 | **HillClimbingStackingClassification** | 分类爬山堆叠：逐类 StratifiedKFold+AUC 贪心加权（v0.2.10） |
 | **TabNetClassification / TabNetRegression** | TabNet 风格：sparsemax 特征选择 + 多步决策（v0.2.11，需 torch） |
 | **TextEmbeddingPipe** | 文本语义嵌入：预训练句向量特征（v0.2.16，需 transformers），英文 384 维 / 中文 512 维 + L2 归一化，双模型语义一致性实测 |
+| **AdversarialValidationPipe** | 对抗验证：训练/测试分布偏移诊断 + 来源概率特征（v0.2.17） |
+| **MultiSeedAveragingPipe** | 多种子平均集成：方差缩减（v0.2.17） |
+| **PolynomialInteractionPipe** | 数值列多项式交互特征（v0.2.17） |
+| **ThresholdOptimization** | 二分类 F1 最优阈值搜索后处理（v0.2.17） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
 > `docs/table_pipes_demo.ipynb`，验收测试见 `tests/test_*_pipes.py`。

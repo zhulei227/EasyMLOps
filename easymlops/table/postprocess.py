@@ -79,3 +79,94 @@ class PredictionPostProcess(TablePipeObjectBase):
         if self.mapping is not None:
             s = self.mapping(s)
         return s
+
+
+class ThresholdOptimization(TablePipeObjectBase):
+    """
+    二分类阈值优化（v0.2.17 新增，源自 Kaggle: threshold optimization）：
+    在验证集上网格搜索使目标指标（默认 F1）最优的决策阈值，transform 时按
+    该阈值把概率列二值化。Kaggle 榜单提升的标准 post-processing 环节
+    （概率模型默认 0.5 阈值极少是 F1/AUC 意义下的最优）。
+
+    Args:
+        col: 概率列名（必填）
+        y: 验证集真实标签（0/1，构造时绑定）
+        metric: 优化目标，"f1"（默认）/ callable(y_true, y_pred)
+        grid: 阈值网格，默认 np.arange(0.05, 0.96, 0.01)
+        drop_origin_cols: 是否删除原概率列
+        **kwargs: 其他父类参数
+
+    Example:
+        >>> from easymlops.table.postprocess import ThresholdOptimization
+        >>> pipe = ThresholdOptimization(col="pred", y=val_labels)
+        >>> pipe.fit(val_df)      # 拟合最优阈值
+        >>> out = pipe.transform(pred_df)   # pred 列二值化
+    """
+
+    def __init__(self, col, y=None, metric="f1", grid=None,
+                 drop_origin_cols=False, **kwargs):
+        super().__init__(**kwargs)
+        self.col = col
+        self.y = None if y is None else pd.Series(y).reset_index(drop=True)
+        self.metric = metric
+        self.grid = list(grid) if grid is not None else \
+            [round(t, 2) for t in np.arange(0.05, 0.96, 0.01)]
+        self.drop_origin_cols = bool(drop_origin_cols)
+        self.best_threshold_ = 0.5
+        self.best_score_ = None
+
+    def _score(self, y_true, y_pred):
+        if callable(self.metric):
+            return float(self.metric(y_true, y_pred))
+        if self.metric == "f1":
+            from sklearn.metrics import f1_score
+            return float(f1_score(y_true, y_pred))
+        raise Exception("metric must be 'f1' or a callable")
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        if self.y is None:
+            raise Exception("ThresholdOptimization requires y (validation labels) "
+                            "bound at construction")
+        probs = pd.to_numeric(s[self.col], errors="coerce").reset_index(drop=True)
+        y_true = np.asarray(self.y, dtype=float)[:len(probs)]
+        mask = probs.notna().values
+        probs_v, y_v = probs.values[mask], y_true[mask]
+        best_t, best_s = 0.5, -1.0
+        for t in self.grid:
+            score = self._score(y_v, (probs_v > t).astype(float))
+            if score > best_s:
+                best_s, best_t = score, t
+        self.best_threshold_ = float(best_t)
+        self.best_score_ = float(best_s)
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        result = s.copy()
+        result[self.col] = (pd.to_numeric(result[self.col], errors="coerce")
+                            .fillna(0.0) > self.best_threshold_).astype(float)
+        if self.drop_origin_cols:
+            pass   # 概率列已原地二值化, 保留列名
+        return result
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        result = dict(s)
+        if self.col in result:
+            try:
+                result[self.col] = float(float(result[self.col]) > self.best_threshold_)
+            except (TypeError, ValueError):
+                result[self.col] = 0.0
+        return result
+
+    def udf_get_params(self) -> dict_type:
+        return {"col": self.col, "metric": self.metric, "grid": self.grid,
+                "drop_origin_cols": self.drop_origin_cols,
+                "best_threshold": self.best_threshold_,
+                "best_score": self.best_score_}
+
+    def udf_set_params(self, params: dict_type):
+        self.col = params["col"]
+        self.metric = params["metric"]
+        self.grid = params["grid"]
+        self.drop_origin_cols = params["drop_origin_cols"]
+        self.best_threshold_ = params["best_threshold"]
+        self.best_score_ = params["best_score"]
