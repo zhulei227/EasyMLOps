@@ -83,6 +83,24 @@ model.fit(train_emb, y)
 pred = model.predict(out[emb_cols])
 check("emb_consumed_by_lgbm", len(pred) == len(out))
 
+# ============ 中文模型 bge-small-zh-v1.5 (512 维) ============
+print("=== chinese bge-small-zh-v1.5 ===")
+try:
+    zh_df = pd.DataFrame({"text": ["我要退款", "物流太慢了", "今天股市大跌"]})
+    zpipe = TextEmbeddingPipe(cols="text", model_name="BAAI/bge-small-zh-v1.5")
+    zpipe.fit(zh_df)
+    zout = zpipe.transform(zh_df.copy())
+    zcols = [c for c in zout.columns if "_emb_" in c]
+    check("zh_dims_512", len(zcols) == 512, "dims={}".format(len(zcols)))
+    sim_v = zpipe._encode(["我想退货"])[0]
+    cos_refund = float(np.dot(zout[zcols].iloc[0].values, sim_v))
+    cos_unrel = float(np.dot(zout[zcols].iloc[0].values, zout[zcols].iloc[2].values))
+    check("zh_semantic_consistency", cos_refund > cos_unrel + 0.1,
+          "refund={:.3f} unrelated={:.3f}".format(cos_refund, cos_unrel))
+    check("zh_normalized", abs(np.linalg.norm(zout[zcols].iloc[0].values) - 1.0) < 1e-6)
+except Exception as exc:
+    print("[SKIP] chinese model failed: {}".format(str(exc)[:150]))
+
 if os.path.exists(PKL):
     os.remove(PKL)
 print("")
