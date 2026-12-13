@@ -30,7 +30,7 @@ class NNBase(TablePipeObjectBase):
                  embedding_dim=8, hidden_dims=(256, 128), dropout=0.2,
                  epochs=20, batch_size=256, lr=1e-3, weight_decay=0.0,
                  random_state=42, loss="ce", focal_gamma=2.0, class_weight=None,
-                 label_smoothing=0.0,
+                 label_smoothing=0.0, early_stop_patience=None, eval_fraction=0.1,
                  **kwargs):
         super().__init__(skip_check_transform_type=True, **kwargs)
         self.y = copy.deepcopy(y)
@@ -49,6 +49,12 @@ class NNBase(TablePipeObjectBase):
         self.focal_gamma = float(focal_gamma)
         self.class_weight = copy.deepcopy(class_weight)
         self.label_smoothing = float(label_smoothing)
+        # early stopping（v0.2.19，第五波语料热度 44/21）：None 关闭；启用时从
+        # 训练数据划出 eval_fraction 验证集，patience 轮验证 loss 无改善则停止
+        # 并恢复最佳权重
+        self.early_stop_patience = None if early_stop_patience is None \
+            else int(early_stop_patience)
+        self.eval_fraction = float(eval_fraction)
         self.task_ = "regression"
         # fit 时填充
         self.feature_cols_ = []
@@ -195,10 +201,26 @@ class NNBase(TablePipeObjectBase):
             targets_t = torch.FloatTensor(targets)
         optimizer = torch.optim.Adam(self.torch_model.parameters(), lr=self.lr,
                                      weight_decay=self.weight_decay)
-        num_t = torch.FloatTensor(x_num).to(device)
-        cat_t = torch.LongTensor(x_cat).to(device)
-        target_t = targets_t.to(device)
-        n = len(x_num)
+        # early stopping: 划验证集
+        eval_t = None
+        if self.early_stop_patience is not None and len(x_num) >= 20:
+            rng_es = np.random.RandomState(self.random_state)
+            idx = rng_es.permutation(len(x_num))
+            n_eval = max(1, int(len(x_num) * self.eval_fraction))
+            eval_idx, fit_idx = idx[:n_eval], idx[n_eval:]
+            eval_t = {"num": torch.FloatTensor(x_num[eval_idx]).to(device),
+                      "cat": torch.LongTensor(x_cat[eval_idx]).to(device),
+                      "y": targets_t[eval_idx].to(device)}
+            num_t = torch.FloatTensor(x_num[fit_idx]).to(device)
+            cat_t = torch.LongTensor(x_cat[fit_idx]).to(device)
+            target_t = targets_t[fit_idx].to(device)
+            n = len(fit_idx)
+        else:
+            num_t = torch.FloatTensor(x_num).to(device)
+            cat_t = torch.LongTensor(x_cat).to(device)
+            target_t = targets_t.to(device)
+            n = len(x_num)
+        best_loss, best_state, bad_epochs = None, None, 0
         self.torch_model.train()
         for epoch in range(self.epochs):
             perm = torch.randperm(n, device=device)
@@ -212,20 +234,43 @@ class NNBase(TablePipeObjectBase):
                 optimizer.step()
                 epoch_loss += float(loss.detach())
                 n_batches += 1
+            epoch_loss /= max(n_batches, 1)
             if tracker is not None:
-                tracker.log({"loss": epoch_loss / max(n_batches, 1)}, step=epoch + 1)
+                tracker.log({"loss": epoch_loss}, step=epoch + 1)
+            if eval_t is not None:
+                self.torch_model.eval()
+                with torch.no_grad():
+                    eval_out = self.torch_model(eval_t["num"], eval_t["cat"])
+                    eval_loss = float(criterion(eval_out, eval_t["y"]))
+                self.torch_model.train()
+                if tracker is not None:
+                    tracker.log({"eval_loss": eval_loss}, step=epoch + 1)
+                if best_loss is None or eval_loss < best_loss - 1e-6:
+                    best_loss, bad_epochs = eval_loss, 0
+                    best_state = {k: v.clone() for k, v in
+                                  self.torch_model.state_dict().items()}
+                else:
+                    bad_epochs += 1
+                    if bad_epochs >= self.early_stop_patience:
+                        break
+        if best_state is not None:
+            self.torch_model.load_state_dict(best_state)   # 恢复最佳权重
         self.torch_model.eval()
 
     def udf_get_params(self) -> dict_type:
         return {"loss": self.loss, "focal_gamma": self.focal_gamma,
                 "class_weight": self.class_weight,
-                "label_smoothing": self.label_smoothing}
+                "label_smoothing": self.label_smoothing,
+                "early_stop_patience": self.early_stop_patience,
+                "eval_fraction": self.eval_fraction}
 
     def udf_set_params(self, params: dict_type):
         self.loss = params["loss"]
         self.focal_gamma = params["focal_gamma"]
         self.class_weight = params["class_weight"]
         self.label_smoothing = params["label_smoothing"]
+        self.early_stop_patience = params["early_stop_patience"]
+        self.eval_fraction = params["eval_fraction"]
 
     def _predict_output(self, s: dataframe_type) -> np.ndarray:
         import torch

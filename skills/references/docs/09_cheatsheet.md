@@ -204,7 +204,10 @@
 | TabularMLPRegression | 同上回归版，输出 pred_name 列 | 同上 + pred_name |
 
 > 训练损失（v0.2.7）：`loss="ce"/"focal"`（focal 需 `focal_gamma`）、`class_weight={类别id: 权重}`；
-> 支持软标签训练（`_train` 接受 2D 概率目标，供蒸馏使用）；v0.2.10 加 `label_smoothing`。
+> 支持软标签训练（`_train` 接受 2D 概率目标，供蒸馏使用）；v0.2.10 加 `label_smoothing`；
+> v0.2.19 加 **early stopping**（第五波语料热度 44/21）：`early_stop_patience=2` 启用
+> （划出 `eval_fraction` 验证集，patience 轮无改善停止并恢复最佳权重），默认关闭；
+> LGBM 系 sample_weight 经 `native_fit_params={"sample_weight": ...}` 透传。
 
 ## OCR (ocr，五引擎矩阵)
 

@@ -118,6 +118,26 @@ check("pipeline_single", "pred" in psingle and np.isfinite(psingle["pred"]))
 # ============ 汇总 ============
 if os.path.exists(PKL):
     os.remove(PKL)
+# ============ early stopping (v0.2.19) ============
+print("\n=== early stopping ===")
+m_es = TabularMLPClassification(y=y_train_c, epochs=50, hidden_dims=(64, 32),
+                                early_stop_patience=2, eval_fraction=0.15,
+                                random_state=42)
+m_es.fit(train_c)
+# best_score 非本套件契约, 只验证: 启用后可正常 fit/transform, 参数持久化往返
+out_es = m_es.transform(test_c.copy())
+check("early_stop_transform_ok", out_es is not None and
+      out_es.shape[0] == len(test_c))
+m_es.save(PKL)
+m_es2 = TabularMLPClassification(y=y_train_c)
+m_es2.load(PKL)
+check("early_stop_params_roundtrip",
+      m_es2.early_stop_patience == 2 and m_es2.eval_fraction == 0.15)
+# 默认关闭: 不触发验证集划分
+m_off = TabularMLPClassification(y=y_train_c, epochs=2, hidden_dims=(32,))
+m_off.fit(train_c)
+check("early_stop_default_off", m_off.early_stop_patience is None)
+
 print("\n================ SUMMARY ================")
 print("PASS: {}, FAIL: {}".format(len(PASS), len(FAIL)))
 if FAIL:
