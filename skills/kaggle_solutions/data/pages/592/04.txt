@@ -1,0 +1,311 @@
+url: https://www.kaggle.com/c/linking-writing-processes-to-writing-quality/discussion/466961
+fetched: 2026-12-13
+chars: 8127
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+5th Place Solution: Features are all you need! — Linking Writing Processes to Writing Quality
+5th Place Solution: Features are all you need!
+
+Linking Writing Processes to Writing Quality
+
+Solution Writeup · 4th place · Jan 10, 2024
+
+I'd like to extend my thanks to Kaggle and the Learning Agency Lab for organizing such a fantastic competition. We've had a strong correlation between our cross-validation and leaderboard scores since the beginning, and all three selected submissions are in the gold range, which is quite reassuring. I would like to thank my teammates. @jaideepvalani @rohitsingh9990 @mori123 @phoenix9032 for their contribution and working hard till the last minute. I'll try to briefly summarize what worked and what didn't.
+
+I spent most of my time in feature engineering and the rest on making CV and LB reliable.
+
+Link to our inference notebook:
+
+https://www.kaggle.com/code/chaudharypriyanshu/light-automl-lgbm-22/notebook
+
+Feature Engineering
+
+Most of the features are based on the question Q. "what exactly the evaluator is going to see ?" A. The essay text. So the most important features will be derived from it's structure.
+
+So I created features with following categories:
+
+Paragraph lengths (first, second, third,…..): word counts and characters length , some cumulative length features.
+Sentence lengths (first, second, third): word counts and characters length
+Total capital letters in the text.
+total nouns in the text (Total capital letters - total_sentences).
+Count of words that are added unsequentially.
+How many sentences start with same word (first word, first two word, first three words).
+Time window based features : how many words added before (7/15/22/35) minutes.
+Total commas count.
+Tfidf features ngram (1,1), A total of 20 features.
+More Punctuation statistics. Mostly count based.
+Total questions and exclamation marks.
+Total number of more than 1 character replacements.
+Cursor positions based features, i used cursor positions that were there in reconstructed essay this way i found what was the actual standard deviation. how many times the author related the cursor with more than 1 positions.
+Total action time to write words with certain length.
+Rest of the features were adopted from public notebooks.
+Modelling
+
+For modelling our team utilised 4 Neural Net, 1 1DCNN based, 3 Trees based models.
+
+Neural Networks
+
+Most of the neural networks are adopted from lightautoML shared in public notebook here. The architectures we used are:
+
+CV LB scores
+Models	cv	LB
+MLP	0.589	-
+Denselight	0.590	-
+Autoint	0.599	-
+NODE	0.593	-
+1DCNN	0.602	0.592
+Ensemble	0.5868	0.582
+Training Strategy:
+
+1) Light autoML models are trained for 10 epochs 2) Since the results were a bit unstable, i used Stochastic weighted averaging and used best 3 validation scores (early stopping is used). 3) Since the CV could have been over optimistic i have ensembles them separately from the models that were not using Early stopping.
+
+Gradient Boosters:
+CV LB scores
+Models	cv	LB
+LGBM	0.598	0.580
+CATBoost	0.6007	-
+XGBoost	0.6001	-
+Ensemble	0.5963	0.582
+Training Strategy:
+
+1) Trained for 1500 iterations, no early stopping is used.
+
+Final CV setup
+
+1) Stratified KFold by scores. 2) Trained for 5 seeds [42,2022,7,4,1] 3) Seeds for all models and CV are kept same throught
+
+Ensembling
+
+1) we independently optimised the weights of NN and Trees and gave equal weights to both. 2) Optuna is used to determine the weight of each model. Final CV score was 0.5858, LB = 0.578, Private = 0.560
+
+What we did to avoid shake down?
+Use same seeds for ensemble
+Not overfitting on cv, instead we tried to improve both cv and lb and average of both.
+Added diversity by using various features sets since models trained on different features will deliver diverse results.
+Separately ensembled the NN(used early stopping) and gradient boosters (do not use early stopping)).
+Reducing the difference between CV-LB. Most important
+training all models on same seeds.
+
+As a result
+
+By adopting this strategy 12 of our submissions out of top 15 reliable and updated solutions were in gold range for us.
+All three final selected subs are under in gold range
+Best CV sub= Best Private LB sub
+What didn't work
+
+1) TFIDF for ngrams more than 1. 2) Past competitions data like Feedback. 3) Word2vec features. 4) svd+tfidf. 5) Timing window based essa structure features.
+
+Notebooks that helped us throughout the competition,
+
+Please give them an upvote 1) Feature Engineering: Sentence & paragraph features 2) LGBM and NN on sentences 3) Silver Bullet | Single Model | 165 Features 4) https://www.kaggle.com/code/abdullahmeda/enter-ing-the-timeseries-space-sec-3-new-aggs
+
+Authors
+Zhouning Du
+
+mori123
+
+Nirjhar Roy
+
+phoenix9032
+
+Dracarys
+
+rohitsingh9990
+
+Jaideep
+
+jaideepvalani
+
+Priyanshu Chaudhary
+
+chaudharypriyanshu
+
+arrow_drop_up
+37
+Share
+more_horiz
+Citation
+
+Zhouning Du, Nirjhar Roy, Dracarys, Jaideep, Priyanshu Chaudhary. 5th Place Solution: Features are all you need!. https://www.kaggle.com/competitions/linking-writing-processes-to-writing-quality/writeups/qualitywriting-5th-place-solution-features-are-all. 2024. Kaggle
+
+1
+comment
+10 Comments
+1 appreciation comment
+Hotness
+Nishant Singhal
+
+Posted 3 years ago
+
+· 112th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Kudos on your stellar performance! If i had to guess, your methodical feature crafting and validation strategy clearly distinguished your work. Great job to you and your team!
+
+reply
+Reply
+Marcus Chan
+
+Posted 3 years ago
+
+· 77th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+That is an amazing difference between public and private - well done! I guess you guys won the private LB lottery this time round…
+
+reply
+Reply
+Priyanshu Chaudhary
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yes, we were not overfitting Public LB.
+
+reply
+Reply
+Min-Hsien Weng
+
+Posted 3 years ago
+
+· 612th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Awesome! Great feature engineerng!
+
+Thanks for the insightful tips on avoiding shake-down! I was definitely struggling with that aspect. It makes perfect sense that minimizing the gap between CV and LB scores can provide a more accurate reflection of the model's performance. Additionally, incorporating diverse features and mitigating data biases are crucial.
+
+reply
+Reply
+Xarta
+
+Posted 3 years ago
+
+· 468th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very neat solution and amazing score considering that you didn't use a blended DeBERTa model. Your features are very refreshing.
+
+Since your GBDTs did not use early stopping (which I think is a great choice to avoid CV bias), did you consider training on the full training set and not use KFold?
+
+reply
+Reply
+Priyanshu Chaudhary
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Not really, i had this in mind but i forgot😅. So we trained lgbm for 1000 - 1500 iteration. And saved the last iteration score. It is pretty much same as what was done here in this notebook Silver Bullet | Single Model | 165 Features.
+
+reply
+Reply
+DJ_Xia
+
+Posted 3 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What is your lgbm private score, i worry about overfitting more than 500 iterations, lb:0.585, pb:0.564151
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Sinan Calisir
+
+Posted 3 years ago
+
+· 720th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing, great feature engineering!
+
+reply
+Reply
+gdong1
+
+Posted 3 years ago
+
+· 765th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing! Your feature engineering is very impressive! One question: What did you specifically do to reduce the difference between CV-LB? @chaudharypriyanshu
+
+reply
+Reply
+
+This comment has been deleted.
+
+Appreciation (1)
+Antony M. Gitau.
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!

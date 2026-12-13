@@ -1,0 +1,262 @@
+url: https://www.kaggle.com/c/lmsys-chatbot-arena/discussion/529067
+fetched: 2026-12-13
+chars: 8978
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — LMSYS - Chatbot Arena Human Preference Predictions
+4th Place Solution
+
+LMSYS - Chatbot Arena Human Preference Predictions
+
+Solution Writeup · 4th place
+
+I would like to thank Kaggle and LMSYS for providing this outstanding competition. Through this competition, we learned a lot about Lora training techniques for LLMs. I also want to express my gratitude to every team member, @distiller, @xxycbadpanda, @w1623843225, for their hard work. Without their creativity, ideas, and engineering skills, it would have been difficult for us to achieve such excellent results.
+
+Data preparation
+
+First, we used the official data (55k) + 33k deduplicated data, with fold n_splits=20, and only trained on one fold to ensure more training data. Additionally, we created pseudo-labels for 30,000 samples from the ultrafeedback dataset as supplementary data.
+
+Prompt
+
+We designed a unique prompt. The advantage of this prompt is that when the conversation length exceeds max_length, it can reasonably truncate the last round of the conversation. This ensures that the prompt, response_a, and response_b all have a certain proportion displayed, avoiding situations where only the prompt or response_a is truncated in the last round. We even set a rule that if the remaining token count in the last round is less than 80, we would discard that round (and the ones after it) entirely. These thresholds and proportions were determined by observing the training set.
+
+def tokenize_cls_p3(example, tokenizer, max_length, is_train):
+    input_ids = []
+    attention_mask = []
+    dot_tokens = tokenizer("......", add_special_tokens=False)["input_ids"]
+    final_p_tokens = tokenizer("\n\n---\nWhich response is better? [A or B or tie]\nAnswer: ", add_special_tokens=False)["input_ids"]
+    for ps, ras, rbs in zip(example['prompt'], example['response_a'], example['response_b']):
+        one_input_ids = [tokenizer.bos_token_id]
+        prev_tokens_num = 2 + len(final_p_tokens) # 2 for bos_token and eos_token
+        for idx, (p, ra, rb) in enumerate(zip(ps, ras, rbs)):
+            r_tokens  = tokenizer(f'\n\n## Round {idx+1}:' if idx else f'## Round {idx+1}:', add_special_tokens=False)["input_ids"]
+            p_tokens  = tokenizer(f'\n### Prompt:\n{p}', add_special_tokens=False)["input_ids"]
+            ra_tokens = tokenizer(f'\n\n### Response A:\n{ra}', add_special_tokens=False)["input_ids"]
+            rb_tokens = tokenizer(f'\n\n### Response B:\n{rb}', add_special_tokens=False)["input_ids"]
+            all_tokens_num = prev_tokens_num + len(r_tokens) + len(p_tokens) + len(ra_tokens) + len(rb_tokens)
+
+            if all_tokens_num > max_length:
+                remain_tokens_num = max_length - prev_tokens_num - len(r_tokens) - 3*len(dot_tokens) 
+                if remain_tokens_num >= 80:
+                    p_tokens  =  p_tokens[:int(remain_tokens_num*0.2)] + dot_tokens if len( p_tokens) > int(remain_tokens_num*0.2) else  p_tokens
+                    ra_tokens = ra_tokens[:int(remain_tokens_num*0.4)] + dot_tokens if len(ra_tokens) > int(remain_tokens_num*0.4) else ra_tokens
+                    rb_tokens = rb_tokens[:int(remain_tokens_num*0.4)] + dot_tokens if len(rb_tokens) > int(remain_tokens_num*0.4) else rb_tokens
+                    one_input_ids += r_tokens + p_tokens + ra_tokens + rb_tokens
+                break
+            else:
+                prev_tokens_num = all_tokens_num
+                one_input_ids += r_tokens + p_tokens + ra_tokens + rb_tokens
+
+        one_input_ids += final_p_tokens + [tokenizer.eos_token_id]
+        one_attention_mask = [1] * len(one_input_ids)
+
+        input_ids.append(one_input_ids)
+        attention_mask.append(one_attention_mask)
+
+    if is_train:
+        labels = [0 if a_win else 1 if b_win else 2 for a_win, b_win, tie in zip(example['winner_model_a'], example['winner_model_b'], example['winner_tie'])]
+
+        return {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "labels": labels,
+        }
+    else:
+        return {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+        }
+
+Training
+
+Model
+
+We selected gemma-2-9b-it as our starting model, which performed much better than both Llama3 8b and Llama3.1 8b that we tested.
+
+We used Gemma2ForSequenceClassification for 3-class classification and fine-tuned the model with lora bf16. Our team members had different GPU setups, but the highest-scoring experiment was conducted on four A100 GPUs.
+
+Max_length: 2048
+
+Lora Parameters
+
+  freeze_layers: 0
+  lora_r: 64
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lora_bias: "none"
+  lora_target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+
+Process
+
+Stage1: We used the official data (55k) + 33k deduplicated data, with fold n_splits=20, and only trained on one fold.
+Stage2: We used the model from the first phase to create pseudo-labels for 30,000 samples from the ultrafeedback dataset. Then, we combined this data with the first phase data (totaling over 100k) and trained a new model from scratch.
+
+Each experiment in Stage1 took about 10 hours, and Stage2 took about 15 hours on 4*A100 40G GPUs.
+
+Inference and Post-Processing
+
+The inference code was generally similar to the training code. However, some differences included increasing the max_length to 3072 during inference and swapping response_a and response_b for TTA . The final result was the average of the outputs from both.
+
+We applied post-processing for two scenarios (with some overlap between the two):
+
+If response_a or response_b was empty (e.g., '[null]', '[]', '[ ]'), we assumed the non-empty response was the winner. However, considering the extreme sensitivity of log loss to extreme values and the noise in the labels, we fixed the predicted values for empty, non-empty, and tie as [0.04, 0.88, 0.08], based on observations from the training set.
+
+If response_a and response_b were identical, we considered it a tie and fixed the predicted values as [0.06, 0.06, 0.88].
+
+The specific post-processing code is as follows:
+
+df2 = pd.read_csv('/kaggle/input/lmsys-chatbot-arena/test.csv')
+df2['id'] = df2['id'].astype(str)
+
+a_null_df = df2[(df2["response_a"]== '[null]') | (df2["response_a"]== '[]') | (df2["response_a"]== '[ ]') | (df2["response_a"]== '[  ]') | (df2["response_a"]== '[""]') | (df2["response_a"]== '["",""]')]
+a_null_id_list = a_null_df["id"].tolist()
+submission_df.loc[submission_df['id'].isin(a_null_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.04, 0.88, 0.08]
+
+
+b_null_df = df2[(df2["response_b"]== '[null]') | (df2["response_b"]== '[]') | (df2["response_b"]== '[ ]') | (df2["response_b"]== '[  ]') | (df2["response_b"]== '[""]') | (df2["response_b"]== '["",""]')]
+b_null_id_list = b_null_df["id"].tolist()
+submission_df.loc[submission_df['id'].isin(b_null_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.88, 0.04, 0.08]
+
+
+same_a_b_df2 = df2[(df2["response_a"]==df2["response_b"])]
+same_a_b_id_list = same_a_b_df2["id"].tolist()
+submission_df.loc[submission_df['id'].isin(same_a_b_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.06, 0.06, 0.88]
+
+Authors
+fufu2022
+
+fufu2022
+
+xxyc
+
+xxycbadpanda
+
+Daoyuan Li
+
+distiller
+
+w1623843225
+
+w1623843225
+
+arrow_drop_up
+28
+Share
+more_horiz
+Citation
+
+fufu2022, xxyc, DistilLer, w1623843225. 4th Place Solution. https://www.kaggle.com/competitions/lmsys-chatbot-arena/writeups/cast-no-leak-4th-place-solution. 2024. Kaggle
+
+10
+comment
+5 Comments
+Hotness
+GOVINDARAM SRIRAM
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for mentioning the GPU resources you used most people often skip over the hardware details. I always wonder how experiments with so many models are completed in such a short time
+
+reply
+Reply
+Alexey Latskov
+
+Posted 2 years ago
+
+· 180th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing!
+
+What batch size and learning rate did you use?
+
+reply
+Reply
+fufu2022
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+bs=4 for per gpu, lr=2e-4
+
+reply
+Reply
+ZJUhappy
+
+Posted 2 years ago
+
+· 316th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations. "with fold n_splits=20, and only trained on one fold.", so you train 20 models in every 1/20 data? Then ensemble 20 weak models to get pseudo-labels? Why don't use twenty 19/20 data to train model, in this way, we can also get 20 models.
+
+reply
+Reply
+fufu2022
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Your original understanding was correct, the training was 19/20 and then 1/20 as the validation set
+
+reply
+Reply

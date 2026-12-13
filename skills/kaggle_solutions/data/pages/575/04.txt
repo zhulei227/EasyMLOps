@@ -1,0 +1,175 @@
+url: https://www.kaggle.com/c/rsna-2023-abdominal-trauma-detection/discussion/447848
+fetched: 2026-12-13
+chars: 3218
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — RSNA 2023 Abdominal Trauma Detection
+4th Place Solution
+
+RSNA 2023 Abdominal Trauma Detection
+
+Solution Writeup · 4th place · Oct 23, 2023
+
+Thank you to RSNA and Kaggle for hosting this competition. Congratulations to all the winners and participants.
+
+Overview
+
+I employed a 2.5 pipeline and trained for both classification and segmentation tasks.
+
+Dataset
+
+I utilized 3D masks from TotalSegmentator and subsequently retrained a 2D model for the liver, spleen, bowel, kidney, and body. The DICOM images were rescaled to (1, 1, 5) and stored with a 5-channel mask. For each epoch, I first sampled N=14 frames from the rescaled array, then used the body mask to filter out hands or other irrelevant areas. I used the organ mask to limit the Z-axis space, as slices without the target organ might contain less valuable information.
+
+Model
+
+I used a Unet model integrated with Pyramid Vision Transformer V2 and MaxViT encoder. Transformers outperformed the convolutional models, especially for the extravasation target.
+
+Pretraining on the 2D mask facilitated convergence. 6 classification heads were employed for prediction. Perhaps the lack of an RNN layer is the primary reason I didn't match the performance of the top teams.
+
+Loss
+
+I used the CE loss with weights identical to the metric.
+
+Results
+Encoder	CV	LB
+pvt-b2	0.3783	0.41
+pvt-b3	0.3750	0.41
+pvt-b4	0.3786	0.4
+maxvit_t	0.3810	0.42
+ensemble	0.3570	0.4
+ensemble w/ scale	0.3530	0.39
+Code
+
+Github link
+
+Author
+Yang Xu(sheep)
+
+steamedsheep
+
+arrow_drop_up
+21
+Share
+more_horiz
+Citation
+
+sheep. 4th Place Solution. https://www.kaggle.com/competitions/rsna-2023-abdominal-trauma-detection/writeups/sheep-4th-place-solution. 2023. Kaggle
+
+comment
+4 Comments
+Hotness
+Feng Qilong
+
+Posted 3 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+wow we actually have a very similar pipeline, the only difference is we used effnet (didn't have the compute to try transformer) :(
+
+reply
+Reply
+Yang Xu(sheep)
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The gap between effb0 and pvtb2 is about 0.02. btw, your 3D model performance is impressive, mine even cannot reach 0.5. Do you use any pretrain weight, roi or some other method to improve the performance?
+
+reply
+Reply
+Feng Qilong
+
+Posted 3 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+yea i cropped the organs, only x3d backbones worked
+
+reply
+Reply
+Yang Xu(sheep)
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, I tried several backbones, only densenet can converge. It seems crop is necessary on 3D model.
+
+reply
+Reply
+SOUMENDRA PRASAD MOHANTY
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+@steamedsheep , congrats on achieving 4th position. Looking to your code .
+
+reply
+Reply
+Yang Xu(sheep)
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you.
+
+reply
+Reply

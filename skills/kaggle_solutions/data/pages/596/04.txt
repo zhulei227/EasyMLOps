@@ -1,0 +1,641 @@
+url: https://www.kaggle.com/c/blood-vessel-segmentation/discussion/475052
+fetched: 2026-12-13
+chars: 18984
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution. Boundary DoU Loss is all you need! — SenNet + HOA - Hacking the Human Vasculature in 3D
+4th place solution. Boundary DoU Loss is all you need!
+
+SenNet + HOA - Hacking the Human Vasculature in 3D
+
+Solution Writeup · 4th place · Feb 10, 2024
+
+First of all, I would like to start my solution description with a few important words:
+
+I would like to thank the Armed Forces of Ukraine, the Security Service of Ukraine, Defence Intelligence of Ukraine, and the State Emergency Service of Ukraine for providing safety and security to participate in this great competition, complete this work, and help science, technology, and business not to stop but to move forward.
+
+Context
+Business context: https://www.kaggle.com/competitions/blood-vessel-segmentation
+Data context: https://www.kaggle.com/competitions/blood-vessel-segmentation/data
+Overview of the approach:
+
+My final model is a mixture of 2d and 3d models with d4 tta. For the 2d model, the multiview tta was applied. All models were trained in a 2-fold setup with kidney_2 and kidney_3_dense selected as validation sets. The ensembling was performed with equal weights for both 2d and 3d models.
+
+Details of the submission
+Data preparation and training data and validation scheme
+
+All final (3d and 2d) models were trained on kidney_1_dense, kidney_2, kidney_3_dense, kidney_3_sparse and pseudo labels 50um_LADAF-2020-31_kidney_pag-0.01_0.02_jp2_. Initially, I used slice-wise normalization to normalize images but later switched to stack-wise normalization based on percentiles.
+
+The 2D model was trained in a multiview setup: all images were stacked in a tensor and sliced in different axes afterward. During the training, the set of augmentations and sampling strategy was crucial. The weighted sampling was based on sparsity percentage: dense samples had a weight of 1, while sparse samples had a weight equal to their sparsity. For pseudo labels, I chose the same weight as for kidney_2, e.g.:
+
+kidney_1_dense: 1, 
+kidney_2: 0.65, 
+kidney_3_dense: 1, 
+kidney_3_sparse: 0.85, 
+50um_LADAF-2020-31_kidney_pag-0.01_0.02_jp2_: 0.65. 
+
+
+The augmentation scheme was the next one, with a chance of 0.5 CutMix augmentation being applied. The cropping was performed from the same organ and the same projection axis. Afterward, on top of CutMix, the next augmentation pipeline was applied:
+
+A.Compose(
+    [
+          A.PadIfNeeded(*crop_size),
+          A.CropNonEmptyMaskIfExists(*crop_size, p=1.0),
+          A.ShiftScaleRotate(scale_limit=0.2),
+          A.HorizontalFlip(p=0.5),
+          A.VerticalFlip(p=0.5),
+          A.RandomRotate90(p=0.5),
+          A.OneOf([
+                A.RandomBrightnessContrast(), 
+                A.RandomBrightness(), 
+                A.RandomGamma(),
+          ],p=1.0,),
+    ],p=1.0,)
+
+
+The crop size was set to 512. I’ve also tried higher resolution, but it performs +- the same result.
+
+I did some experiments with 2.5d approaches (3 and 5 channels), but it produced the same result or worse.
+
+The 3d model augmentation scheme contained only d4 augmentations and random crops. The cropping was performed with a 0.5 probability of an empty mask. This was motivated by false positives that appeared outside the kidney volume. This could be improved by incorporating the two-class 3D segmentation, but I didn’t have much time and resources to perform such an experiment. Thus, I decided to create a post-processing that would handle this. The crop size for the 3d model was 192x192x192.
+
+Both models were trained in a 2-fold setup where as validation, I used kidney_2 (fold_1) and kidney_3_dense (fold_0). Removal of kidney_1 from the training set caused performance degradation in performance in both CV and LB, so I dropped the fold_2 and didn't perform training in that setup.
+
+Model setup
+
+The best results I was able to get using the efficientnet family models with UnetPlusPlus decoder and SCSE attention from the segmentation_models_pytorch library. I’ve tried the resnet50 model, like it was mentioned in the discussion section, different transformers and seresnext models, but could overcome the performance of efficientnet-b5 (which performed the best on both CV and LB). On my local validation, the score I was able to get with efficientnet_b7 encoder and mit_b5 encoder, but on the LB the score was significantly lower. The training was performed for 30 epochs with a Cosine LR scheduler starting from 3e-4 to 1e-6. I saved the top 3 checkpoints and used the best-last checkpoint for the submission. The model efficientnet_b5_UnetPlusPlus trained in such a setup was able to score 0.878 on the public LB and 0.714 on the private LB at a 0.05 threshold.
+
+Here yellow is TP, green is FP, and red is FN.  
+
+The 3d model was heavily inspired by the nnUnet model architecture and was pretty much the same. Instead of the native nnUnet model, I used DynUnet from the monai library with almost default configuration and trained in almost the same setup as for nnUnet. As the optimizer, I used SGD with initial LR 0.01 and the Cosine Annealing LR scheme instead of LinearLR and trained for 500 epochs with 2000 samples per epoch. This model scored 0.869 (0.868 and 0.866 -- 0 and 1 folds respectively) on the public LB and 0.694 on the private LB (0.758 and 0.663 -- 0 and 1 folds respectively).
+
+Both models were trained using the BoundaryDOULoss (https://arxiv.org/pdf/2308.00220.pdf), which performed the best. I’ve tried to modify it to perform better on sparse data but failed.
+
+Pseudo labeling
+
+Based on the preprint, I downloaded the additional data from http://human-organ-atlas.esrf.eu site (2 datasets). It appeared, that one of the datasets overlaps with the kidney_3, so I dropped it to prevent leakage. I used the other one to generate pseudo labels. For pseudo labeling, I used an ensemble of 2d models (efficientnet-b5 and efficientnet-b6 with UnetPlusPlus) trained with the same setup but without CutMix. The correct setup of CutMix as well as the 3d model I was able to discover close to the competition deadline, so I didn’t retrain the original ensemble and stick to the first version of pseudos.
+
+Inference setup and Post-processing
+
+The inference for both models was performed using sliding_window_inference from monai library. Additionally, for 2d model I performed multi-view tta, which helped to detect small vessels and improve overall performance.
+
+For the 2d model, the crop size was 800 pix, while for the 3d – 256 pix with 0.25 overlap and Gaussian merging. All models used d4_transform from ttach library. I’ve forked the ttach repository and implemented the logic for 3d images, but the inference time increased significantly, and there was no major boost in performance, so I’ve sticked with 2d d4_transform for both 2d and 3d models :)
+
+As I mentioned before, the 3d model had decent performance on the non-empty cubes, while empty ones were confusing the model. To handle this issue, decided to experiment with post-processing. The idea was the next one: let's try to find ROI where the vessels were presented. Since the 2d model didn’t have such a problem I’ve decided to find a bounding polygon for vessels for each 2d slice. Having a mask of ROI, I multiplied it with 3d model predictions and got a boost from 0.869 to 0.881 public LB and 0.701 private LB for a single 3d model.
+
+Ensembling the 2d model and 3d model predictions with weights 1 and 1, I was able to improve the score from 0.881 to 0.884 on the public LB and 0.712 on the private LB.
+
+Another post-processing approach that I’ve tried is to use Canny filters from cv2 to segment the kidney. This segmentation algorithm was not perfect, but applying such post-processing boosted my score from 0.884 to 0.892 on the public LB while failing on the private LB, scoring just 0.313.
+
+What didn’t work
+nnUnet out of the box. At the beginning of the challenge and after the pre-print reading, I tried to reproduce the result with nnUnet. The local score was promising, but the LB was 0. My intuition behind this issue related to the data normalization and spacing (scale), but I didn’t try to fix it and decided to build my own solution.
+BCE and Focal Loss.
+Transformers in both 2d and 3d model
+Zoom and brightness augmentation for 3d images
+Pseudo on top of sparse datasets. I’ve tried to fulfill the sparsity of the dataset by pseudo labeling and aggregation, but it didn’t improve the score.
+Additional projections. I’ve performed experiments with 2d models and additional slices generated from the 3d stack, but LB performance dropped by 20% while CV was about the same.
+Auxiliary outputs such as distance transform or center of mass.
+and the most important: validation 
+
+P.S. If you were able to read all of this, the top score on the private LB was a simple mix of 2d and 2.5d models with 1 and 3 channels :)
+
+P.P.S. Thank you for reading!
+
+Links
+Pseudo labels
+Source code
+Inference code https://www.kaggle.com/code/igorkrashenyi/4th-place-solution/notebook + https://www.kaggle.com/code/igorkrashenyi/fork-of-multiview-2-5-sennet-hoa-inference-v3
+Author
+Igor Krashenyi
+
+igorkrashenyi
+
+arrow_drop_up
+68
+Share
+more_horiz
+Citation
+
+Igor Krashenyi. 4th place solution. Boundary DoU Loss is all you need!. https://www.kaggle.com/competitions/blood-vessel-segmentation/writeups/igor-krashenyi-4th-place-solution-boundary-dou-los. 2024. Kaggle
+
+comment
+28 Comments
+1 appreciation comment
+Hotness
+chemdatafarmer
+
+Posted 3 years ago
+
+· 211th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Hey @igorkrashenyi this is great! Thanks for writing this :). Congrats on your solution!
+
+If I may ask, what do you mean stackwise normalization based on percentiles?
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+This normalization is based not on a single image but on a stack of images. First, you calculate the stats for the stack (kidney_1, kidney_2, etc), each stack will have its own stats.
+
+xmin = np.percentile(volume, low) xmax = np.max([np.percentile(volume, high), 1])
+
+and afterward apply: image = (image - xmin) / (xmax - xmin) image = np.clip(image, 0, 1)
+
+reply
+Reply
+chemdatafarmer
+
+Posted 3 years ago
+
+· 211th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Ah, I see. Makes sense! Thank you
+
+reply
+Reply
+Sumo
+
+Posted 3 years ago
+
+· 137th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations on the solo gold! I and my friends want to become kaggle master one day, so we figured reproducing your results is a great start :). In doing so, we're curious about your methodologies of arriving at your solutions:
+
+what's the motivation behind training the model with 512x512 crops then running the inference at 800x800 crops? Is it purely for inference speed? or is there any accuracy benefit to it?
+how do you come up with the augmentation pipeline? i.e. is this the first and only version of the augmentation pipeline? or do you have some methodology on how you iterate on it?
+same question with the 30 epochs and the cosine scheduler's start and end LR, do you iterate on that much? and do you have some ways you go about iterating on it?
+
+Thank you for the solution, and once again, congrats!
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks a lot! And thank you for your questions.
+
+Regarding the inference. It’s just an empirical finding. It boosted the score on both CV and LB by ~0.003.
+iterative process. I’ve started with the severe augmentation scheme, but investigating the learning curves I’ve noticed a heavy underfitting. So I dropped everything and stated to add augmentations one by one.
+same here. It’s not about tuning the number of epochs, it’s more about tuning the amount of batches till plateau. Usually, I start with 100k-250k batches. In this approach “the epoch” is just how often you want to check the validation score.
+reply
+Reply
+Sumo
+
+Posted 3 years ago
+
+· 137th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+thank you for the answer and sorry for the late reply. We want to thank you that the codebase has been insightful.
+
+In the mean time we did make a meme…
+
+https://www.youtube.com/watch?v=tKM4xxBoLJI&t=3s
+
+reply
+Reply
+bitorqubitt
+
+Posted 3 years ago
+
+· 411th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+congratz. And thanks for the insightful write up!
+
+reply
+Reply
+ForcewithMe
+
+Posted 3 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi @igorkrashenyi , how large the improvements brought by BoundaryDOULoss, comparing to DiceLoss, on cv, public and private, respectively?
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Great question! I discovered this loss early in the competition and switched after a few weeks. By that time I did all my experiments with the efficientnet_b3. So on my CV I got +2%, on the public LB the boost was ~1.5%, while on the private leaderboard I’ve got +5%
+
+reply
+Reply
+ForcewithMe
+
+Posted 3 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Amazing! I can hardly witness a loss cause such a huge impact. if the effect of BoundaryDOULoss can be validated on several more datasets, maybe it will become a priority loss in image segmentation task.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Daeeon_H
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+This is amazing! Great work! @igorkrashenyi
+
+reply
+Reply
+ForcewithMe
+
+Posted 3 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi @igorkrashenyi , solid and creative work. Congratulations for the solo gold and grandmaster!
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+thank you!
+
+reply
+Reply
+emoji_people
+SSS
+
+Posted 3 years ago
+
+· 605th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@igorkrashenyi congratz with solo gold and finally gm. By cropping technique you mean you did tiling 512x512 with overlap during inference, is that correct? What was the training time?
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks! Not exactly. For the 2d model, during the training, I performed 512x512 non-empty mask random cropping of images. During the epoch, I did 2 such crops for each image from all views. In a such setup, one epoch was approximately 1000 batches with batch size 32 and took 20 minutes on 2 RTX 4090.
+
+For the 3d model, the cropping was balanced 50/50 of empty/non-empty 192x192x192 crops. One epoch here was 2000 samples with batch size 4. In this case epoch took 6 minutes.
+
+reply
+Reply
+Huma Perveen
+
+Posted 3 years ago
+
+· 297th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, Thank you for sharing and explaining your approach.
+
+reply
+Reply
+SHENYANGPING
+
+Posted 3 years ago
+
+· 558th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! Thank you for sharing the results!❤️
+
+reply
+Reply
+mornicen
+
+Posted 3 years ago
+
+· 721st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on your good results. Thank you for sharing.
+
+reply
+Reply
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+That's impressive, I've always wanted to try BD Loss but haven't succeeded yet.
+
+reply
+Reply
+T.T.
+
+Posted 3 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! Thx for sharing.😀
+
+reply
+Reply
+hengck23
+
+Posted 3 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+thanks for the write up and congrats for your top ranking and results!!!
+
+is there any comparison results with and without additional data? (you mentioned "I downloaded the additional data from http://human-organ-atlas.esrf.eu ")
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yeah, so with the usage of pseudos I was able to get around 2% on CV, 1% on the public LB, and 4% on private LB.
+
+reply
+Reply
+hengck23
+
+Posted 3 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+thanks for the reply.
+
+i use boundary loss as well. This is for your reference. i implemented by BCE and interior weights and boundary weights . for boundary weights, it uses both foreground and background pixels near the object boundary. boundary loss produces my top performing models and stablised training as well.
+
+i note that towards the end of training, interior and boundary BCE completes against each other. boundary BCE prevents the collapse of the boundary predict. hence my validation boundary dice is very stable even after very very long training.
+
+reply
+Reply
+emoji_people
+Cody_Null
+
+Posted 3 years ago
+
+· 54th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Wow incredible solution! Congrats on your placement! I thought about using 2.5d and 3d ensemble but never made the try. I am feeling like I had a lot of room for improvement on my augmentations as I was only using flips and contrast because some of my images were naturally different sizes! I will learn a lot from this one! Thank you for sharing!
+
+reply
+Reply
+A.P.
+
+Posted 3 years ago
+
+· 35th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! 🎉
+
+reply
+Reply
+hukaixin
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+"Boss, you're awesome!"
+
+reply
+Reply
+Tanishq dublish
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hey @igorkrashenyi this is great! Thanks for writing this :). Congrats on your solution!
+
+If I may ask, what do you mean stackwise normalization based on percentiles? This is amazing! Great work!
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+https://www.kaggle.com/competitions/blood-vessel-segmentation/discussion/475052#2640504
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+added the source code to the post
+
+reply
+Reply
+hengck23
+
+Posted 3 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+"P.S. If you were able to read all of this, the top score on the private LB was a simple mix of 2d and 2.5d models with 1 and 3 channels :) "
+
+can i conclude that high or low private score is a bit of luck in model selection, rather than apply some "crucial" methods/steps?
+
+reply
+Reply
+Igor Krashenyi
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Luck + some tricks in the training and inference process.
+
+I was not able to select the top model based on only two data points (local CV and public LB), but at some point the shakeup didn’t impact me much.
+
+reply
+Reply
+Appreciation (1)
+Jovierr Matthew
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+very helpful, thanks

@@ -1,0 +1,543 @@
+url: https://www.kaggle.com/c/amp-parkinsons-disease-progression-prediction/discussion/411398
+fetched: 2026-12-13
+chars: 13611
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Gold - Single Model RAPIDS cuML SVR! — AMP®-Parkinson's Disease Progression Prediction
+4th Place Gold - Single Model RAPIDS cuML SVR!
+
+AMP®-Parkinson's Disease Progression Prediction
+
+Solution Writeup · 4th place · May 21, 2023
+
+AMP®-Parkinson's Disease Progression Prediction
+
+Wow, this competition had a close finish at the top. I suspected this would be the case because I believe there was only 1 source of reliable signal (i.e. patient visit dates) and all the tops teams were working hard to extract an extra SMAPE 0.1 from it. The metric SMAPE is a percentage so 0.1 is actually 0.001. That's how close the finish was!
+
+The final leaderboard is separated into two groups. The top 18 teams have SMAPE <= 62.5 and the next teams have SMAPE >= 68.4. I believe the top 18 teams used signal from patient visit dates and the next teams did not.
+
+Signal from Protein/Peptide data
+
+In this competition, Kaggle provided 227 Protein NXP features and 968 Peptide PeptideAbundance features. That is 1195 features for each of 17 possible visit dates. We only have 248 train patients. And the curse of dimensionality begins when number of features > train samples / 10. In other words we only have enough train data to reasonably train 25 features not 1195 features!
+
+I did an experiment where i made 1000 columns of random numbers. Using forward feature selection, I found that columns of random numbers would boost GroupKFold CV score the same amount that protein/peptide features did. This means that there may be signal hiding in the protein peptide data but it is too weak to detect patterns with only 248 patients (because no protein nor peptide boost CV more than random numbers can).
+
+Signal from Patient Visit Dates
+
+Next I searched patient visit dates for signal. Many Kagglers overlooked that we can engineer features from patient visit dates. Here are some example features
+
+when was patient's first blood work measured?
+did patient get blood work at their first doctor visit, yes or no?
+how many times did a patient visit the doctor?
+how long ago was the patient's last visit?
+
+Etc etc. We can create 100s of features about when a patient visited the doctor and when a patient had blood work done. I quickly noticed the following trend. Patients who visit the doctor more often have larger UPDR scores. This is shown in the following 3 plots. The first are patients who visited the doctor a normal number of times. The second are patients who visited 1 standard deviation less than normal. And the last are patients who visited 1 standard deviation more. In each plot, we display the average target value per visit month for these 3 groups of patients:   
+
+Feature Engineering
+
+The above plots show that there is signal in the patient visit dates. What is the best way to extract this signal? I generated 100s of features and used for-loops with RAPIDS cuML SVR to find which features extract the most signal.
+
+In the end, simple "booleans" worked best (and the model "created its own features internally"). For each visit month, i created a boolean variable. For example for visit month = 24, i created the following "boolean":
+
+v24 = 0 if we know that patient did not visit on visit month = 24
+v24 = 1 if we know that patient did visit on visit month = 24
+v24 = -1 if we do not know if patient visited on month = 24
+
+The reason for the third category is because at each time step of Kaggle's API we are asked to predict 0, 6, 12, 24 months into the future. So if the current visit month = 12 and we are predicting visit month 36, we do not know if the patient visited during visit month = 24.
+
+Single Model RAPIDS cuML - 8th Place Gold
+
+A single RAPIDS cuML SVR model trained with 11 features which are visit_month and v0, v6, v12, v18, v24, v36, v48, v60, v72, v84 where the v features are described above achieves CV = 55.5 and Public LB = 55.4 and Private LB = 60.5. This is 8th place Gold. Using RAPIDS cuML was great because it allowed me to experiment dozens of models in minutes!
+
+Single Model TensorFlow MLP - 4th Place Gold
+
+After I found the above features, i tried different model types. I tried XGBoost with PseudoHuber loss. It's CV was not as good as RAPIDS cuML SVR. Next I tried TensorFlow MLP with MeanAbsoluteError. We built an MLP with 10 hidden layers where each hidden layer has 24 units and activation Relu. We used no Dropout and no BatchNormalization. We trained it for 15 epochs with Adam optimizer LR = 1e-3 and then 15 epochs LR = 1e-4. This achieves CV = 55.0 and Public LB 54.9 and Private LB 60.1. This is 4th place Gold.
+
+Creating Train Data
+
+Our model trained with train_clinical_data.csv only. Creating proper train data for the above features was not trivial. We needed to convert each row from the original train data into 4 new rows. If the original row was patient_id = 55 and visit_month = 24. Then we needed to replace this row with 4 new rows:
+
+patient_id=55, visit_month=24, And v0=X1, v6=-1, v12=-1, v24=-1, v>24=-1
+patient_id=55, visit_month=24, And v0=X1, v6=X6, v12=-1, v24=-1, v>24=-1
+patient_id=55, visit_month=24, And v0=X1, v6=X6, v12=X12, v24=-1, v>24=-1
+patient_id=55, visit_month=24, And v0=X1, v6=X6, v12=X12, v24=X24, v>24=-1
+
+where X1, X6, X12, X24 are the values 0 or 1 based on whether patient_id=55 visited on months 0, 6, 12, 24 in the train data. The 4 new rows are current visit month minus 0, 6, 12, 24. If any of these subtractions are not valid visit months then we don't make that row.
+
+4th Place Solution Code
+
+I published my 4th place submission code using TensorFlow MLP here. Enjoy!
+
+Author
+Chris Deotte
+
+cdeotte
+
+arrow_drop_up
+150
+Share
+more_horiz
+Citation
+
+Chris Deotte. 4th Place Gold - Single Model RAPIDS cuML SVR!. https://www.kaggle.com/competitions/amp-parkinsons-disease-progression-prediction/writeups/chris-deotte-4th-place-gold-single-model-rapids-cu. 2023. Kaggle
+
+comment
+30 Comments
+5 appreciation comments
+Hotness
+Ankur Limbashia
+
+Posted 4 years ago
+
+· 751st in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Very interesting to know how the top 18 teams have used the visit month feature! I wish I had thought the same. Congratulations !!!
+
+reply
+Reply
+Cody_Null
+
+Posted 4 years ago
+
+· 804th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Yes, you can bet I am going to spend more time doing EDA from here on out and that I will be plotting every variable against each other
+
+reply
+Reply
+Vincent Schuler
+
+Posted 4 years ago
+
+· 14th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations and thanks for your review !
+
+The idea of the "v-booleans" is clever and better than what I used. I'm surprised by the boost given by the MLP compared to XGBoost and SVR !
+
+Bonus question : how did you manage to get your 52.8 LB score ? (I think I'm not the only one you made feel bad during some weeks 😃)
+
+reply
+Reply
+Chris Deotte
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+My best public LB score is actually LB = 51.3 but i did not submit it because i didn't want my public LB score to be too good 😃
+
+From EDA, i saw that approximately 25% of train patients were control patients. I was curious if test data contained control patients or not (because this would affect our model approach). So I probed the first 165 patients out of test data's 384 patients. Among those 165 patients, about 24 were in public test (vs private), and about 8 are control patients. So yes, test data contains control patients too.
+
+If we submit linear trend public notebook and then multiply the 8 control patients (i discovered) targets by 0.2, we achieve LB = 51.3.
+
+reply
+Reply
+Chris Miles
+
+Posted 4 years ago
+
+· 748th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Wow that is so cool. Is this somewhat how you went about probing?
+
+Track the visit patterns of all patients.
+Choose the 165, maybe by lowest patient_id.
+On the last iteration, loop through the 165 patients, and run if patient_id_visit_pattern == control_pattern: time.sleep(10 seconds)
+Then number_control_patients = run_time_seconds / 10
+
+Also, can you please share some insight into how you keep track of submission runtime? I can't find anywhere on kaggle that tells me how long a submission took. So unless I keep watch on the submission page I don't know when it ended. I suppose I could make a program to watch the html and keep track, but I figured expert LB probers like yourself may have a simpler solution.
+
+Thanks for another crystal clear explanation of your solution.
+
+reply
+Reply
+Chris Deotte
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Chris, the trick to probe test patients is having a consistent list of patients that has the same ordering each time you run the submit notebook.
+
+So I would create a NumPy array and add each new patient id that the Kaggle API provides in the order that they arrive in the Kaggle API for-loop and test dataframe. Then each time i run the code, the 384 test patients will be in the same order with same array index.
+
+To probe a control patient, we just write if patient id has index X in the "consistent array" then multiply patient id targets by 0.2. If the public LB score improves then, this patient is both in public test and a control patient. And we try X=0, then X=1, then X=2, etc.
+
+reply
+Reply
+ADAM.
+
+Posted 4 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for sharing. I also added a random column in my lgb models. I found that the CV of features with a random column is much worse. So I tuned parameters to make models to converge(i.e. no much difference between with a random columns and without a random column.)
+
+reply
+Reply
+Wang rundong
+
+Posted 4 years ago
+
+arrow_drop_up
+2
+more_vert
+
+congratulations！
+
+reply
+Reply
+moth
+
+Posted 4 years ago
+
+· 552nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats @cdeotte Bojan must be sad that XGBoost was surpassed by RAPIDS SVR 😂
+
+reply
+Reply
+Cody_Null
+
+Posted 4 years ago
+
+· 804th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I had thought the same thing haha
+
+reply
+Reply
+Muhammad Ammar Jamshed
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+This is truly spectacular @cdeotte ! Keep up your amazing work
+
+reply
+Reply
+liuyt49
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations, this is Great!
+
+reply
+Reply
+Gaurav Srivastava
+
+Posted 4 years ago
+
+· 378th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Amazing Work @cdeotte ! Thanks for sharing 😊
+
+reply
+Reply
+caleb Kemboi
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations, this is Great!
+
+reply
+Reply
+Siyun Yang
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing and congratulations!
+
+reply
+Reply
+Atuljo
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+I tried the problem but had no idea how to approach this problem. Your solution is very helpful.
+
+reply
+Reply
+Jayanth Sai Marreddi
+
+Posted 4 years ago
+
+· 528th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing learnt a lot, I also question myself why haven't I thought of this , Great Work
+
+reply
+Reply
+Joel Sathiyendra
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+I literally had no idea how to approach this problem. Your solution is very insightful. Thank you for sharing @cdeotte.🎉
+
+reply
+Reply
+Tisha
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations man!!
+
+reply
+Reply
+Oscar Aguilar
+
+Posted 4 years ago
+
+· 573rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @cdeotte and thanks for sharing your approach👍
+
+reply
+Reply
+Nat
+
+Posted 4 years ago
+
+· 301st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @cdeotte, thank you for sharing your solution with us! It was well written and an awesome learning tool for me.
+
+reply
+Reply
+Catharis
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thanks for sharing your approach! @cdeotte
+
+reply
+Reply
+steubk
+
+Posted 4 years ago
+
+· 257th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Insightful solution as usual. Thank you for sharing @cdeotte !
+
+reply
+Reply
+Giorgi Goletiani
+
+Posted 4 years ago
+
+· 1332nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! I actually guessed you were only using visit_month because you took the lead quite early on when you had not quite figured out what was scored and what was not based on protein data availability, but I still did not want to believe that protein/peptide data was useless.
+Simple solution proves to be the best solution once again.
+
+reply
+Reply
+emoji_people
+AC
+
+Posted 4 years ago
+
+· 617th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Oh Wow!! Thank you for sharing! This approach is so good! Using random numbers, instead. Congratulations! :) 🙌
+
+reply
+Reply
+yuan
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+good job good job
+
+reply
+Reply
+Nooruddin Hyderabadwalla, CFA
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Very innovative approach here @cdeotte
+
+reply
+Reply
+Appreciation (5)
+Bogdan Stamenov
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing and congrats
+
+yang kaiyu36
+
+Posted 4 years ago
+
+· 80th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+thank you for sharing
+
+Xiao-Su (Frank) Hu
+
+Posted 4 years ago
+
+· 729th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank for sharing!
+
+Fnoa
+
+Posted 4 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great explanation! Thanks @cdeotte

@@ -1,0 +1,345 @@
+url: https://www.kaggle.com/c/learning-equality-curriculum-recommendations/discussion/394984
+fetched: 2026-12-13
+chars: 11922
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Learning Equality - Curriculum Recommendations
+4th place solution
+
+Learning Equality - Curriculum Recommendations
+
+Solution Writeup · 4th place · Mar 24, 2023
+
+Thanks a lot to Kaggle and the hosts, specifically @jamiealexandre, for hosting this competition. Unfortunately, we only could join after NFL competition finished, so we tried to do our best within an eleven days sprint, and we are very happy about the outcome. Improving every day can be quite thrilling - but at the same time we regret a bit not having more time for this competition as it was really interesting and fun participating here, and I believe our solution has not yet reached its ceiling.
+
+Due to time constraints, our solution is based only on an ensemble of embedding models with cosine similarity matching as well as additional post-processing.
+
+Data processing
+
+We only use the following features as text input for out models: language, category, title and description An "issue" with the data is, that some topics and content items do not have a proper description, or very inconclusive titles. So it is helpful to supplement them.
+
+For topics, we replace the title with an inverse track of the category tree titles, so basically adding the breadcrumbs, we do the same for description. For content, we concatenate the description and text fields as a single column.
+
+The benefit of this approach is, that it will add information to those records that have incomplete data. With tokenization and truncation, the models will prioritize the original information, if available, and otherwise use the supplemented information. So for instance, if a content item has description and text available, it will prioritize the description, but otherwise if description is missing, it will use the text.
+
+Validation setup and models
+
+Due to lack of time, we focused on a single holdout. For this, we split out non-source categories. Contents matching to these categories can then be either already be part of training, or completely unseen. We got strong correlation with this setup to public and private leaderboard in relative terms.
+
+For submissions, we always retrained models on full data. As we were running out of time, we could not always do both a validation and fullfit. So 3-4 days before end, we only did blind fullfits, and blended them on submission. And for local validation and testing post-processing we relied on some earlier models. While not ideal, it was a reasonable approach given the time constraints.
+
+Embedding models
+
+We only use ArcFace models. For input and training the models we use two different schemas:
+
+Topic-based labeling. Here, a single label is defined as a topic, and all content items that match to this topic. So for instance: Label 1: Topic A, Content A, Content C, …
+
+This means that content items occur as many times as they match topics, and each topic is only a single sample. This approach is strongest on its own with the F2-based metric.
+
+Content-based labeling. Here, a single label is defined as a content item, and a topic that matches to this content. So for instance: Label 1: Content A, Topic A
+
+This means that each topic-content pair is a single label. This method worked worse individually, but blended quite nicely with the topic-based approach.
+
+Our final blend contains 7 topic-based, and 2 content-based models. Backbones are mostly xlm-roberta-base, xlm-roberta-large, paraphrase-multilingual-mpnet-base-v2, or deberta-v3-large.
+
+Post-processing
+
+We played a lot with different post-processing techniques as this is always something that is useful in metric-learning matching. We optimize the treshold automatically in the kernel to a certain average number of matches per topic. Also, we found that penalizing the cosine similarities based on additional information helps. First, we slightly reduce similarity probabilities for content that only matches to a single topic in whole training. Second, we increase the probability of content items that are not available in training. We also always match new content to the top ranked topic, if above a certain threshold. Finally, we also additionally add new matches if we have less than five matches for a topic, but the additional probabilities are above a certain ratio to the higher ranked probabilities.
+
+What did not work (due to time)
+
+We spent 2-3 days trying to tune bi-encoder text models for second-stage, but could not get anything that improved our first-stage embedding models to be worth the additional runtime. So we decided to drop it and focus on first-stage only.
+
+Also, we spent some time on trying to tune LGB second-stage models. We were quite sure that they should be working well, and might replace also some manualy post-processing. But while CV looked reasonable, LB was dropping a bit, and we were not too confident in the validation setup for it, so we dropped it. Seeing other solutions, it definitely seems to be helpful, and I believe it could push our solution higher.
+
+Efficiency sub
+
+We also have an efficiency sub scoring 0.72 ensembling two smaller models on shorter token lengths running in 22 minutes. We use multiprocessing and ONNX. We probably lack a good 2nd stage LGB model to boost the score higher here.
+
+As always, cheers to my amazing team-mate @ilu000.
+
+All training and inference code can be found online.
+
+Authors
+Psi
+
+philippsinger
+
+Pascal Pfeiffer
+
+ilu000
+
+arrow_drop_up
+46
+Share
+more_horiz
+Citation
+
+Psi, Pascal Pfeiffer. 4th place solution. https://www.kaggle.com/competitions/learning-equality-curriculum-recommendations/writeups/team-hydrogen-4th-place-solution. 2023. Kaggle
+
+comment
+12 Comments
+Hotness
+Siddharth Kumar
+
+Posted 4 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations on your 4th place finish, especially given the limited time you had to work on this competition! 🎉 Your approach to data processing by supplementing incomplete information and focusing on embedding models with ArcFace is quite interesting. It's great to see how you managed to blend the topic-based and content-based models to achieve better results. The post-processing techniques you used also seem to have played a crucial role in improving your solution. It's always fascinating to see the different approaches and what did or didn't work for each team. Your dedication and resourcefulness in such a short time frame is truly commendable. Best of luck in your future Kaggle competitions! 😊
+
+reply
+Reply
+Chris Deotte
+
+Posted 4 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @philippsinger and @ilu000 on winning another top cash gold prize so soon after winning Kaggle's Player Contact Detection competition top cash gold prize! Very impressive!
+
+reply
+Reply
+Ahmet Erdem
+
+Posted 4 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats! Impressive performance as always.
+
+I would be happy to see how you improved speed with ONNX. I researched it but couldnt find a good tutorial. Please ping me if you open source your code.
+
+Also noticed torch was utilizing multi-core but multiprocessing by data splits can be more efficient. Did you benchmark it?
+
+reply
+Reply
+Psi
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We honestly never benchmarked it vs. pure Pytorch, but I did so a lot in past feedback competitions, and multiprocessed ONNX was always better for me.
+
+You are absolutely right that data-split multiprocessing is always better. So we also multiprocess by data, and not by model forward. Actually, the goal needs to be to see 400% CPU utilization in the kernel. Afaik, I can always only manage 200% with pure Pytorch multiprocessing, as it does not seem to properly use all virtual cores, only the two physical ones. With data-split MP, it is easier.
+
+Let's see where we end on the efficiency, first place will be interesting battle between @khabel and you :)
+
+reply
+Reply
+Ahmet Erdem
+
+Posted 4 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I actually didnt have time to invest on multiprocessing and used torch as it is. Therefore I asked, thanks for sharing your observation. So I could probably get 2x faster then. I hope this mistake doesnt cost me much:)
+
+reply
+Reply
+Psi
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Probably not 2x faster, because the virtual cores will give you less boost. Somehow the behavior is sometimes also really weird in (Kaggle) kernels. And tokenization also needs CPU time, so everything is a bit tricky.
+
+For ONNX I shared some details here: https://www.kaggle.com/competitions/feedback-prize-english-language-learning/discussion/370020
+
+This competition is in general quite useful to browse for different efficiency solutions.
+
+reply
+Reply
+Konni
+
+Posted 4 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations and thanks for pointing out the ONNX Runtime. I also had some weird behavior in the CPU kernel. If I use all available threads the runtime even gets worse. So I ended up with this setting for my Efficiency Submission:
+
+import os
+import torch
+import psutil
+os.environ["OMP_NUM_THREADS"]="2"
+os.environ["OMP_SCHEDULE"]="STATIC"
+os.environ["OMP_PROC_BIND"]="CLOSE"
+torch.set_num_threads(psutil.cpu_count(logical=False))
+
+
+Setting everything to only the real core-count instead of utilizing all threads leads at least for my submission to better runtime. I don’t know what Pytorch sometimes does on CPU when using all threads, the utilization is 400% but without any gain in speed. I will have a look at ONNX next times.
+
+reply
+Reply
+Yuji.K
+
+Posted 4 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @philippsinger and @ilu000 and thank you for sharing! Do you plan to release the code? I would especially like to see the ArcFace part.
+
+reply
+Reply
+
+This comment has been deleted.
+
+Darek Kłeczek
+
+Posted 4 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, it was impressive and inspiring seeing your progress in the last days of the competition! Interesting that you included deberta in your ensemble - have you done anything specific to make it work well? I tried it but it was much more difficult to train vs. e.g. xlm-roberta.
+
+reply
+Reply
+Psi
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+No, it worked out of the box. Actually our efficiency solution is also using deberta-v3-xsmall.
+
+reply
+Reply
+Darek Kłeczek
+
+Posted 4 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Probably it's your ArcFace magic then :) Thanks!
+
+reply
+Reply
+Ori Hanegby
+
+Posted 4 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on the great achievement in such short amount of time!
+
+reply
+Reply
+Trushant Kalyanpur
+
+Posted 4 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @philippsinger and @ilu000 ! That is a very impressive high gold in just 11 days !
+
+reply
+Reply
+ToYou2U
+
+Posted 4 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! I'm also looking foward to your code about how to make ArcFace work so well. I'd really appreciate it!
+
+reply
+Reply
+Altair Farooque
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations @philippsinger and @ilu000 . Well, trying to get in top 4 in a span 12 days is not an easy task . I was too late to this competition , since I haven't been here for long time , had improve my knowledge. However , i try to implement this ,but due to lack of time and experience ,I couldn't do it . I want you to know me , is this reasonable approach . Thank You
+
+reply
+Reply

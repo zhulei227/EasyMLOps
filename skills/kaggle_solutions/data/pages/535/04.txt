@@ -1,0 +1,421 @@
+url: https://www.kaggle.com/c/rsna-breast-cancer-detection/discussion/391208
+fetched: 2026-12-13
+chars: 12497
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — RSNA Screening Mammography Breast Cancer Detection
+4th place solution
+
+RSNA Screening Mammography Breast Cancer Detection
+
+Solution Writeup · 4th place · Mar 1, 2023
+
+Introduction
+
+Congrats all and thank you RSNA for another great challenge. Our solution is below. Code and slides will be posted over the coming weeks.
+
+Preprocessing
+
+We used the same preprocessing and resizing for all models, which enabled us to use more models.
+
+Pixel values for each image were windowed using the width and center from the DICOM metadata. A linear window was used regardless of the specified function in the metadata to decrease processing time. We applied a coarse CNN with minimum filter to crop the image to the breast area, and hopefully any noise/text, from the image.
+
+The cancer was often small and the images large, so when resizing it was important to lose as little detail as possible. This paper , concludes that the best resize method is PIL with lanczos, or tensorflow with antialias. There is a good example (Fig 1. in the paper) of how resizing can lose information, comparing cv2, PIL, pytorch and others. We used PIL, which was slow but results outperformed any cv2 method. Using the .thumbnail() function seemed to help speed this up. The trade off was we did not generate any different sized images for modeling, but only did one down size of the image. All images were reduced to 1152 dim. In addition, during training we applied augmentations prior to downsizing, as they would lose more information if applied to a small image. The augmentations are mainly cv2 based. Also, we kept the original filtered image aspect ratio and padded to a square image.
+
+Augmentations
+
+Train augmentations before downsizing were vflip, hflip,transpose, shift, scale, rotate, grid distortion & affine. After downsizing, we used one of random grid shuffle & coarse dropout. In train, we random cropped to 1024, and in val we center cropped. Example batch below.
+
+Models
+Model type 1: Breast level feature combination 1D-CNN with CNN backbone
+
+Auxiliary loss improved time to convergence a lot. For each backbone, stage 1 model trained for 9 epochs, stage 2 model trained for 2 epochs with frozen backbone. Heavy dropout (0.5) was applied on the linear output. The 1D-CNN was set up with a filter size of 2 and no padding, so we get a (2, n_features) shape input and a (1, n_features) output.
+
+In our final ensemble we ran the above architecture with efficientnet b3 b4 b5 v2s and v2m.
+
+Some of the solution was inspired by Bo’s great write up on the SIIM melanoma competition 1st place solution.
+
+Model type 2: Patient-level multi-view-multi-lateral transformer with CNN backbone
+
+Inspired by the paper Transformers Improve Breast Cancer Diagnosis from Unregistered Multi-View Mammograms, we designed another 2nd stage approach, but on a patient level.
+
+Stage 1:
+
+In the first stage we train an image level CNN which is trained with an auxiliary segmentation loss by predicting masks we got from training a Yolo_v7 on CBIS dataset.
+
+Stage 2:
+
+We take the CNN trained in stage 1 and aggregate to patient level by considering four images per patient. Two views for each breast, i.e L-CC, L-MLO, R-CC, R-MLO. Using a 2-view/ 2-lateral input, the transformer can hopefully learn:
+
+consistency between views
+differences in laterals
+
+We extract the output feature maps of the image level CNN for each view ending up with a tensors of size (4,out_channels, 32,32), which is projected to a predefined grid-size (4,hidden_dim, 16,16) using a conv layer. Then the 4x16x16 features, which can be seen as patch-tokens are spatially flattened and concatenated. The result is a sequence (hidden_dim, 1024) which is put into a transformer. Output of that transformer are two cancer predictions, one for each breast.
+
+We first froze the CNN backbone for a few epochs to let the pretrained vision transformer "adjust" before fine-tuning the whole 2-stage model end2end. If a patient has more than one image per view we randomly sample one image per view for training and use multiple 4-view combinations for inference which are then averaged. Backbone-wise we used pretrained seresnext50 and convnext tiny as CNN and pretrained deit-tiny-patch16-224 as transformer.
+
+Ensembling
+
+So in total we used single seed fullfits of the following models
+
+Effnet v2_s + 1D-CNN
+Effnet v2_m + 1D-CNN
+Effnet b3 + 1D-CNN
+Effnet b4 + 1D-CNN
+Effnet b5 + 1D-CNN
+SE-ResNext50 + deit-tiny-patch16-224
+ConvNext_tiny + deit-tiny-patch16-224
+
+A threshold to convert to binary output was selected based on the CV of the blend. Our two highest submissions according to Public LB were also our two highest blends on CV. They were not the highest private, but close to it. For the shake up, it probably helped that we did not start blending the models until the last few days of the competition, so did not get distracted by high Public LB scores.
+
+Things that did not work/were ineffective:
+Pretraining on DDSM/VinDr-Mammo
+Training a ROI extractor and training subsequent models on focused ROIs rather than whole images
+Higher resolution images (similar to worse performance, longer inference times)
+Authors
+Ian Pan
+
+vaillant
+
+Dieter
+
+christofhenkel
+
+Darragh
+
+darraghdog
+
+arrow_drop_up
+84
+Share
+more_horiz
+Citation
+
+Ian Pan, Dieter, Darragh. 4th place solution. https://www.kaggle.com/competitions/rsna-breast-cancer-detection/writeups/cdi-4th-place-solution. 2023. Kaggle
+
+comment
+15 Comments
+Hotness
+Chenglu
+
+Posted 4 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Very cool and beautiful solution, and congrats for your team!
+
+Could you offer more details about Model type 1 Stage 2, I've the following question:
+
+the input "images from the breast". In the stage 1, the model input is single image, but here, for the same model, the input becomes multi images, I assume that you are using the batch size dimension to compose the multi images?
+
+I do not quite understand the "2D CNN for each 2D combination with the 1D output of same dim", could please tell me more about this part?
+
+for "Model type 2 stage 1". This stage seems like has not have a strong correlation with " "Model type 2 stage 2". I want to know if you have some experiments on how much this stage helps with the CV score?
+
+Thanks in advance.
+
+reply
+Reply
+Darragh
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+For Q2. Lets say we have 3 images, img1, img2, img3, we get the gap layer for each and get the two way pairs, (eg. img1&img2, img1&img3, img2&img3) and pass them to a 2D CNN. Then average the results of each pair. The intuition here is that the feature maps in the same position on each gap layer should correspond; and a 2DCNN can directly compare on the feature map level. Q3. The CNN backbone is the most parameters in any of the above models… so getting the backbone trained to learn what cancer looks like, helps a lot before adding more advanced layer on top of it. Also, stage 1 would have more data (~56K images), as only one image is passed in at a time. Whereas stage2 only has the ~11K patients as samples.
+
+reply
+Reply
+Chenglu
+
+Posted 4 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks very much for answering. I am still confused about "2D CNN", what is that specifically? Is that a nn.Conv2d?
+
+After the pooling layer, for the 3 images, we can get 3 feature vectors each. I want to know how do you "pair" those vectors?
+
+reply
+Reply
+Darragh
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Oops, sorry, your right, its a 1DCNN, need to update the docu 🤦‍♂️
+
+backbone_out = 1408
+fea_conv = nn.Sequential( nn.Conv1d(backbone_out, backbone_out, kernel_size=2, padding=0), nn.ReLU())
+
+
+So lets say we have 8 pairs in a batch…
+
+x = torch.zeros(8,backbone_out,2)
+xout = fea_conv(x)
+xout.shape # [8, 1408, 1]
+
+reply
+Reply
+Chenglu
+
+Posted 4 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+That's it, thanks so much for the explaination.
+
+reply
+Reply
+ForcewithMe
+
+Posted 4 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+The transformer part is fancy. Congratulations and thank you! 🎉
+
+reply
+Reply
+Pablo Larrosa
+
+Posted 4 years ago
+
+· 1026th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!!!, I'd like to know if it's allow to use Yolo during the competition.
+
+Thank in advance
+
+reply
+Reply
+tharun_01
+
+Posted 4 years ago
+
+· 1686th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hey, any idea of sharing your Source code? That would be really helpful. Thank You.
+
+reply
+Reply
+Veronika Chernova
+
+Posted 4 years ago
+
+· 109th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! I have two questions:
+
+What device did you use? Is it kaggle device or you own machine?
+What size of batch_size did you use?
+reply
+Reply
+adriel cabral
+
+Posted 4 years ago
+
+· 97th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm sorry if this is a dumb question, but how are the axillary losses supposed to help the model? it would be, for example, "Can cancer show up differently for mammography Birads/Density type "A" and type "B" ? . What I'm trying to understand is what we're saying to the model when we use auxiliary losses along with the main loss (Cancer). Sorry if my question is not clear. Thanks !!!
+
+reply
+Reply
+Darragh
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I am not sure which aux labels helped more or less; and I see other teams also used age as an aux label. Some of them may not have helped - we did not test this too much. birads was an indication of cancer risk (I think the C birads class was obvioulsy cancer free), and especially difficult_negative_case also indicated dicoms which deserved more attention. As the cancer label is highly imbalanced (many batches had no positive label), my assumption is that the model was better able to learn the type of dicoms it should pay more attention to by providing it more labels like the above, especially in early epochs. This is why it learned a lot faster; and I guess this lead to more stable learning. In later epochs, we downweighted the aux to roughly 50/50 cancer/auxilliiary. I believe 2nd placed team, used much larger batch size so every batch had enough cancer to learn in a stable manner, this may also have worked well. Hope this makes sense.
+
+reply
+Reply
+adriel cabral
+
+Posted 4 years ago
+
+· 97th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I really liked your explanation. Now I understand the use of axillary losses, thank you very much !!! 😄
+
+reply
+Reply
+Chris Deotte
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations team! Great job.
+
+reply
+Reply
+SHOHRUH BEGMATOV
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+good project
+
+reply
+Reply
+ZEROO
+
+Posted 4 years ago
+
+· 78th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing and congrats to your team!
+
+reply
+Reply
+Ebc
+
+Posted 4 years ago
+
+· 1512th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats to your team and thank you for sharing the solution (looking forward to reading the code!). Loved the recommendation about PIL and TF antialias for resizing. Will read that paper!
+
+Thanks so much for sharing!
+
+reply
+Reply
+Arthur Mulikhov
+
+Posted 4 years ago
+
+· 177th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations, a very strong solution! Could you share how the CV for the stage2 model was arranged?
+
+reply
+Reply
+Optimo
+
+Posted 4 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing and many congratulations to the entire team!
+
+Any chance you could share your CV score for the different models/ensembling?
+
+reply
+Reply
+Antti Isosalo
+
+Posted 4 years ago
+
+· 1311th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The cancer was often small and the images large, so when resizing it was important to lose as little detail as possible. This paper , concludes that the best resize method is PIL with lanczos, or tensorflow with antialias. There is a good example (Fig 1. in the paper) of how resizing can lose information, comparing cv2, PIL, pytorch and others
+
+Thank you for this research highlight!
+
+And congratulations for the 4th place solution to you and your team!
+
+reply
+Reply

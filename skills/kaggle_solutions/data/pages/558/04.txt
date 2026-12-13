@@ -1,0 +1,255 @@
+url: https://www.kaggle.com/c/vesuvius-challenge-ink-detection/discussion/417779
+fetched: 2026-12-13
+chars: 7763
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Vesuvius Challenge - Ink Detection
+4th place solution
+
+Vesuvius Challenge - Ink Detection
+
+Solution Writeup · 4th place · Jul 13, 2023
+
+Acknowledgement
+
+I'm very grateful for organizing very challenging and fantastic challenge. I feel like there are a lot of really great people and I respect them all. I would like to express my gratitude to both the organizers and participants of the competition.
+
+
+
+
+
+Solution
+
+I would like to describe my solution in the order of contribution of performance improvement. The number of ★ in the description below means the degree of contribution to performance improvement.
+
+
+
+
+
+1. Temporal random crop & random paste & random cutout (★★★★★)
+1.1. Thinking about the data itself
+
+As you can see in the figure above, i thought that particular layers of fragment would not correspond to the same layers of other fragment. Using these points, i came up with an augmentation method that can give strong regularization to the model by reflecting the characteristics of the data.
+
+1.2. Application
+
+As you can see in the figure above, there are 3 steps. 1) temporal random crop
+
+First, I decided to use a total of 22 layers (21-42) out of 65 layers. Of these 22 layers, layers with a range of cropping_min to cropping_max are cropped randomly. After several ablation study, I set cropping_min = 12, cropping_max = 22.
+
+2) random paste
+
+The randomly cropped layers are attached to a random area of 22 while maintaining sequential information. This crop & paste method allows the model to learn wide, various range of layers rather than a fixed area of fragments, allowing generalization to learning various fragments.
+
+3) random cutout
+
+Similar to spatial cutout augmentation, I applied temporal cutout augmentation. Among the pasted layers, 0 to 2 random layers are filled with 0 values.
+
+The above three processes can be seen simply by looking at the Pytorch Dataset code part below.
+
+
+
+
+
+2. Weight choice with low false positive (★★★★)
+
+As shown in the figure below, I saved the predicted mask for each epoch. The file name has the epoch, score, tp, fp, and fn, of which the fp value was important. Even if the score was similar, if the fp was large, it tended to be very bad in the public score. Therefore, I wanted to select a weight with a small fp value and a high score value, and I selected an appropriate fp value for each fold through several submissions. In addition, I tried to increase the generalization performance by ensemble models with a range of fp values.
+
+
+
+
+
+3. Used models & ensemble (★★★★)
+
+I ensembles 3 models.
+
+3D resnet152, 3D resnet200, 3D resnext101 with unet-like decoder.
+
+Refered models was firstly inspired by JEBASTIN NADAR (https://www.kaggle.com/code/samfc10/vesuvius-challenge-3d-resnet-training) and applied. Thanks for your effort and respect you. 3D resnet152, 3D resnet200 is from https://github.com/kenshohara/3D-ResNets-PyTorch 3D resnext101 is from https://github.com/okankop/Efficient-3DCNNs All models have mit licenses and are not against the rules.
+
+3D Resnet was pretrained on Kinetic 710, and 3D resnext101 was pretrained on Kinetic 600. There was a huge difference between being trained in kinetics and not being able to. Therefore, during the competition, I tried to find a model trained in the kinetic 600 or 700.
+
+All models are combined unet-like simple decoder. Features from 3D encoder are upsampled and concatenated using decoder. details are in code.
+
+
+
+
+
+4. Label smoothing(0.3), cutmix augmentation, data clipping (★★★)
+Cross entropy with label smoothing improved performance. After doing ablation study, i set the parameter of label smoothing to 0.3
+Cutmix augmentation improved performance in cross validation & public score
+Inspired by AJLAND(https://www.kaggle.com/code/ajland/eda-a-slice-by-slice-analysis), I clipped the image below 50 and more than 200. Also thanks for your effort and respect you. (image = np.clip(image, 50, 200))
+
+
+
+
+
+5. Belief for local cross validation (★★)
+
+As shown in the table below, the two models are the ones I submitted finally. Ensemble 2 had a lower public score than ensemble1, but performed better in cross validation. There were other models that could be adopted, but considering that it came out well in the cross validation, it was adopted, and the performance was improved more in the private, resulting in a better first place.
+
+models	cv score	threshold	public score	private score
+Ensemble 1	0.66 / 0.762/ 0.723 / 0.68	0.5	0.795835	0.663542
+Ensemble 2	0.67 / 0.764 / 0.724 / 0.69	0.47	0.789024	0.674544
+
+
+
+
+
+6. Other training details (★)
+
+
+
+
+6.1. loss, optimizer, scheduler
+loss : CrossEntropyLoss with label smoothing 0.3
+optimizer = AdamW(lr=1e-4)
+scheduler = cosine annealing with warmup
+
+
+
+
+6.2. cross validation strategy & result
+
+I trained the model with 4fold
+
+fold1 : fragment 1
+fold3 : fragment 3
+fold2, 4 : fragment 2 divided into 2 sub-frag(9506 x 14830 -> (4300 x 14830) & (5206 x 14830))
+
+The results are shown in the table below. Ensemble means ensemble of 3 models with same weight.
+
+models	cv score	threshold	public score	private score
+3D Resnet152	0.64 / 0.71 / 0.71 / 0.69	0.5	0.78	-
+3D Resnet200	0.66 / 0.71 / 0.69 / 0.66	0.5	0.77	-
+3D Resnext101	0.61 / 0.72 / 0.71 / 0.64	0.5	0.77	-
+Ensemble	0.66 / 0.762/ 0.723 / 0.68	0.5	0.795835	0.663542
+Ensemble	0.67 / 0.764 / 0.724 / 0.69	0.47	0.789024	0.674544
+
+
+
+
+6.3. image augmentation
+
+all probability set to 0.6
+
+Horizontal, Vertical Flip
+RandomGamma(limit=(50, 150))
+RandomBrightnessContrast(brightness=0.2, contrast=0.2)
+Gaussian Noise(10, 30), Gaussian blur
+shift 0.1, scale 0.1, rotate 360
+coarsedropout(holes=4, size=0.2 * image_size)
+6.4 Data Preparation
+stride rate 3
+image size 256
+6.5 etc
+To achieve consistent and stable results, I selected the best approach based on threshold 0.5.
+inference stride is (256 / 5)
+
+
+
+
+
+7. Tried but not worked
+
+mixup augmentation
+
+temporal channel shuffle augmentation
+
+3D transformer encoder(uniformerv2, video swin transformer) - cannot training… i don't know why loss didn't decrease.
+
+spatial TTA
+
+temporal TTA - because of my crop&paste method mentioned above, i tried temporal TTA. In other words, I tried tta by cropping 22, 20, and 18 layers in various ways and then averaging 3 predictions, sometimes performance increased and sometimes decreased. I didn't apply it because it took too much time.
+
+other losses(tversky focal loss, fbeta loss)
+
+
+
+
+
+8. Code
+
+8.1. Github version(based on Docker)
+
+https://github.com/AhnHeeYoung/Competition/tree/master/kaggle
+
+8.2. Kaggle Notebook version
+
+Training : https://www.kaggle.com/code/ahnheeyoung1/ink-detection-training
+Inference : https://www.kaggle.com/code/ahnheeyoung1/ink-detection-inference/notebook?scriptVersionId=136610637
+Author
+3rd Company 3rd Platoon Leader
+
+ahnheeyoung1
+
+arrow_drop_up
+22
+Share
+more_horiz
+Citation
+
+3rd Company 3rd Platoon Leader. 4th place solution. https://www.kaggle.com/competitions/vesuvius-challenge-ink-detection/writeups/posco-dx-heeyoung-ahn-4th-place-solution. 2023. Kaggle
+
+comment
+2 Comments
+Hotness
+3rd Company 3rd Platoon Leader
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I publised the (docker based) code on my github. (https://github.com/AhnHeeYoung/Competition/tree/master/kaggle)
+
+Thank you!
+
+reply
+Reply
+Guillermo Perez G
+
+Posted 3 years ago
+
+· 102nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing and explaining your project! it makes the difference.
+
+reply
+Reply

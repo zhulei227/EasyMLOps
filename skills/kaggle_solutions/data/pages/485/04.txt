@@ -1,0 +1,1190 @@
+url: https://www.kaggle.com/c/nbme-score-clinical-patient-notes/discussion/322799
+fetched: 2026-12-13
+chars: 26021
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution: Deberta models & postprocess — NBME - Score Clinical Patient Notes
+4th place solution: Deberta models & postprocess
+
+NBME - Score Clinical Patient Notes
+
+Solution Writeup · 4th place · May 17, 2022
+
+First of all, thanks to competition organizers for hosting this competition and great teammates ( @takoihiraokazu, @shuheigoda, @copasta ). Thanks also to the community for sharing many ideas in Notebook and Discussion.
+
+Summary
+
+We ensembled 4 token classification models and set threshold for each case_num and did postprocess. 
+
+Models
+
+We trained following 4 token classification models and used them for final submission.
+
+token classification Deberta-v3-large 4fold
+MLM(0.15)
+finetune
+SmoothFocalLoss
+or replace augmentation for feature text
+lower text
+3 times pseudo labeling
+2 times pseudo labeling (This is the one for final submission but 4 times pseudo labeling was better on Private LB)
+Public LB: 0.891 with pp
+Private LB: 0.892 with pp
+token classification Deberta-v3-large 5fold
+MLM(0.15)
+finetune
+SmoothFocalLoss
+mask augmentation
+pseudo labeling
+Public LB: 0.891 with pp
+token classification Deberta-v2-xlarge 5fold
+MLM(0.15)
+finetune
+SmoothFocalLoss
+mask augmentation
+pseudo labeling
+Public LB: 0.890 with pp
+token classification Deberta-v2-xxlarge 4fold
+MLM(0.10)
+finetune
+SmoothFocalLoss
+mask augmentation
+pseudo labeling (Deberta-v2-xlarge)
+Public LB: 0.892 with pp (5fold)
+
+We also trained 1 char classification model and ensemble of 3 token classification models and 1 char classification model is the best private submission but couldn't select it for final submission.
+
+char classification Deberta-v3-large 4fold
+MLM(0.15)
+finetune
+BCELoss
+GRU Head(4 layer)
+pseudo labeling
+char classification Deberta-v3-large 4fold
+char classification Deberta-xlarge 4fold
+char classification Deberta-large 4fold
+Public LB: 0.890 with pp
+Ensemble
+
+Weighted Blending of 4 models based on char probabilities.
+
+Threshold
+
+We set threshold for each case_num.
+
+Post Process
+
+Here is our postprocessing code.
+
+def postprocess(texts, preds):
+    from nltk.tokenize import word_tokenize
+    preds_pp = preds.copy()
+    tk0 = tqdm(range(len(preds_pp)), total=len(preds_pp))
+    for raw_idx in tk0:
+        pred = preds[raw_idx]
+        text = texts[raw_idx]
+        if len(pred) != 0:
+            # pp1: indexが1から始まる予測値は0から始まるように修正 ## +0.00123
+            # if index starts with 1, replace it to 0
+            if pred[0][0] == 1:
+                preds_pp[raw_idx][0][0] = 0
+            for p_index, pp in enumerate(pred):
+                start, end = pred[p_index]
+                if start == 0:
+                    break
+                # pp2: startとendが同じ予測値はstartを前に1ずらす ## +0.00012
+                # if start == end, start should be start - 1
+                if start == end:
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    break
+                # pp3: 始点が改行の場合始点を1つ後ろにずらす ## +0.00032
+                # if text[start] == '\n', start should be start + 1
+                if text[start] == '\n':
+                    preds_pp[raw_idx][p_index][0] = start + 1
+                    start = start + 1
+                # pp4: 1-2などは-2で予測されることがあるので修正 ## +0.00001
+                # [digit]-[digit] sometimes predicted as -[digit], if so start should be start - 1
+                if text[start-1].isdigit() and text[start] == '-' and text[start+1].isdigit():
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-1].isdigit() and text[start] == '/' and text[start+1].isdigit():
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                # pp5: 67などは7で予測されることがあるので修正 ## +0.00001
+                # [digit][digit] sometimes predicted as [digit], if so start should be start - 1
+                if text[start-1].isdigit() and text[start].isdigit():
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                # pp6: 2文字前が記号のやつに対するpp ## +0.00001
+                # To fix some letter sign tokenization problem
+                if text[start-2] == ',' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-2] == '-' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-2] == '\"' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-2] == ':' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-2] == '(' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                if text[start-2] == ')' and text[start-1] != ' ':
+                    preds_pp[raw_idx][p_index][0] = start - 1
+                    start = start - 1
+                # pp7: heart -> h + eart となっているようなものを汎用的に修正する ## +0.00050
+                # To fix some tokenization problem like heart -> h + eart
+                try:
+                    text_token = word_tokenize(text[start-1:end])
+                    text_token = [text for text in text_token]
+                    first = text[start:end].split()[0]
+                    if first not in text_token:
+                        for t in text_token:
+                            if (first == t[-len(first):]) and (t[0].isalpha()):
+                                sub = len(t) - len(first)
+                                preds_pp[raw_idx][p_index][0] = start - sub
+                                start = start - sub
+                                break
+                except:
+                    None
+                # pp8: endの修正 ## +0.00001
+                # fix end
+                if text[end-1:end] == '.':
+                    preds_pp[raw_idx][p_index][1] = end - 1
+                    end = end - 1
+                if text[end-1:end] == '-' and text[end:end+1].isnumeric():
+                    preds_pp[raw_idx][p_index][1] = end + 1
+                    end = end + 1
+    return preds_pp
+
+Authors
+Y.Nakama
+
+yasufuminakama
+
+copasta
+
+copasta
+
+hakubishin3
+
+shuheigoda
+
+Takoi
+
+takoihiraokazu
+
+arrow_drop_up
+126
+Share
+more_horiz
+Citation
+
+Y.Nakama, copasta, hakubishin3, Takoi. 4th place solution: Deberta models & postprocess. https://www.kaggle.com/competitions/nbme-score-clinical-patient-notes/writeups/y-nakama-copasta-hakubishin-takoi-4th-place-soluti. 2022. Kaggle
+
+comment
+57 Comments
+2 appreciation comments
+Hotness
+SRK
+
+Posted 5 years ago
+
+· 590th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations @yasufuminakama @takoihiraokazu, @shuheigoda, @copasta
+
+Thank you for sharing the solution and the post processing code!
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks! :)
+
+reply
+Reply
+YeonwooSung
+
+Posted 5 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats for the 4th place! Just a quick question, what do you mean by "SmoothFocalLoss"? You mean using Focal Loss with the Label smoothing?
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Yes, that's correct.
+
+reply
+Reply
+4 more replies
+arrow_drop_down
+u++
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congrats and thank you for sharing. If you have additional efforts, could you translate the Japanese comments in pp to English for the further understanding of your intentions?
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Thank you!
+
+could you translate the Japanese comments in pp to English
+
+Done! Thanks for your suggestion!
+
+reply
+Reply
+dron_timon
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great work! Thank you for sharing the solution
+
+reply
+Reply
+wang yalun
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations and thanks for sharing your code
+
+reply
+Reply
+YeonwooSung
+
+Posted 5 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Could you please share the code for SmoothFocalLoss if you don't mind? I was trying to implement a Focal Loss with Label Smoothing with the baseline notebook that you provided, however, still not able to make it work.
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+9
+more_vert
+
+This one.
+
+class FocalLoss(nn.Module):
+    def __init__(self, reduction='none', alpha=1, gamma=2):
+        super().__init__()
+        self.reduction = reduction
+        self.alpha = alpha
+        self.gamma = gamma
+
+    def forward(self, inputs, targets):
+        bce_loss = F.binary_cross_entropy_with_logits(inputs, targets, reduction='none')
+        pt = torch.exp(-bce_loss)
+        loss = self.alpha * (1. - pt)**self.gamma * bce_loss
+        if self.reduction == 'none':
+            loss = loss
+        elif self.reduction == 'sum':
+            loss = loss.sum()
+        elif self.reduction == 'mean':
+            loss = loss.mean()
+        return loss
+
+
+class SmoothFocalLoss(nn.Module):
+    def __init__(self, reduction='none', alpha=1, gamma=2, smoothing=0.0):
+        super().__init__()
+        self.reduction = reduction
+        self.focal_loss = FocalLoss(reduction='none', alpha=alpha, gamma=gamma)
+        self.smoothing = smoothing
+
+    @staticmethod
+    def _smooth(targets:torch.Tensor, smoothing=0.0):
+        assert 0 <= smoothing < 1
+        with torch.no_grad():
+            targets = targets * (1.0 - smoothing) + 0.5 * smoothing
+        return targets
+
+    def forward(self, inputs, targets):
+        targets = SmoothFocalLoss._smooth(targets, self.smoothing)
+        loss = self.focal_loss(inputs, targets)
+        if self.reduction == 'none':
+            loss = loss
+        elif self.reduction == 'sum':
+            loss = loss.sum()
+        elif self.reduction == 'mean':
+            loss = loss.mean()
+        return loss
+
+reply
+Reply
+YeonwooSung
+
+Posted 5 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you so much for sharing this awesome code!
+
+reply
+Reply
+Paddy
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations and thanks for sharing your code
+
+reply
+Reply
+Kerem Turgutlu
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, great detailed write up! Did you train MLM from scratch with new tokenizer for this dataset or finetuned MLM with existing pretrained tokenizers? If you finetuned did you add any new tokens for this dataset? How did you train char MLM model, did you use custom tokenizer? Thanks for sharing :)
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Did you train MLM from scratch with new tokenizer for this dataset or finetuned MLM with existing pretrained tokenizers?
+
+We used pretrained tokenizers.
+
+If you finetuned did you add any new tokens for this dataset?
+
+No.
+
+How did you train char model, did you use custom tokenizer?
+
+We added a character level GRU after Deberta's output. This thread may be helpful.
+
+reply
+Reply
+1
+remon tal3at
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations and thanks for sharing your code
+
+reply
+Reply
+Aayush Agarwal
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and Thank you for sharing both the solution & post-processing code
+
+reply
+Reply
+Vadim Irtlach
+
+Posted 5 years ago
+
+· 691st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Dear Y.Nakama,
+
+Firstly congratulations, you did good work, and also thank you for your Training and Inference notebooks.
+
+Secondly, how did you do MLM pretraining? I managed a lot of papers about it, but when I tried it, the results were, unfortunately, worse, so MLM is:
+
+Firstly, train model on MLM task, i.e randomly mask n% of tokens in the input sequence, change head to MLM's, feed masked sequence to the model, get the MLM's output, the shape of (batch size, sequence's length, tokens in vocabulary), and calculate loss (e.g Cross-Entropy) between original sequence and masked. Training for some time, e.g epochs 20, could it apply without validation, because I understand that model should just understand the relationship between tokens.
+Secondly, save the pre-trained model's weights.
+Initilializate new model, such as MLM's, in order to weights will be similar, but with other head, for fine-tuning.
+Load weights to the new model from MLM, then fine-tune the new initilializated model.
+
+Best wishes, Vadim
+
+reply
+Reply
+Vadim Irtlach
+
+Posted 5 years ago
+
+· 691st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+And another question… How much pretraining improved?
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Thank you!
+
+how did you do MLM pretraining?
+
+Your understanding is correct. There are some sample codes for MLM pretraining like below. I think you can try it.
+
+huggingface
+https://github.com/huggingface/transformers/blob/main/examples/pytorch/language-modeling/run_mlm_no_trainer.py
+kaggle
+https://www.kaggle.com/code/rhtsingh/commonlit-readability-prize-roberta-torch-itpt
+https://www.kaggle.com/code/maunish/clrp-pytorch-roberta-pretrain
+
+How much pretraining improved?
+
+MLM pretraining improved CV +0.002~0.003, LB +0.001~0.002.
+
+reply
+Reply
+1
+Vadim Irtlach
+
+Posted 5 years ago
+
+· 691st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+BIG thank you!
+
+reply
+Reply
+1
+xiaoguzai123
+
+Posted 5 years ago
+
+· 131st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hello,bro,can you show your entire code?I want to learn it,thank you very much.
+
+reply
+Reply
+Vibhuti Vadgama
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations - thanks for publishing your code!
+
+reply
+Reply
+Michel Brabants
+
+Posted 5 years ago
+
+· 1355th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Thanks for sharing your solution.
+
+reply
+Reply
+hyd
+
+Posted 5 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations！
+
+reply
+Reply
+1
+Saiyan Warrior
+
+Posted 5 years ago
+
+· 208th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @yasufuminakama @takoihiraokazu, @shuheigoda, @copasta 🎉. Have you utilized complete 42K patient data for training using pseudo labels?
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you. Yes, we didn't use full 42K patient data. We randomly sampled that were enough to improve results.
+
+reply
+Reply
+1
+Saiyan Warrior
+
+Posted 5 years ago
+
+· 208th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+thanks for the response @yasufuminakama. is there any specific way that you filtered out the data for pseudo labeling? I mean like 500-600 samples for every feature something like that.
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+In my case, sampling almost same number of pn_num that include pseudo positive label for each feature_text worked steadily. Here is my sampling code.
+
+def get_sampled_pseudo_df(fold, sample_score=1.0, positive_th=0.5, max_samples=10):
+    # calcurate oof scores
+    oof_df = pd.read_pickle(CFG.finetune_dir+'oof_df.pkl')
+    scores = {}
+    for feature_text, oof_tmp in tqdm(oof_df.groupby('feature_text')):
+        oof_tmp = oof_tmp.reset_index(drop=True)
+        truths = create_labels_for_scoring(oof_tmp)
+        char_probs = get_char_probs(oof_tmp['pn_history'].values, oof_tmp[[i for i in range(CFG.max_len)]].values, CFG.tokenizer)
+        results = get_results(char_probs, th=0.5)
+        preds = get_predictions(results)
+        try:
+            score = get_score(preds, truths)
+        except:
+            score = np.nan
+        scores[feature_text] = {'score': score, 'num_labels': len(oof_tmp[oof_tmp['annotation_length'] > 0])}
+    scores = sorted(scores.items(), key=lambda i: i[1]['score'])
+    # sample pseudo labels
+    pseudo_df = pd.read_pickle(CFG.pseudo_dir+f'pseudo_df_fold{fold}.pkl')
+    pseudo_pn_num_list = []
+    for text, d in tqdm([(text, d) for text, d in scores if d['score'] < sample_score]):
+        pseudo_df_tmp = pseudo_df[pseudo_df['feature_text'] == text]
+        pseudo_df_tmp['positive_count'] = (pseudo_df_tmp[[i for i in range(311)]] > positive_th).sum(1)
+        pseudo_pn_num = pseudo_df_tmp[pseudo_df_tmp['positive_count'] > 0]['pn_num'].values.tolist()
+        if len(pseudo_pn_num) > 0:
+            print(f"{text}({d}) has {len(pseudo_pn_num)} pseudo positive labels")
+            if len(pseudo_pn_num) > max_samples:
+                pseudo_pn_num = random.sample(pseudo_pn_num, max_samples)
+                print(f"sampled by max_samples -> {text}({d}) has {len(pseudo_pn_num)} pseudo positive labels")
+                pseudo_pn_num_list.append(pseudo_pn_num)
+            else:
+                pseudo_pn_num_list.append(pseudo_pn_num)
+    pseudo_pn_num_list = sum(pseudo_pn_num_list, [])
+    sampled_pseudo_df = pseudo_df[pseudo_df['pn_num'].isin(pseudo_pn_num_list)].reset_index(drop=True)
+    print(f"sampled_pseudo_df.shape: {sampled_pseudo_df.shape}")
+    return sampled_pseudo_df
+
+pseudo_df = get_sampled_pseudo_df(fold, sample_score=1.0, positive_th=0.5, max_samples=10)
+
+reply
+Reply
+1
+vialactea
+
+Posted 5 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations of the 4th place and thanks for your sharing during the competition.
+
+I tried MLM early on and it didn't work for me. I first tried it for all tokens and then excluding both the feature tokens and the true tokens. I used percentages in the range .1 to .25. I wonder if the reason it didn't work was that my model at the time was small and scored poorly (around .83 to .84, if I remember well). Have you measured the impact of MLM? Did you apply any rules?
+
+Fine tuning also didn't work for me (it degraded CV, LB; also PB as I can see now). I wonder if I didn't use the right learning rate. Could you please share more details on how you did it?
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Have you measured the impact of MLM?
+
+Yes, it improved CV +0.002~0.003.
+
+Did you apply any rules?
+
+No specific rules.
+
+Could you please share more details on how you did it?
+
+Here is my training config.
+
+class CFG:
+    env='kaggle' if os.getcwd() == '/kaggle/working' else 'colab'
+    wandb=False # True
+    competition='NBME'
+    _wandb_kernel='nakama'
+    debug=False
+    apex=True
+    print_freq=100
+    num_workers=4
+    model="microsoft/deberta-v3-large"
+    mlm_dir='./drive/MyDrive/Colab Notebooks/NBME/mlm/kaggle-exp1/' # None
+    scheduler='cosine' # ['linear', 'cosine']
+    batch_scheduler=True
+    num_cycles=0.5
+    num_warmup_steps=0
+    epochs=4 # 5
+    encoder_lr=2e-5
+    decoder_lr=2e-5
+    min_lr=1e-6
+    eps=1e-6
+    betas=(0.9, 0.999)
+    batch_size=6 # 8
+    fc_dropout=0.6
+    loss='bce' # ['bce', 'ce']
+    target_size=1 if loss == 'bce' else 2
+    max_len=512
+    alpha=1
+    gamma=2
+    smoothing=0.0001
+    p_aug=0.5
+    p_aug_epoch=2
+    weight_decay=0.01
+    gradient_accumulation_steps=1
+    max_grad_norm=1000
+    seed=42
+    n_fold=4
+    trn_fold=[0, 1, 2, 3]
+    train=True
+    # ====================================================
+    # MLM
+    # ====================================================
+    mlm=True
+    extension='csv'
+    pad_to_max_length=True
+    max_seq_length=512
+    overwrite_cache=True
+    mlm_probability=0.15
+
+reply
+Reply
+1
+biubiubiu~
+
+Posted 5 years ago
+
+· 654th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats and thank you for sharing!!! .👍👍👍 As a newbie for NLP, I am looking forward to your code about pseudo labeling. I had searched around all kaggle but found no code about it🙏🙏🙏
+
+reply
+Reply
+heng
+
+Posted 5 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Thanks to sharing. We also tried setting threshold for each case_num or even feature_num but not succeed. 💔
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you! As for case_num threshold, we narrow down the range of optimization for 0.47~0.53 to avoid overfitting and there is steady boost on LB. As for feature_num threshold, we also didn't succeed.
+
+reply
+Reply
+1
+heng
+
+Posted 5 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for reply. We set 0.4 to 0.6 for each case_num threshold, maybe 0.47 to 0.53 is better.
+
+reply
+Reply
+1
+Rashmi B
+
+Posted 5 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thank you for sharing. Can you tell us more about "3 times pseudo labeling" ?
+
+Is it like get pseudo labels and train and then pseudo labels again x2 ?
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+Yes. 1st model - only train labels 2nd model - train labels + pseudo labels of 1st model 3rd model - train labels + pseudo labels of 2nd model 4th model - train labels + pseudo labels of 3rd model <- This
+
+reply
+Reply
+Rashmi B
+
+Posted 5 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you, At each stage did you use different set of samples for pseudo labels ?
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Yes. Not completely the same because we sampled randomly based on the probability > 0.5 and each model outputs different probability.
+
+reply
+Reply
+Naoism
+
+Posted 5 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on the gold medal and the prize! Also, thanks for sharing your solution so quickly! I have two questions.
+
+About "lower text", do you mean that only the short pn_history was used for training?
+About "set threshold for each case_num", we also tried the threshold adjustment for each case_num. In our case, local score boosted a lot, but many times LB score decrease slightly. Did you use this because you believed local score score? Or in your case, LB score also increased?
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Thank you!
+
+About "lower text", do you mean that only the short pn_history was used for training?
+
+"lower text" means that unifying texts as lower case letter.
+
+features['feature_text'] = features['feature_text'].str.lower()
+patient_notes['pn_history'] = patient_notes['pn_history'].str.lower()
+
+
+This is because there was a difference in the way tokenize was done for such as those starting with a capital letter (ex. Recently) and those starting with a lower case letter (ex. recently), unifying gives generalization.
+
+About "set threshold for each case_num", we also tried the threshold adjustment for each case_num. In our case, local score boosted a lot, but many times LB score decrease slightly. Did you use this because you believed local score score? Or in your case, LB score also increased?
+
+We narrow down the range of optimization for 0.47~0.53 to avoid overfitting and there is steady boost on LB.
+
+reply
+Reply
+1
+Naoism
+
+Posted 5 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you for clarification. I misunderstood "lower text" as "shorter text". Also I understand threshold optimization in narrow range contributed to LB score. Thanks!
+
+reply
+Reply
+1
+Zacchaeus
+
+Posted 5 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats, thank you for the great baseline!
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you!
+
+reply
+Reply
+1
+Jaideep
+
+Posted 5 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@yasufuminakama did u see gains in making feature text inclusive of some technical texts used in P notes but not present in feature text. I saw some folds cv improving considerably with that .but that gain wasnt visible on lb.
+
+What in mlm(0.15) ,0.15 indicates ?
+
+what is mask augmentation ?
+
+what is "or replace augmentation for feature text" ?
+
+reply
+Reply
+1
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Did you see gains in making feature text inclusive of some technical texts used in P notes but not present in feature text
+
+I tried it but no improvement on CV and LB.
+
+What in mlm(0.15) ,0.15 indicates?
+
+It's mlm_probability.
+
+what is mask augmentation ?
+
+It means masking some tokens during training for augmentation.
+
+what is "or replace augmentation for feature text"?
+
+It means below code.
+
+augmented_feature_text = '-or-'.join(np.random.permutation(feature_text.split('-or-')))
+
+reply
+Reply
+1
+FP
+
+Posted 5 years ago
+
+· 715th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Reading winning solution is always a pleasure. Thanks for your invaluable sharing.
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My pleasure! :)
+
+reply
+Reply
+SchenbergZ
+
+Posted 5 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Want to ask a question: is MLM approach and Pseudo Labeling approach overlapping?
+
+reply
+Reply
+SchenbergZ
+
+Posted 5 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Anyway, congratulations and thank you for your sharing.
+
+reply
+Reply
+Y.Nakama
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you!
+
+is MLM approach and Pseudo Labeling approach overlapping?
+
+Yes. It didn't matter.
+
+reply
+Reply
+1
+
+This comment has been deleted.

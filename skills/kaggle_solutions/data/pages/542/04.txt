@@ -1,0 +1,151 @@
+url: https://www.kaggle.com/c/playground-series-s3e11/discussion/399489
+fetched: 2026-12-13
+chars: 4145
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+#4 solution: Feature engineering made the difference — Regression with a Tabular Media Campaign Cost Dataset
+#4 solution: Feature engineering made the difference
+
+Regression with a Tabular Media Campaign Cost Dataset
+
+Solution Writeup · 4th place · Jun 6, 2023
+
+Thanks Kaggle for hosting this Playground series. These synthetic datasets allow many different experiments to be performed quickly.
+
+My solution is basically a blending of a total of 5 LightGBM (2x), XGBoost (2x) and Catboost (1x) models.
+
+Data
+
+I added the original data to my cv-process. I used the original data for the training process of each fold, but validated exclusively on the synthetic competition data: 
+I therefore mark the original data with fold -1, so that it is not used as a validation dataset in any iteration
+I transformed the target variable with np.log(cost) and used rmse as objective
+I used a subset of the original variables: 'store_sqft', 'florist', 'salad_bar', 'prepared_food', 'coffee_bar', 'video_store', 'total_children', 'avg_cars_at home(approx).1', 'num_children_at_home'
+
+Feature Engineering
+
+I spent a lot of time on feature engineering. The most important feature was an overall score for the store-specific attributes:
+store_features= ['coffee_bar', 'video_store', 'salad_bar', 'prepared_food', 'florist']
+df['store_score'] = df[stores_features].sum(axis=1)
+I also calculated the ratio in relation to the store size:
+df['store_score_ratio'] = df['store_sqft'] / df['store_score']
+With these two features, I was able to train a single-lightgbm model, which alone had a public score of 0.2926 and a private score of 0.29326 (private leaderboard range from 9 to 37). The cv score was also much better: 
+It was important to pass the new features to LGBM as categorical variables
+For XGBoost and Catboost, I was not able to get this significant improvement. I formed another feature for this and did not include the ratio:
+(df['florist']*3) + (df['food_proxy']*2) + df['coffee_bar'] + df['video_store']
+df['food_proxy'] is the sum of prepared food and salad bar and then captured at 1 and I have passed the feature as a numeric feature.
+The feature engineering was the biggest boost for me compared to the public solutions
+
+Ensembling
+
+Simple weighted blend optimized with Optuna
+
+What didn't work
+
+Blending with multiple models and different feature subsets
+Stacking was worse for me with each variant
+I tried to clean up the inconsistent values of the store features based on the original data, however the results got worse that way
+Models other than LGBM, XGB, and Catboost were significantly worse and didn't add value when blending either
+
+Thank you all for the interesting competition. I am looking forward to the next parts of the playground series.
+
+Author
+Benedikt Droste
+
+benbla
+
+arrow_drop_up
+20
+Share
+more_horiz
+Citation
+
+Benedikt Droste. #4 solution: Feature engineering made the difference. https://www.kaggle.com/competitions/playground-series-s3e11/writeups/benedikt-d-4-solution-feature-engineering-made-the. 2023. Kaggle
+
+comment
+4 Comments
+Hotness
+Ravi Ramakrishnan
+
+Posted 4 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+You will get the merchandise in my opinion. This happened to me last year. I finished 4th and received my prize as one among the top 3 had won it earlier @benbla
+
+Congrats @benbla and happy learning!!
+
+reply
+Reply
+Benedikt Droste
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great to hear :) thanks for your feedback.
+
+reply
+Reply
+JEANMPIA
+
+Posted 4 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very inspiring, I always like to find new features than people didn't think of but I skipped simple ones too fast. lesson learned for future comps !
+
+reply
+Reply
+Priyanshu54200
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+feature engineering is best
+
+reply
+Reply

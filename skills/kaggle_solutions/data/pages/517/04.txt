@@ -1,0 +1,310 @@
+url: https://www.kaggle.com/c/open-problems-multimodal/discussion/366460
+fetched: 2026-12-13
+chars: 9954
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution (with code) — Open Problems - Multimodal Single-Cell Integration
+4th place solution (with code)
+
+Open Problems - Multimodal Single-Cell Integration
+
+Solution Writeup · 4th place · Dec 7, 2022
+
+Intro
+
+To begin with, thanks to the Kaggle team and Open Problems team for hosting such a wonderful contest. I would also like to share my gratitude to all the competitors, especially those generous competitors who are willing to share their codes and thoughts like @ambrosm @alexandervc @baosenguo @pourchot and so on. I couldn't have gone so far without their help.
+
+You can find full code on Github here
+
+Cite
+Data preprocessing
+
+At first, all of my feature engineering methods are based on the original data, but my public score raised from 0.812 to 0.813 after I merely change the data source so all the feature engineering processes and based on the raw data.
+
+My preprocessing method is using np.log1p to change the raw data. I have also tried other preprocessing methods like MAGIC and TF-IDF but they can't improve my CV score.
+
+Feature engineering
+
+The final inputs of the models consist of mainly six parts. Three of them are dimension reduction parts including Tsvd, UMAP, and Novel’s method. The rest are feature selection parts including name importance, corr importance, and rf importance.
+
+Tsvd: TruncatedSVD(n_components=128, random_state=42)
+
+UMAP: UMAP(n_neighbors = 16,n_components=128, random_state=42,verbose = True)
+
+Novel’s method: The original method can be found here. At first, I wanted to implement the preprocessing method to replace simple log1p but after I replaced the Tsvd results of log1p by the Tsvd results of Novel’s method I found that my CV went down. But if I kept both of them, the CV score would increase a little bit. So I kept the Tsvd results of Novel’s method.
+
+name importance: It 's mainly based on AmbrosM's notebook. But I added additional information from mygene while matching. I will release my complete preprocessing code later and specific results can be found there.
+
+corr importance: As the name suggested, I chose the top 3 features that correlated with the targets. There was overlap and the number of selected features was about 104
+
+rf importance: Since the feature importances of random forest may apply to NN and other models as well. So I selected 128 top feature importances of the random forest model.
+
+I have also tried other mothed including PCA, KernelPCA, LocallyLinearEmbedding, and SpectralEmbedding.PCA gives little help and it will cause severe overfitting when used with Tsvd. I could' t finish the manifold methods in 24 hours so I gave them up.
+
+Models
+
+I have implemented the CV strategy like the private test, but it turns out that the strategy like the public test is better. So all of the results are based on GroupKFold on donors. I have done there-layers stacking in the competition. and I have also done the ensemble on the stacking results and the results of independent models. Here are the models I used and I will also release the code later.
+
+Method	Stacking	NN	NN_online	CNN	kernel_rigde	LGBM	Catboost
+CV	0.89677	0.89596	0.89580	0.89530	0.89326	0.89270	0.89100
+
+NN: A personal-designed NN network, trying to do something like the transformers. I used MLP to replace the dot product in the mechanism of attention. This may not be so reasonable and I am also aware of the importance of feature vectors and dot products. But I was so fascinated by attention and I also tried tabnet and rtdl but they didn't work very well. But my method seemed to work even better than simple MLP. Demo notebook
+
+CNN: Inspired by the tmp method here and also added multidimensional convolution kernel like the Resnet.
+
+NN(Online): This model is mainly based on pourchot's method here and only some tiny change was made. Demo notebook
+
+Kernel Rigde: This model is inspired by the best solution of last year's competition. I used Ray Tune to optimize the hypermeters Demo notebook with ray tune
+
+Catboost: There are many options for catboost here. Using MultiOutputRegressor or MultiRMSE as objective.But we can't do earlystopping to prevent overfitting in the first method and the result of the second method is not good enough so I made a class MultiOutputCatboostRegressor personally, using MSE to fit the normalized targets.
+
+LGBM: I also wrote MultiOutputLGBMRegressor and the results seem to be better and the training process was so slow that I had to give it up in the stacking. However, I still trained a independent LGBM model and used it in the final training.
+Demo notebook
+
+stacking: I used KNN,CNN,ridge,rf,catboost,NN in the first layer and only CNN,catboost,NN in the second and just a simple MLP in the last layer. To avoid overfitting, I used KFold and oof predictions between layers, and every stacking model are using GroupKFold(so there are 3 stacking models here). It seems to be a little bit to understand so you may refer to the picture. If you still have confusion please feel free to ask me. Demo notebook train Demo notebook predict
+
+CV Results	Model Ⅰ (vaild 32606)	Model Ⅱ (vaild 13176)	Model Ⅲ (vaild 31800)
+Fold 1	0.8989	0.8967	0.8947
+Fold 2	0.8995	0.8967	0.8951
+Fold 3	0.8985	0.8959	0.8949
+Fold Mean	0.89897	0.89643	0.89490
+Model Mean	0.89677	-	-
+Ensemble
+
+notebook
+
+Multi
+
+To be honest, I put most of my efforts on cite part so there is nothing very special here and I will make a brief introduction.
+
+Data preprocessing & Feature engineering
+inputs:
+TF-IDF normalization
+np.log1p(data * 1e4)
+Tsvd -> 512
+targets:
+Normalization -> mean = 0, std = 1
+Tsvd -> 1024
+Models
+
+NN: A personal-designed NN network as mentioned above. The output of the model is 1024 dim and make dot product with tsvd.components_(constant) to get the final prediction than use correl_loss to calculate the loss then back propagate the grads.
+
+Catboost: The results from online notebook
+
+LGBM: The same as the MultiOutputLGBMRegressor mentioned above. Using MSE to fit the tsvd results of normalized targets.
+
+Ensemble
+
+The same notebook as mentioned above. notebook
+
+Author
+Oliver Wang
+
+oliverwang15
+
+arrow_drop_up
+38
+Share
+more_horiz
+Citation
+
+Oliver Wang. 4th place solution (with code). https://www.kaggle.com/competitions/open-problems-multimodal/writeups/oliver-wang-4th-place-solution-with-code. 2022. Kaggle
+
+comment
+17 Comments
+Hotness
+time's up
+
+Posted 4 years ago
+
+· 124th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Warm Congratulations! and thanks for sharing your solution.
+
+May I ask about the stacking parts, What do you mean about the first layer and second layer? Does it mean that you first select all features to train several models (e.g KNN,CNN,ridge,rf,catboost,NN) and get the prediction results for each of them, after that connate all "first layer model" predicted results as input for the "second layer" input?
+
+reply
+Reply
+Oliver Wang
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks. Yes, you are right. But in the second layer input there are not only the output of those models in the first layer but the original features. Actually I was inspired my Mu Li‘s idea here. If you are interested you may have a look
+
+reply
+Reply
+jcerpent
+
+Posted 4 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very clear visualization, and congrats on the solo gold!
+
+reply
+Reply
+Oliver Wang
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! Hope they can help you!
+
+reply
+Reply
+luddite^
+
+Posted 4 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations for your solo gold, and thank you for sharing your solution. I have a question. I also did stacking, but its score is lower than simple average or even single model's score. Did you do something special?
+
+reply
+Reply
+Oliver Wang
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks. From my perspective, the reason why stacking is lower is often related to overfitting. The CV score is very high but the LB score is relatively low. So in order to avoid or alleviate overfitting, I used the special KFold strategy and simple MLP as the last layer, which is illustrated in the picture.
+
+reply
+Reply
+6 more replies
+arrow_drop_down
+Laurent Pourchot
+
+Posted 4 years ago
+
+· 117th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@oliverwang15 , congrats for your work ! 👍
+
+reply
+Reply
+Oliver Wang
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks and your work is very profound and helpful ! 👍
+
+reply
+Reply
+wakaka
+
+Posted 4 years ago
+
+· 32nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your sharing. I have a question. You used some dimension reduction method for cite part. How do you use them differently? Did you simply want diversity for the sake of the ensemble?
+
+reply
+Reply
+Oliver Wang
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi, Aesop. Thanks for your question. Indeed, for the sake of diversity, we should use different data to train different models and ensemble them to get the best results. But actually, when I was doing this part since the training part was time-consuming, and trying the best coefficient or doing stacking would also be time-consuming. So I reduced the diversity in data and trained models with all the data I mentioned above, even in the stacking part. So maybe we could try to use different data to train the models and then ensemble them to see whether the results would be better.
+
+reply
+Reply
+wakaka
+
+Posted 4 years ago
+
+· 32nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I understood. Thanks!!
+
+reply
+Reply

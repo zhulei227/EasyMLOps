@@ -1,0 +1,181 @@
+url: https://www.kaggle.com/c/dfl-bundesliga-data-shootout/discussion/360573
+fetched: 2026-12-13
+chars: 7951
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Public 4th place solution — DFL - Bundesliga Data Shootout
+Public 4th place solution
+
+DFL - Bundesliga Data Shootout
+
+Solution Writeup · 5th place
+
+First of all, thanks to organizers for their effort in this amazing competition and congrats to all the winners. Although we need to wait another two months for the final results, let me share my currently 4th place solution.
+
+Overview
+
+The basic pipeline of my solution and the summary of the models are shown below. 
+
+Block	Model	Backbone	Input	Output
+Frame Extraction	NA	NA	1920x1080	960x540 (odd frame only)
+Candidate Frame Selection	Image Classification	efficientnetv2_l	512x512	4-class probability
+Event Area Detection	UNet	efficientnet_b5	512x512	Heatmap
+Event Classification	CSN	ResNet152	224x224 ROI	4-class probability
+Frame Extraction
+
+I used FFmpeg to extract and save frames in a video. Note, to reduce the time for disk I/O, I decided to discard even frames and reduce the size of frame to 960x540 (i.e., half the original size).
+
+Candidate Frame Selection
+
+The purpose of this step is to find the candidate frames in which events are likely to occur. I simply classified each of the extracted frames to four classes, background (not event), play, challenge, and throwin. The backbone is timm's efficientnetv2_l, and an input frame is resized to 512x512.
+
+This process doesn't use temporal information at all, so the accuracy itself is not high, but what I wanted to do here is to find the event frames with a high recall. So I ignored the absolute values of classification scores, and focused on the relative peaks. I used scipy.signal.find_peaks, and picked the frames corresponding to the peaks of the classification scores as candidate frames.
+
+Event Area Detection
+
+Through a set of experiments, I found that it's difficult to reach a competitive score if I naively used entire frames. Since hand-labeling is allowed in this competition, I decided to train an event area detection model to extract a ROI from frame. I annotated xy coordinate of (roughly) center of an event area (basically the coordinate of player who is most closely associated with the event) for all the event frames in the training set. This took several weeks :-(
+
+The event area detector is a simple UNet, and it outputs a heatmap of event area. The backbone is timm's efficientnet_b5, and an input frame is resized to 512x512. Some example results are shown in the figure below. In the figure, the left is input, the middle is output heatmap overlapped to the input, and the right is zoom-in image centered at the peak of the heatmap.  To detect a ball is one of the promising approaches in this competition, but as discussed here, in many cases a ball is not visible (as you can see from the examples above), or is quite difficult to detect because of various reasons such as background color, lack of resolution and motion blur. So I decided to detect an event area instead of a ball.
+
+Event Classification
+
+The frames from the Candidate Frame Selection contains a lot of wrong (non-event) frames, and also the scores are not reliable. To refine the results, this process applies a more sophisticated action recognition model to the candidate frames.
+
+After trying several action recognition models, I employed 3D Channel-Separated Networks (CSN) since it showed good performance for both accuracy and speed. The training set for this model was created based on the outputs of two previous steps, Candidate Frame Selection and Event Area Detection. First, I applied the candidate frame selection to all the frames in the training set, and set the labels to background for the wrongly selected non-event frames. Of course, the correctly selected frames had their own events' labels. Then, I used the event area detection model to extract a ROI from each frame. The center of ROI is the peak of output heatmap, and its size is 224x224. Since the number of background frames are much larger (x~10) than those of event frames, I randomly selected around 10% of background frames every 5 epochs during training.
+
+The backbone of CSN is ResNet125, and the number of input frames is 16 (actual time span is 32 frames because even frames are discarded). At both training and inference, a ROI is extracted from candidate frame, and the same regions are also extracted from +/- 8 frames, and fed to the CSN.
+
+The final score is just a probability output from CSN, or ensemble of CSN output and the score from Candidate Frame Selection. The latter is slightly better than the former (+0.01).
+
+Computation Time
+
+Since my pipeline consists of several blocks, my biggest challenge was to keep the computation time for each block as low as possible. Using only odd frames is one of the biggest compromises. The per-video computation time for each block in the kaggle kernel is something like below.
+
+Block	Computation Time
+Frame Extraction	15 min
+Candidate Frame Selection	20 min
+Event Area Detection	15 min
+Event Classification	30 min
+Total	80 min
+
+I should have thought about simpler end-to-end method, but I couldn't. Now I'm really impressed by other kagglers' very sophisticated methods, and learning a lot. Thank you, everyone!
+
+Author
+kzykmyzw
+
+kazuyukimiyazawa
+
+arrow_drop_up
+31
+Share
+more_horiz
+Citation
+
+kzykmyzw. Public 4th place solution. https://www.kaggle.com/competitions/dfl-bundesliga-data-shootout/writeups/kzykmyzw-public-4th-place-solution. 2022. Kaggle
+
+comment
+5 Comments
+Hotness
+tlx123
+
+Posted 4 years ago
+
+· 251st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@kazuyukimiyazawa Congratulations! You have already obtained the classification of the event frame in the second step, why not directly use this as the classification result? Is it because of its low accuracy? you wanted to do here is to find the event frames with a high recal, Is it to reduce the background? in the end,you say the score is slightly better，is zhat you mean zhe Candidate Frame Selection is does't work?
+
+The final score is just a probability output from CSN, or ensemble of CSN output and the score from Candidate Frame Selection. The latter is slightly better than the former (+0.01).
+
+what zhe difference between just a probability output from CSN, or ensemble of CSN output and the score from Candidate Frame Selection., can you tell me?
+
+reply
+Reply
+kzykmyzw
+
+Topic Author
+
+Posted 4 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+As you said, the scores from Candidate Frame Selection are not reliable, so basically I used them only to discard background frames. In Event Classification, I applied more accurate action recognition model (CSN) to the remaining frames. At first, I simply used the probability output from CSN as final score, but eventually I found that the weighted sum of scores from Candidate Frame Selection and scores from Event Classification showed slightly better performance. Of course, the weight of Event Classification is much higher than Candidate Frame Selection (0.8~0.9).
+
+reply
+Reply
+Y-Haneji
+
+Posted 4 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@kazuyukimiyazawa Congratulations! How did you train the pipeline? I guess that at first you trained the candidate frame selection block and event area detection respectively, and then used them to construct the training data set for the event classification model.
+
+reply
+Reply
+kzykmyzw
+
+Topic Author
+
+Posted 4 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yes, your guess is completely correct.
+
+reply
+Reply
+wb-08
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Can you please tell us in more detail how you used scipy.signal.find_peaks? Did you rely on distance or prominence as the main parameter?
+
+reply
+Reply

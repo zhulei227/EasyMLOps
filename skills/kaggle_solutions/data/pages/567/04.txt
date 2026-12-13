@@ -1,0 +1,258 @@
+url: https://www.kaggle.com/c/google-research-identify-contrails-reduce-global-warming/discussion/432998
+fetched: 2026-12-13
+chars: 6802
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Google Research - Identify Contrails to Reduce Global Warming
+4th place solution
+
+Google Research - Identify Contrails to Reduce Global Warming
+
+Solution Writeup · 4th place · Aug 20, 2023
+
+This was a fantastic competition - thanks to organizers and my team. Past 3 months have not been easy, but I’m glad that in the end it was worth it.
+
+Overview
+U-Net models with a diverse set of encoders (both convolution-based, and transformer-based).
+Creating pseudo-labels for the unlabelled part of the data (7/8 of all the data) using folds and ensembles.
+Composite loss (CE, Dice, Focal).
+EMA + SWA.
+High resolution (512 + 768).
+4TTA (hflip, rot90, rot270).
+Base models
+
+Quite early we realized that heavy models and long training work well here, so we mostly ran experiments with backbones like effnet_v2_large and heavier. The final solution includes:
+
+effnet_v2_l.
+effnet_v2_xl.
+effnet_l2.
+maxvit.
+
+It takes about a week to train with 4xA6000 (most of the training time goes into creation of good pseudo-labels).
+
+Validation
+
+After we figured out that some geometric augmentations don’t really work (for example, vertical flips), we removed them from the augmentation pipeline. Additionally, the 4TTA validation and regular one didn’t have a perfect correlation, so the validation during training was performed with 4TTA, which gave a significant boost early in the competition.
+
+In terms of split - the splitting proposed by organizers was used.
+
+Pseudo labels
+
+The original dataset (of 20519 records, each of 8 images) is already quite big for U-Net like models, however we wanted to expand it further. That’s why we created pseudo-labels for the whole dataset by training 3 models with 4 folds for 2 rounds. The following scheme illustrates the idea:
+
+Then we train final models with a sampler: 50% original data, 50% soft pseudo labels.
+
+Additional tricks
+
+Not a lot of things worked well here, so we added some simple tricks to improve the pipeline a bit. Those things include:
+
+Weighted loss between CE, Dice, and Focal.
+EMA during training.
+SWA on checkpoints after training.
+Remove BN from the decoder in U-Net.
+Add different resolutions in final ensemble (512 + 768).
+Things that didn’t work
+Twersky loss (with focus on either FN or FP).
+Post-processing to remove FP.
+3D models (including conv-lstm).
+Training on individual annotations (shame on us for not trying to train with mean of annotations).
+Figuring-out why geometric augmentations don’t work (our guess was annotators’ bias. Turns out, it was conversion bias that other top teams found).
+Heavy augmentations.
+Adding classifier.
+Predicting additional frames or using additional channels during training.
+Validation based on geography.
+Training only with positive data.
+Links
+Inference kernel: link.
+GitHub repo with training code: link.
+Authors
+Ivan Panshin
+
+ivanpan
+
+MPWARE
+
+mpware
+
+Selim Seferbekov
+
+selimsef
+
+arrow_drop_up
+18
+Share
+more_horiz
+Citation
+
+Ivan Panshin, MPWARE, Selim Seferbekov. 4th place solution. https://www.kaggle.com/competitions/google-research-identify-contrails-reduce-global-warming/writeups/kdl-4th-place-solution. 2023. Kaggle
+
+comment
+8 Comments
+Hotness
+NewToAI_i
+
+Posted 3 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Wow! what a laborious project! Congratulations @ivanpan Transformers seem to be very useful in various AI problems. Can you please suggest me a good source to learn them?
+
+reply
+Reply
+Ivan Panshin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Sure. The main idea that you should understand before diving into any transformers (whether tailored for Computer Vision or NLP or anything else) is attention mechanism that was proposed (or at least popularized) in this paper.
+
+I heavily recommend this article that explains it the best.
+
+After you're done with the fundamentals, just google "TRANSFORMER_NAME explained medium" to understand any particular architecture. For implementations - look either at timm or HuggingFace.
+
+To give you pointers, for NLP check out BERT, T5 and GPT models. For CV - ViT and Swin.
+
+reply
+Reply
+NewToAI_i
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks a lot. you really helped me🙏
+
+reply
+Reply
+delai50
+
+Posted 3 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thanks for sharing, it is a very impressive result, and even more w/o correcting the labels and using the mean of annotations.
+
+In this case, what would be the advantage of doing pseudolabeling using folds (as you did) vs doing pseudolabeling using all training data at once (i.e. train the 3 models with all available 4th slice training data to predict the 5-8 slices)?
+
+reply
+Reply
+Selim Seferbekov
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+With OOF one can run a few rounds of pseudolabeling. Otherwise confirmation bias will lead to zero improvements after the 1st round.
+
+reply
+Reply
+Man of the year
+
+Posted 3 years ago
+
+· 92nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@selimsef could you clarify the thing about the OOF please? Am I correct, that you firstly train the model on 3 folds, leaving the 4th fold for the validation? Then you do pseudo. Thereafter you train models again on the previous 3 folds+pseudo. And then you are doing pseudo again (the 2nd round)? So basically, do you leave the same fold for the validation each time?
+
+reply
+Reply
+Selim Seferbekov
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Generally, it's crucial to make out-of-fold (OOF) predictions at each stage (standard k-fold approach). That's the only requirement in this process. So it will work even if you train with 3-4-5-6-7 folds in 5 stage pseudo it will work as well.
+
+reply
+Reply
+kongweihao
+
+Posted 3 years ago
+
+· 332nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm sorry to ask three very novice questions:
+
+Is TTA only used during the testing phase? If so, what needs to be done during the validation phase?
+Where does the data from the pseudo label stage come from? What is the confidence level of the pseudo label to be used? And what does OOF in the picture mean?
+How did you find hyperparameters such as Composite loss and backbone? Did you use some automl tools? If so, which tool are you using?
+
+Thank you very much, if you can answer
+
+reply
+Reply
+Arvind (Yetirajan) Narayanan Iyengar
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Wow very complex and great work @ivanpan !
+
+reply
+Reply
+
+This comment has been deleted.
+
+This comment has been deleted.

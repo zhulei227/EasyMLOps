@@ -1,0 +1,453 @@
+url: https://www.kaggle.com/c/playground-series-s4e2/discussion/480939
+fetched: 2026-12-13
+chars: 9911
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution: Stacking with XGB + Pseudo labeling + metric optimizing. — Multi-Class Prediction of Obesity Risk
+4th place solution: Stacking with XGB + Pseudo labeling + metric optimizing.
+
+Multi-Class Prediction of Obesity Risk
+
+Solution Writeup · 4th place · Mar 1, 2024
+
+Thanks again for an interesting series challenge, always a fun and good area for testing and experiment new models and ideas, benchmark against the old ones!
+
+Big shakeup in this competition, personally I moved 255 places. But this is expected with a 20/80 ratio in the test set, and one should heavily weight the best local cross-validation in such scenario.
+
+In this challenge we had a multi-class problem, we had similar not so long ago in the Multi-Class Prediction of Cirrhosis Outcomes so I picked up some ideas from there from my 4th place solution. https://www.kaggle.com/competitions/playground-series-s3e26/discussion/464863 Alright it’s not the same, different features, metric, data etc. but still the concept can be reused. And what a positive result, I landed in 4th place here as well.
+
+Solution
+
+Summary
+
+A stacking approach with XGB as meta learning and different SOTA solutions as extra added stacking features from each prediction. Final inference includes optimized accuracy metric and 9 predictions of different version of the stacking code and other diverse solutions for a count of max class per row.
+
+Data and Feature Engineering
+
+Both the competition dataset and the extra dataset was used. I used two different FE for training:
+
+train_df = pd.read_csv('/kaggle/input/playground-series-s4e2/train.csv')
+original = pd.read_csv('/kaggle/input/obesity-or-cvd-risk-classifyregressorcluster/ObesityDataSet.csv')
+train_df = pd.concat([train_df, original]).drop(['id'], axis=1).drop_duplicates().reset_index(drop=True)
+
+# Advanced feature engineering for training data
+train_df['Age_Group'] = pd.cut(train_df['Age'], bins=[20, 30, 40, 50, 55], labels=['A', 'B', 'C', 'D'],)
+train_df['Log_Age'] = np.log1p(train_df['Age'])
+scaler = MinMaxScaler()
+train_df['Scaled_Age'] = scaler.fit_transform(train_df['Age'].values.reshape(-1, 1))
+#train_df = train_df.drop(columns=['id'])
+
+test_df = pd.read_csv('/kaggle/input/playground-series-s4e2/test.csv')
+
+# Advanced feature engineering for test data
+test_df['Age_Group'] = pd.cut(test_df['Age'], bins=[20, 30, 40, 50, 55], labels=['A', 'B', 'C', 'D'],)
+test_df['Log_Age'] = np.log1p(test_df['Age'])
+test_df['Scaled_Age'] = scaler.transform(test_df['Age'].values.reshape(-1, 1))
+
+test_df = test_df.drop(columns=['id'])
+
+label_encoder = LabelEncoder()
+label_encoder.fit(train_df['NObeyesdad'].unique())
+train_df['NObeyesdad'] = label_encoder.transform(train_df['NObeyesdad'])
+
+
+And
+
+train['Age group'] = pd.cut(train['Age'], bins=[0, 18, 30, 45, 60, train['Age'].max()], labels=['0-18', '19-30', '31-45', '46-60', '60+'])
+train['BMI'] = train['Weight'] / (train['Height'] ** 2)
+test['Age group'] = pd.cut(test['Age'], bins=[0, 18, 30, 45, 60, test['Age'].max()], labels=['0-18', '19-30', '31-45', '46-60', '60+'])
+test['BMI'] = test['Weight'] / (test['Height'] ** 2)
+original['Age group'] = pd.cut(original['Age'], bins=[0, 18, 30, 45, 60, original['Age'].max()], labels=['0-18', '19-30', '31-45', '46-60', '60+'])
+original['BMI'] = original['Weight'] / (original['Height'] ** 2)
+
+train['Age * Gender'] = train['Age'] * train['Gender']
+test['Age * Gender'] = test['Age'] * test['Gender']
+original['Age * Gender'] = original['Age'] * original['Gender']        
+
+categorical_features = ['Gender', 'family_history_with_overweight', 'Age group', 'FAVC','CAEC', 'SMOKE','SCC', 'CALC', 'MTRANS']
+train = pd.get_dummies(train, columns=categorical_features)
+test = pd.get_dummies(test, columns=categorical_features)
+original = pd.get_dummies(original, columns=categorical_features)
+
+polynomial_features = PolynomialFeatures(degree=2)
+X_poly = polynomial_features.fit_transform(train[['Age', 'BMI']])
+train = pd.concat([train, pd.DataFrame(X_poly, columns=['Age^2', 'Age^3', 'BMI^2', 'Age * BMI', 'Age * BMI2', 'Age * BMI3'])], axis=1)
+X_poly = polynomial_features.transform(test[['Age', 'BMI']])
+test = pd.concat([test, pd.DataFrame(X_poly, columns=['Age^2', 'Age^3', 'BMI^2', 'Age * BMI', 'Age * BMI2', 'Age * BMI3'])], axis=1)
+X_poly = polynomial_features.transform(original[['Age', 'BMI']])
+original = pd.concat([original, pd.DataFrame(X_poly, columns=['Age^2', 'Age^3', 'BMI^2', 'Age * BMI', 'Age * BMI2', 'Age * BMI3'])], axis=1)
+
+
+Models and frameworks used to the stacking approach.
+
+Competition metric is Accuracy but for training log_loss was set and probability per solution was saved for later use.
+
+AutoXGB
+
+AutoGluon with the new zero-shot HPO training. Ensemble Weights: {'CatBoost_r9_BAG_L1': 0.363, 'LightGBM_r131_BAG_L1': 0.253, 'XGBoost_BAG_L1': 0.099, 'XGBoost_r33_BAG_L1': 0.099, 'NeuralNetTorch_BAG_L2': 0.077, 'ExtraTreesEntr_BAG_L2': 0.033, 'NeuralNetFastAI_BAG_L2': 0.022, 'CatBoost_BAG_L2': 0.022, 'NeuralNetTorch_BAG_L1': 0.011, 'RandomForestGini_BAG_L2': 0.011, 'ExtraTreesGini_BAG_L2': 0.011}
+
+LightAutoml with LGBM and Catboost.
+
+Custom XGB + LGBM training code with and without Pseudo Label training.
+
+Stacking
+
+Used the features from training and added the probability from the different solution as extra features. The meta model was XGB. Stacking is a great approach in classification problem versus other techniques.
+
+Metric optimizing and final inference.
+
+I used the public code for optimizing the metric and used earlier saved probabilities per class for it. The public code for optimizing can be find here https://www.kaggle.com/code/samlakhmani/easy-92-196-single-model.
+
+For the final inference I used a diverse 9 prediction collection of both own trained solutions and 2 public notebooks and calculated the max class per row.
+
+That’s it!! Happy Kaggling!
+
+Author
+Kirderf
+
+kirderf
+
+arrow_drop_up
+76
+Share
+more_horiz
+Citation
+
+Kirderf. 4th place solution: Stacking with XGB + Pseudo labeling + metric optimizing.. https://www.kaggle.com/competitions/playground-series-s4e2/writeups/kirderf-4th-place-solution-stacking-with-xgb-pseud. 2024. Kaggle
+
+7
+comment
+28 Comments
+9 appreciation comments
+Hotness
+Harshit Sharma
+
+Posted 3 years ago
+
+· 797th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations @kirderf on the impressive 4th place finish and leveraging innovative stacking techniques along with advanced feature engineering!
+
+reply
+Reply
+benthebest
+
+Posted 3 years ago
+
+· 368th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+yes, i appreciate your work a lot. hope u have a good result in the competition
+
+reply
+Reply
+
+Posted 3 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for the detailed summary of your approach. Stacking diverse models and optimizing for the competition metric shows good problem solving skills. Leveraging ideas from past competitions is smart reuse. Congratulations on placing 4th again - it shows your systematic methodology works. These types of stacking/ensembling techniques combined with pragmatic FE are always useful to see. Best of luck in future challenges! @kirderf
+
+reply
+Reply
+Neeraj Mehta
+
+Posted 3 years ago
+
+· 2278th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing your approach. Really helpful.
+
+reply
+Reply
+zephyrus1
+
+Posted 3 years ago
+
+· 1684th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+The things you share are very precious,
+
+Thanks again. 🤩
+
+reply
+Reply
+Khoa Tran
+
+Posted 3 years ago
+
+· 1095th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Very well designed! Congratulations! This was very well deserved!
+
+reply
+Reply
+dideagoc
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Nicely done!
+
+reply
+Reply
+dideagoc
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great work.
+
+reply
+Reply
+Filip
+
+Posted 3 years ago
+
+· 2733rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very interesting approach! Really nice write up
+
+reply
+Reply
+Vivek Revi
+
+Posted 3 years ago
+
+· 724th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great Work! Will try implementing this. Thank you. @kirderf
+
+reply
+Reply
+Sudhir R. Pradhan
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @kirderf, for a fascinating submission that encompasses the stacking technique beautifully. Kudos !!!
+
+reply
+Reply
+耶✌
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+XGB竟然也可以进行多分类，good job
+
+reply
+Reply
+xy1694030
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+太好了，感谢分享 😃
+
+reply
+Reply
+KAMALJIT_SINGH
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great Work
+
+reply
+Reply
+Navanish Pandey
+
+Posted 3 years ago
+
+· 2639th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Wow, nice
+
+reply
+Reply
+Harsh Gupta
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+great work!
+
+reply
+Reply
+Azamat
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great Work! Code is so clean and concise
+
+reply
+Reply
+ASK
+
+Posted 3 years ago
+
+· 651st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@kirderf Congratulations on… Great work. Great explanation.
+
+reply
+Reply
+
+This comment has been deleted.
+
+Appreciation (9)
+NDIAYE MOUSSA
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the well explained approach
+
+Filip Kozal
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! I learned a lot.
+
+SP09_
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great Work. Thanks for sharing. 🤝
+
+Willy Wang
+
+Posted 3 years ago
+
+· 496th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! I learn a lot~
+
+kat
+
+Posted 3 years ago
+
+· 90th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing !!!
+
+Paul Cascarino
+
+Posted 3 years ago
+
+· 1702nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing !

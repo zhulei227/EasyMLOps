@@ -1,0 +1,280 @@
+url: https://www.kaggle.com/c/hubmap-organ-segmentation/discussion/354851
+fetched: 2026-12-13
+chars: 6123
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution: Stain Normalization is all you need — HuBMAP + HPA - Hacking the Human Body
+4th place solution: Stain Normalization is all you need
+
+HuBMAP + HPA - Hacking the Human Body
+
+Solution Writeup · 4th place · Sep 25, 2022
+
+First, we'll thank organizers for their effort in this amazing competation. And then, we will thank @hengck23 , we learnt a lot from your code and notebook.
+
+This is my second competation in kaggle, and my first competation on image segmentation, I learnt a lot from this, thanks all of you.
+
+In this competation, we mainly rely on two-stream model and some tricks on models ensemble and stain normalization at infernce, without using any pseudo label or ext data, maybe that's why we missed prize hahaha :)
+
+Models
+
+At first, we followed the code share by @hengck23 that's an amazing baseline code. Besides, in our experience, we found that the knowledge learned from other organs may influence the performance in lung images, so we proposed two-stream model, one stream for lung images and the other model for other organs. And then we tried some other encoders and decoders, and the final ensemble models are shown as follows:
+
+Encoder: Coat-lite-medium; Decoder: daformer+unet
+Encoder: mit (Segformer); Decoder: daformer+unet
+Encoder: mpvit; Decoder: daformer+unet
+Stain Normalization
+
+That's the most import part in our training and inference step, for we think the biggest challenge in this competation is how to bridge the gap between HPA and HuBMAP images. The methods we used for stain normalization are from Staintools.
+
+Train
+
+First, in training step, we normalize the HPA image to the only one HuBMAP test image by using reinhard and vahadane normalization randomly. So that the model can study both features in HPA feature space and HuBMAP feature space.
+
+Inference
+
+However, just using stain normalization in training step is not enough, for stain normalization still can't transfer feature space perfectly, we also need using stain normalization in inference step for better bridging the gap between two datasets.
+
+In inference step, we select a representive image from training images for five organs respectively. And for all of HuBMAP images, we normalized them to HPA images according to their organ labels by using vahadane and reinhard methods, and then average their predictions to get the final predicted mask.
+
+The final codes will be released after a few days, thanks for reading!
+
+Authors
+Rock
+
+rock139
+
+Archeve
+
+archeve
+
+zzh__98
+
+zzhgogogo
+
+nowandddfuture
+
+nowandddfuture
+
+YuFu_zju
+
+yufuzju
+
+arrow_drop_up
+50
+Share
+more_horiz
+Citation
+
+Rock, Archeve, zzh__98, nowandddfuture, YuFu_zju. 4th place solution: Stain Normalization is all you need. https://www.kaggle.com/competitions/hubmap-organ-segmentation/writeups/rock-4th-place-solution-stain-normalization-is-all. 2022. Kaggle
+
+comment
+12 Comments
+Hotness
+Gunes Evitan
+
+Posted 4 years ago
+
+· 44th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! I also did something similar. At test time, I was selecting a random HPA image with same organ type and normalizing HuBMAP image using that randomly selected image. This was implemented as a test-time augmentation and it gave me 0.01 boost on public leaderboard.
+
+reply
+Reply
+JM
+
+Posted 4 years ago
+
+· 128th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Curious if there are 5 people in your team, why is it all I and my?
+
+reply
+Reply
+Rock
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Sorry for the clerical error, I wrote it too hasty and didn't notice it, thanks for pointing.
+
+reply
+Reply
+Swikwislkdjc
+
+Posted 4 years ago
+
+· 605th in this Competition
+
+arrow_drop_up
+-1
+more_vert
+
+The trick is you can register new kaggle accounts and add up submission times
+
+reply
+Reply
+Rock
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+My teammates are all my classmates who want to take participate in deep learning competation and learn knowledge from it, I cannot achieve this without them, and you can see that our submission times is not too much :)
+
+reply
+Reply
+Rahma Samy
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing that! Any refernces for explaining?
+
+reply
+Reply
+yoshoo
+
+Posted 4 years ago
+
+· 580th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for sharing your wonderful solution!!
+
+you mentioned that you normalized all HubMAP images to training HPA images for five organs respectively at inference step. Are these HPA images processed with reinhard and vahadane normalization by using the only one HubMAP test image?
+
+In inference step, we select a representive image from training images for five organs respectively. And for all of HuBMAP images, we normalized them to HPA images according to their organ labels by using vahadane and reinhard methods, and then average their predictions to get the final predicted mask.
+
+And how did you handle with resolution problem? Resolution are also different in HPA and HubMAP.
+
+reply
+Reply
+Rock
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yes, I just use the only one HuBMAP test image for normalization. For resolution, I just resize these images to a fixed size, for example 1024x1024.
+
+reply
+Reply
+Miro
+
+Posted 4 years ago
+
+· 339th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Amazing that you could achieve all this without external data.
+
+reply
+Reply
+Rock
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!
+
+reply
+Reply
+Salman Ahmed
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+How did you perform Stain Normalization?
+
+reply
+Reply
+Rock
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I just use staintools.https://github.com/Peter554/StainTools
+
+reply
+Reply

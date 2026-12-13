@@ -1,0 +1,545 @@
+url: https://www.kaggle.com/c/learning-agency-lab-automated-essay-scoring-2/discussion/516639
+fetched: 2026-12-13
+chars: 11905
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Learning Agency Lab - Automated Essay Scoring 2.0
+4th place solution
+
+Learning Agency Lab - Automated Essay Scoring 2.0
+
+Solution Writeup · 4th place · Jul 3, 2024
+
+Firstly, I would like to thank Kaggle and the competition host for organizing this challenge. I would also like to thank all the participants. I found a lot of essential information through discussion posts.
+
+Key Points
+Incompatibility Between Persuade and Non-Persuade Data
+
+The key challenge in this competition lies in the composition of the training and test datasets. In train.csv, we have 12,875 samples from the persuade dataset and 4,432 samples from the non-persuade dataset.
+
+My DeBERTa-v3-large baseline training results are as follows: QWK: all (non-persuade, persuade)
+
+Epoch 1: QWK: 0.8289 (0.7896, 0.8403)
+Epoch 2: QWK: 0.8370 (0.7946, 0.8491)
+Epoch 3: QWK: 0.8347 (0.7838, 0.8493)
+Epoch 4: QWK: 0.8260 (0.7742, 0.8409)
+Epoch 5: QWK: 0.8229 (0.7703, 0.8381)
+
+
+If I add data source tags to the full_text, '[A] {full_text}' for non-persuade and '[B] {full_text}' for persuade, the results are as follows:
+
+Epoch 1: QWK: 0.8282 (0.7953, 0.8371)
+Epoch 2: QWK: 0.8401 (0.8082, 0.8487)
+Epoch 3: QWK: 0.8446 (0.8093, 0.8541)
+Epoch 4: QWK: 0.8424 (0.8033, 0.8528)
+Epoch 5: QWK: 0.8395 (0.8022, 0.8496)
+
+
+Based on the experimental results, I hypothesize that the scores from the two data sources are collected in different ways, thus not “compatible”. Mixing them together for training affected the model's fitting capability.
+
+Assumption: All Test Samples are Non-Persuade
+
+In the discussion Adversarial Validation Probe (Train vs Test), the AUC is between 0.65 and 0.675. I conducted local tests with a proportion of 51% persuade samples + 18% non-persuade samples as train, and 31% non-persuade samples as validation, resulting an AUC of 0.66x.
+
+Additionally, a probing discussion suggested that the test set contains almost only five prompts, which is consistent with non-persuade samples in train.csv.
+
+Based on the discussions, I believe all test samples are non-persuade.
+
+Modeling
+
+Knowing these key points, the modeling process is straightforward.
+
+During training:
+
+Add tags to inputs to distinguish data sources.
+Add a data source classification head to ensure the model's output features can differentiate between data sources.
+Use different classification heads for different data sources in some models.
+Use early stopping based on the scores of non-persuade samples.
+
+During submission: Assume all samples are non-persuade.
+
+Additionally, I tried swapping tags for pseudo-labeling and distillation, which seemed to provide a slight improvement. I hope this will be useful for the efficiency challenge, though I didn't manage to submit it in time.
+
+Final Submission
+
+My final submission was a large ensemble (average of 45 predictions):
+
+3 models: microsoft/deberta-large, microsoft/deberta-v3-large, Qwen/Qwen2-1.5B-Instruct
+5 folds
+3 runs (different random seeds)
+
+Thresholds were searched on out-of-fold predictions.
+
+OOF score is 0.818 for non-persuade samples, 0.827 after threshold searching.
+
+Some Useful Tips
+
+I used a few tricks to speed up training and inference, which you can find in my notebook.
+
+Dynamic Micro Batch Collation
+
+Since text lengths are variable, to reduce the impact of padding, I split a batch into micro batches with a limit of total number of tokens. This makes training faster and memory usage stable. The gradient accumulation training loop looks like this:
+
+for batch in dataloader:
+    optimizer.zero_grad()
+    total_batch_size = sum(micro_batch["batch_size"] for micro_batch in batch)
+    for micro_batch in batch:
+        micro_batch = to_gpu(micro_batch)
+        loss = model(micro_batch)
+        scale = micro_batch["batch_size"] / total_batch_size
+        (loss * scale).backward()
+    optimizer.step()
+
+Faster DeBERTa Implementation
+
+I made some modifications to the DeBERTa implementation in transformers, resulting in 15%+ faster training and 30%+ faster inference in my environment. And memory usage is lower.
+
+Author
+tascj
+
+tascj0
+
+arrow_drop_up
+95
+Share
+more_horiz
+Citation
+
+tascj. 4th place solution. https://www.kaggle.com/competitions/learning-agency-lab-automated-essay-scoring-2/writeups/tascj-4th-place-solution. 2024. Kaggle
+
+11
+11
+4
+comment
+26 Comments
+Hotness
+Nicholas Broad
+
+Posted 2 years ago
+
+· 1825th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Great job! Could you open a pull request in transformers so the more efficient version of deberta can be added to the library? I'm assuming your new implementation produces the same outputs as the older, slower version.
+
+reply
+Reply
+tascj
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Thank you. My version is not strictly equivalent in computation, but the results should be almost the same in practice. I'll try to make a PR.
+
+It is unfortunate that DeBERTa, despite being so practical and popular on Kaggle, lacks a flash attention implementation. This makes it several times slower than models of the same size that are compatible with flash attention.
+
+I spent some time implementing a Triton version of the forward pass, achieving a decent performance improvement. The backward pass still needs some debugging.
+
+reply
+Reply
+MPWARE
+
+Posted 2 years ago
+
+· 1317th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congratulations! I've followed another way: Rely on persuade 2.0 data and it was a big mistake. Public LB is bad and and private LB is worse. Thanks for your analysis.
+
+reply
+Reply
+Archanaa
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!!!! Keep up with this amazing journey
+
+reply
+Reply
+1
+Archanaa
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+You too do these journey in a good way
+
+reply
+Reply
+Raja Babu Kumar
+
+Posted 2 years ago
+
+· 2442nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!You performed an amazing job.
+
+reply
+Reply
+Weichen Ma
+
+Posted 2 years ago
+
+· 109th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! How much is the improvement in LB/PB by adding tags?
+
+reply
+Reply
+anni
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+congratulations!!! amazing job.
+
+reply
+Reply
+SrinivasR
+
+Posted 2 years ago
+
+· 531st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on your achievement. Could you possibly share more details of your training or fine-tuning of the Qwen/Qwen2-1.5B instruct model and did you use LORA techniques or quantization at all. Thanks.
+
+reply
+Reply
+Archanaa
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Amazing Job bro
+
+reply
+Reply
+Tasfiq Kamran
+
+Posted 2 years ago
+
+· 1767th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! and kudos. You really shared some valuable insights, which are really amazing.
+
+One question: Have you experimented with any feature engineering techniques for generating new features like "count of words", "count of sentences" or "grammar check". If you have, did they help?
+
+Thanks
+
+reply
+Reply
+MrSimple
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations!You performed an amazing job.
+
+reply
+Reply
+delai50
+
+Posted 2 years ago
+
+· 1277th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations @tascj0! A couple of questions (well, more than 2):
+
+Are you planning to release your training code?
+What was the performance of the Qwen model compared with the DeBERTas? Did you notice an impact on the metric depending on the prompt you used?
+During the iteration phase to improve the models, you give more importance to improvements on non-persuade samples?
+The OOFs you used to calculate thresholds only consider non-persuade samples?
+
+Thanks!
+
+reply
+Reply
+tascj
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you.
+
+I'm not releasing the training code. I think all key components are included in the released inference notebook. The training part is no more than a regular AMP training loop.
+The Qwen model does not match the performance of DeBERTas, while it contributes in the ensemble. I confirmed that with prompt > without prompt, but did not tune the prompt much. I think it's fine because I'm fine-tuning rather than zero-shot. The only design I made for the prompt was to place the instruction before the full_text so that the computation of the long prefix can be cached (I did not actually do this, since the final submission time is sufficient).
+Overall, the trends of val score for the two types of samples are consistent.
+I use all for threshold search. Did not spent much time on blending and threshold search so I don't know what's the best approach.
+reply
+Reply
+1
+Gcdelgado
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats on your work! Amazing stuff!
+
+reply
+Reply
+hogehogekun
+
+Posted 2 years ago
+
+· 1593rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for your sharing!
+
+Can I ask you some basic things? (sorry, because I'm new)
+
+I see you adding the datasets of aes2-checkpoints-1, aes2-checkpoints-3 and aes2-checkpoints-5 into input. Each dataset includes 15 directories so I just wander it's possible to create all the directories at one notebook run, but I think this is impossible because Kaggle notebook runtime has 9 hours limitation.
+
+So I think you add them separately into the datasets. However, even though I'm trying to find a way, I can not find the way of adding more files to the existing dataset. (I know there is a New version feature in dataset, but this replaces old files with new files …)
+
+How did you add the output files into your dataset?
+
+reply
+Reply
+tascj
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I simply use the CLI: kaggle datasets create and kaggle datasets version -m ''.
+
+I also find it inconvenient when adding more files to existing dataset. I don't know what's the best practice here.
+
+reply
+Reply
+hogehogekun
+
+Posted 2 years ago
+
+· 1593rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for replying my question 😀 Now, I understand top rankers train their models on NOT kaggle.
+
+reply
+Reply
+Yurinchi
+
+Posted 2 years ago
+
+· 786th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Your solution has cleared up my confusion that has been bothering me for weeks.
+
+reply
+Reply
+Furkan Özdal
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Efficient and amazing
+
+reply
+Reply
+Ryenhails
+
+Posted 2 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Master work!
+
+reply
+Reply
+huyidao
+
+Posted 2 years ago
+
+· 1036th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+amazing！ this is how gm do competitions, really powerfull.
+
+reply
+Reply
+Jasonczh
+
+Posted 2 years ago
+
+· 1374th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Good analysis and conclusion: "All Test Samples are Non-Persuade". Learn a lesson from it.
+
+reply
+Reply
+Darek Kłeczek
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations, as always a very insightful solution!
+
+reply
+Reply
+C R Suthikshn Kumar
+
+Posted 2 years ago
+
+· 1033rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on getting the fourth position in this competition. Thanks for sharing the insights of your solution.
+
+reply
+Reply
+Hassan Abedi
+
+Posted 2 years ago
+
+· 1480th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great work! And thanks for sharing your work.
+
+What was your hardware setup for the training stage? In case you did the training outside Kaggle.
+
+reply
+Reply
+tascj
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I have RTX4090 x2 for most experiments, and some A100 hours for Qwen/Qwen2-1.5B-Instruct.
+
+reply
+Reply

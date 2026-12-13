@@ -1,0 +1,159 @@
+url: https://www.kaggle.com/c/rsna-2022-cervical-spine-fracture-detection/discussion/364837
+fetched: 2026-12-13
+chars: 5014
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution, CSN is all you need for 3D — RSNA 2022 Cervical Spine Fracture Detection
+4th place solution, CSN is all you need for 3D
+
+RSNA 2022 Cervical Spine Fracture Detection
+
+Solution Writeup · 4th place · Nov 8, 2022
+
+I started working on this challenge really late, made first sub 10 days before deadline, so could not run a lot of experiments and used codebase/tricks from GI tract segmentation challenge and NASA comet detection challenge.
+
+TLDR
+
+Two stage approach, 3D segmentation + 3D classification for each vertebra crop
+
+The main trick
+
+A lot of failed attempts to use 3D networks for classification are related to overfitting . That's the case for pure 3D convolutions which usually are not needed and we can easily work with architectures that achieve state of the art performance on video/action classification datasets. So the options are:
+
+inflate some state of the art 2d nets, like effnets but start using 3Ds from 2nd or 3rd block . It works but still tends to overfit and imagenet pretraining is not the best in this case
+use 2D networks with LSTM/ConvLSTM/Transformer heads. It works and allows to use a lot of architectures, the main issue here is that 3D nature is considered only on the latest stage.
+use pretrained networks from ig65m/kinetics datasest. That gave the best results for me.
+
+From https://paperswithcode.com/sota/action-classification-on-kinetics-400 it is clearly seen that the best convolutional architecture for video classifcation in 2022 is still ir-CSN-152. Even though transformers achieve higher scores on Kinetics datasets they don't perform as good on small datasets like RSNA and CSNs are the best for small sized datasets and if one needs fast and accurate 3D segmentation and/or classification.
+
+I used mmaction2's implementation of CSNs.
+
+Segmentation
+UNet like multiclass segmentor
+encoder: ir-CSN-50
+decoder: standard unet decoder with nn upsampling but with (2+1)d convolutions
+pure 3d convolutions in decoder lead to NaNs in amp training
+
+Training:
+
+2x subsampling(just slice ::2) by z axis
+2x linear downsampled images
+memory mapping to reduce IO/CPU overhead
+AdamW + wd, cosine LR annealing
+Loss: focal-jaccard optimized loss for faster multiclass jaccard computation
+2D augs, ReplayCompose in Albumentations library, lightweight geometric augs + hflip
+Classification
+4 folds of ir(ip)-CSN-152 with global max pooling
+multilabel 8 classes, if less than 30% of vertebra is visible then make vertebra's label 0 and recompute overall label, otherwise keep the same as provided
+
+Training
+
+3 channel input (img, img, integer encoded segmentation mask
+2x subsampling(just slice ::2) by z axis
+using 40 slices(80 in original data) around each vertebra
+crops were resized to 256x256
+BCE loss
+target metric as validation
+AdamW + wd, cosine LR annealing
+Augmentations: 2D augs, replay compose in Albumentations library, flips, rotations, geometric. Needed to make more augs compared to segmentation pipeline
+Code
+inference kernel and weights: https://www.kaggle.com/code/selimsef/rsna-csn-segmentor-classifier
+github code for training: https://github.com/selimsef/rsna_cervical_fracture/
+Author
+Selim Seferbekov
+
+selimsef
+
+arrow_drop_up
+34
+Share
+more_horiz
+Citation
+
+Selim Seferbekov. 4th place solution, CSN is all you need for 3D. https://www.kaggle.com/competitions/rsna-2022-cervical-spine-fracture-detection/writeups/selim-seferbekov-4th-place-solution-csn-is-all-you. 2022. Kaggle
+
+comment
+4 Comments
+Hotness
+Mariusz Wiśniewski
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+@selimsef, could you explain why the input of the classifiers is in the form of 2x images + masks? Below is the part of the code from DatasetCrops.__getitem__() I am asking about.
+
+images = np.concatenate([images, images, masks], axis=-1)
+
+reply
+Reply
+Selim Seferbekov
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@mariuszwisniewski I used integer encoded predicted segmentation mask as an additional input. That's not the best approach but it was the first thing (combined with 3D crop around each vertebra) that worked for me. The other approach is to just use binary masks. Why not just img + mask? Was a bit lazy to recompute the first conv weights to 2 channels.
+
+reply
+Reply
+1
+Marília Prata
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing your code (RSNA CSN segmentor & classifier ), GitHub and solution too.
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Wow, awesome result with just 10 days of active submissions @selimsef! I appreciate your diligence and efforts. Congratulations!! Wishing you the best!! I appreciate the detailed approach note too, this is informative..
+
+reply
+Reply

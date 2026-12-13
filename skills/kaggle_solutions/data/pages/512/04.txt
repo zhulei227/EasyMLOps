@@ -1,0 +1,244 @@
+url: https://www.kaggle.com/c/google-universal-image-embedding/discussion/359487
+fetched: 2026-12-13
+chars: 6629
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+GUIE 4th Place Solution — Google Universal Image Embedding
+GUIE 4th Place Solution
+
+Google Universal Image Embedding
+
+Solution Writeup · 4th place · Nov 18, 2022
+
+GUIE 4th Place Solution
+
+A quick thank you to my teammates @simjeg and Marcos it was great working with you. It was a lot of fun exploring different datasets and dimensionality reduction techniques as a part of a team. Finally, thank you to the team of people that hosted this competition.
+
+Repository : G-Universal-CLIP 🔥 🚀
+
+TLDR Brief Summary
+
+We use as baseline the content from the famous repo https://github.com/mlfoundations/open_clip
+
+Our solution is an ensemble of 2 CLIP models trained using sub-center ArcFace with adaptive margin loss, each model produces a 512D descriptor. A total of 9 models were trained consisting of 4 ViT-L-14-336 models and 5 ViT-H-14 models. The weights of these 9 models were then averaged to make 2 “model soups”.
+
+We created a 1024 dimensional embedding using the concatenated outputs of both models. We then used PCA to reduce the dimensionality from 1024 to 64.
+
+CLIP Models
+
+Pre-trained models from open_clip ViT-L-14-336 : openai ViT-H/14 on LAION-2B laion_s32b_b79k
+
+Training Data
+
+Google Landmarks 2020 : https://www.kaggle.com/competitions/landmark-recognition-2020/data
+
+Products-10k : https://www.kaggle.com/competitions/products-10k/data
+
+We did not find it beneficial to use more data for finetuning. Products and landmarks already represent 50% of this challenge data distribution.
+
+Training Routine
+
+We provide the details in G-Universal-CLIP and our paper! Stay tuned
+
+Keep in mind we use ObjectNet for offline validation only, as discussed in this post : https://www.kaggle.com/competitions/google-universal-image-embedding/discussion/352644
+
+Single Model
+
+Model Ensemble
+
+Model Soup / Ensembles
+
+When creating the model soup we had to find a way to diversify the models before averaging their weights. It was decided that we would train each model with a different augmentation technique on each run, then train one model without augmentations. For the final ensemble we used the following augmentation methods:
+
+These augmentations were taken from this solution : https://www.kaggle.com/competitions/happy-whale-and-dolphin/discussion/319896
+
+def transforms_happy_whale(image_path, image_size):
+   image = cv2.imread(image_path)
+   image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB).astype(np.uint8)
+   aug8p3 = A.OneOf([
+           A.Sharpen(p=0.3),
+           A.ToGray(p=0.3),
+           A.CLAHE(p=0.3),
+       ], p=0.5)
+
+   train_transforms = A.Compose([
+           A.ShiftScaleRotate(rotate_limit=15, scale_limit=0.1, border_mode=cv2.BORDER_REFLECT, p=0.5),
+           A.Resize(image_size, image_size),
+           aug8p3,
+           A.HorizontalFlip(p=0.5),
+           A.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1),
+           ToTensorV2(),
+       ])
+   return train_transforms(image=image)['image']
+
+
+These augmentations were taken from this solution : https://www.kaggle.com/competitions/landmark-recognition-2020/discussion/187757
+
+def transforms_cutout(image_path, image_size):
+   image = cv2.imread(image_path)
+   image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB).astype(np.uint8)
+   train_transforms = A.Compose([
+           A.HorizontalFlip(p=0.5),
+           A.ImageCompression(quality_lower=99, quality_upper=100),
+           A.ShiftScaleRotate(shift_limit=0.2, scale_limit=0.2, rotate_limit=10, border_mode=0, p=0.7),
+           A.Resize(image_size, image_size),
+           A.Cutout(max_h_size=int(image_size * 0.4), max_w_size=int(image_size * 0.4), num_holes=1, p=0.5),
+           ToTensorV2(),
+       ])
+   return train_transforms(image=image)['image']
+
+
+These augmentations are taken from this paper : https://arxiv.org/abs/1805.09501
+
+def transforms_auto_augment(image_path, image_size):
+   image = Image.open(image_path).convert('RGB')
+   train_transforms = transforms.Compose([transforms.AutoAugment(transforms.AutoAugmentPolicy.IMAGENET), transforms.PILToTensor()])
+   return train_transforms(image)
+
+
+We created 4 ViT-L-14-336 models using the above augmentation methods with one model trained without augmentations (all 1 epoch).
+
+We created 5 ViT-H-14 models using the above augmentation methods with one model trained without augmentations (all 1 epoch) and an extra model trained on the auto augment transforms for 2 epochs.
+
+We then averaged these weights and were left with a single ViT-L-14-336 and a single ViT-H-14.
+
+Final Remarks
+
+CLIP has a lot of potential in the future and it will be interesting to see where it goes. I am excited to share with everyone the full details in the paper that will soon be published. If you want to learn more, please make sure you check out the repository we have set up. It contains the training code used by our team.
+
+The paper will be available by Monday : https://arxiv.org/abs/2210.11141 Repository : G-Universal-CLIP
+
+Authors
+Ivan Aerlic
+
+ivanaerlic
+
+simjeg
+
+simjeg
+
+Nanashi
+
+jesucristo
+
+arrow_drop_up
+26
+Share
+more_horiz
+Citation
+
+Ivan Aerlic, simjeg, Nanashi. GUIE 4th Place Solution. https://www.kaggle.com/competitions/google-universal-image-embedding/writeups/ivan-simjeg-clip-art-guie-4th-place-solution. 2022. Kaggle
+
+comment
+4 Comments
+Hotness
+Wenxuan Ye
+
+Posted 4 years ago
+
+· 78th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great solution, how much time do you train for one model?
+
+reply
+Reply
+Ivan Aerlic
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Roughly 2.5 hours for ViT-H-14 and a little over 3 hours for ViT-L-14-336. This is with a single RTX 3090.
+
+reply
+Reply
+
+This comment has been deleted.
+
+This comment has been deleted.
+
+Ivan Aerlic
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Shouldn't you be using captions as the labels?
+
+If you have the captions you can just train Clip the normal way.
+
+reply
+Reply
+ZavodRobotov
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great solution! How to implement PCA on embeddings? Should it be calculated on full dataset, or on one example?
+
+reply
+Reply
+Ivan Aerlic
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Sorry, this reply is a little late.
+
+PCA should be calculated on the training portion of the dataset. Then validated on the validation portion.
+
+reply
+Reply

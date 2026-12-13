@@ -1,0 +1,579 @@
+url: https://www.kaggle.com/c/isic-2024-challenge/discussion/532760
+fetched: 2026-12-13
+chars: 15401
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — ISIC 2024 - Skin Cancer Detection with 3D-TBP
+4th Place Solution
+
+ISIC 2024 - Skin Cancer Detection with 3D-TBP
+
+Solution Writeup · 4th place · Sep 23, 2024
+
+Congratulations to all the winners! Thanks to Kaggle and ISIC for organizing this competition and introducing us this interesting problem. It's been over a year since I've been back to kaggle, and I am very happy to win this competition. Special thanks to @greysky for providing the amazing tabular notebook, and I used your features in my solution.
+
+Code
+
+Please give me a star if you find it useful ! 😀 https://github.com/dungnb1333/ISIC-2024
+
+Inference kernel
+4th place leaderboard prize
+Top-15 retrieval sensitivity
+
+My solution is described below
+
+Image pipelines
+
+Dataset Isic 2024 from this challenge Isic 2019: https://challenge.isic-archive.com/data/#2019 Isic 2020: https://challenge.isic-archive.com/data/#2020 Isic 2018 for segmentation task: https://challenge.isic-archive.com/data/#2018 PAD UFES 20: https://data.mendeley.com/datasets/zr7vgbcyr2/1 thanks @hengck23
+
+Multi-label classification I feel that more granular classes will create better feature representations that can help improve performance. I used 5 classes target, MEL, BCC, SCC, NV for training, and I used the sigmoid probability of the target class for prediction. To map the ISIC 2019, 2020, 2024 and PAD UFES labels to the above 5 classes, I used the following rule:
+
+2019 MEL, BCC, SCC, NV -> MEL, BCC, SCC, NV
+2020 melanoma -> MEL
+2020 nevus -> NV
+PAD UFES 20 MEL, BCC, SCC, NEV -> MEL, BCC, SCC, NV
+2024 Basal cell carcinoma in iddx_full metadata -> BCC
+2024 Melanoma in iddx_full metadata -> MEL
+2024 Squamous cell carcinoma in iddx_full metadata -> SCC
+2024 Nevus in iddx_full metadata -> NV
+
+
+Target is set to 1 if one of the classes (MEL, BCC, SCC) is 1.
+
+Models
+
+For 4th place leaderboard prize
+
+4 multi-label classification models (5 classes) trained with ISIC 2024+2020+2019 + PAD UFES, validated with ISIC 2024 swin_tiny image size = 224: OOF score = 0.1609 convnextv2_base image size = 128: OOF score = 0.1641 convnextv2_large image size = 64: OOF score = 0.1642 coatnet_rmlp_1 image size = 224: OOF score = 0.161
+
+3 multi-task segmentation + classification models trained with ISIC 2024+2020+2019 + PAD UFES, validated with ISIC 2024. For the submission, I only used the prediction from the classification task efficientnet-b3 Unet image size = 224: OOF score = 0.1638 mit-b0 FPN image size = 384: OOF score = 0.1671 mit-b5 FPN image size = 224: OOF score = 0.1656
+
+To create masks for the segmentation task, I trained 3 models with ISIC 2018 data and made predictions with ISIC 2024+2020+2019 + PAD UFES efficientnet-b7 Unet++ image size = 256: IoU = 0.829 efficientnet-b5 Unet++ image size = 512: IoU = 0.827 mit-b5 FPN image size = 512: IoU = 0.843
+
+3 multi-label classification models (5 classes) trained only with ISIC 2024 data vit_tiny image size = 384: OOF score = 0.1688 swin_tiny image size = 256: OOF score = 0.1655 convnextv2_tiny image size = 288: OOF score = 0.1645
+
+Ensemble 10models: OOF score = 0.17458
+
+For Top-15 retrieval sensitivity prize
+
+1 multi-label classification models (5 classes) trained with ISIC 2024+2020+2019 + PAD UFES, validated with ISIC 2024 vit_tiny image size = 224: OOF score = 0.16040
+1 multi-task segmentation + classification models trained with ISIC 2024+2020+2019 + PAD UFES mit-b0 FPN image size = 224: OOF score = 0.1660
+
+Image augmentation
+
+transform_train = albu.Compose([
+    albu.Resize(self.image_size, self.image_size),
+    albu.ImageCompression(quality_lower=80, quality_upper=100, p=0.25),
+    albu.ShiftScaleRotate(shift_limit=0.1, scale_limit=0.1, rotate_limit=15, border_mode=0, p=0.5),
+    albu.Flip(p=0.5),
+    albu.RandomRotate90(p=0.5),
+    albu.OneOf([
+        albu.MotionBlur(blur_limit=5),
+        albu.MedianBlur(blur_limit=5),
+        albu.GaussianBlur(blur_limit=5),
+        albu.GaussNoise(var_limit=(5.0, 30.0)),
+    ], p=0.5),
+    albu.RandomBrightnessContrast(p=0.5),
+    albu.CoarseDropout(num_holes_range=(1,1), hole_height_range=(8, 32), hole_width_range=(8, 32), p=0.25),
+    albu.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ToTensorV2(),
+])
+transform_val = albu.Compose([
+    albu.Resize(self.image_size, self.image_size),
+    albu.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ToTensorV2(),
+])
+
+
+Exponential Moving Average: For submission, I use ema checkpoint (train with full data - no valid) at epoch 8->15, no TTA.
+
+Tabular pipelines
+
+I used 3 models: LightGBM, CatBoost, XGBoost. I combined 10 features from the image pipeline and all the features from the amazing tabular notebook. Thanks again, @greysky!
+
+Params:
+lgbm_params = {
+    'objective':        'binary',
+    'verbosity':        -1,
+    'n_estimators':     300,
+    'early_stopping_rounds': 50,
+    'metric': 'custom',
+    'boosting_type':    'gbdt',
+    'lambda_l1':        0.08758718919397321, 
+    'lambda_l2':        0.0039689175176025465, 
+    'learning_rate':    0.03231007103195577, 
+    'max_depth':        4, 
+    'num_leaves':       128, 
+    'colsample_bytree': 0.8329551585827726, 
+    'colsample_bynode': 0.4025961355653304, 
+    'bagging_fraction': 0.7738954452473223, 
+    'bagging_freq':     4, 
+    'min_data_in_leaf': 85, 
+    'scale_pos_weight': 2.7984184778875543,
+    "device": "gpu"
+}
+
+cb_params = {
+    'loss_function':     'Logloss',
+    'iterations':        300,
+    'early_stopping_rounds': 50,
+    'verbose':           False,
+    'max_depth':         7, 
+    'learning_rate':     0.06936242010150652, 
+    'scale_pos_weight':  2.6149345838209532, 
+    'l2_leaf_reg':       6.216113851699493,
+    'min_data_in_leaf':  24,
+    'cat_features':      cat_cols,
+    "task_type": "CPU",
+}
+
+xgb_params = {
+    'enable_categorical':       True,
+    'tree_method':              'hist',
+    'disable_default_eval_metric': 1,
+    'n_estimators':             300,
+    'early_stopping_rounds':    50,
+    'learning_rate':            0.08501257473292347, 
+    'lambda':                   8.879624125465703, 
+    'alpha':                    0.6779926606782505, 
+    'max_depth':                6, 
+    'subsample':                0.6012681388711075, 
+    'colsample_bytree':         0.8437772277074493, 
+    'colsample_bylevel':        0.5476090898823716, 
+    'colsample_bynode':         0.9928601203635129, 
+    'scale_pos_weight':         3.29440313334688,
+    "device":                   "cuda",
+}
+
+	LGB pAUC	CB pAUC	XGB pAUC	Gmean pAUC
+meta feat	0.17806	0.17498	0.17954	0.17879
+10model feat	0.18650	0.18669	0.18647	0.18703
+2model feat	0.18406	0.18378	0.18328	0.18438
+For each model, I tried with 40 different seed combinations and blend top 5 checkpoints with the highest CV score for submission
+Final submission
+	PublicLB	PrivateLB	Prize
+Sub1-GPU: 0.2(meta only) + 0.8(10model feat)	0.18229	0.17225	4th place leaderboard prize
+Sub2-CPU: 0.2(meta only) + 0.8(2model feat)	0.18094	0.17011	Top-15 retrieval sensitivity prize
+
+That was my summary. I have a submission that reached private LB = 0.1732 (1st place) by changing the selection of image models, but it wasn't my best CV score.
+
+Author
+DungNB
+
+nguyenbadung
+
+arrow_drop_up
+60
+Share
+more_horiz
+Citation
+
+DungNB. 4th Place Solution. https://www.kaggle.com/competitions/isic-2024-challenge/writeups/bibanhbao-4th-place-solution. 2024. Kaggle
+
+2
+2
+comment
+20 Comments
+2 appreciation comments
+Hotness
+LHK
+
+Posted 2 years ago
+
+· 795th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Chúc mừng anh. Huyền thoại đã trở lại 😀. Cách a dùng các data năm trước hay thật, team e chưa nghĩ đến cách này !!! E muốn hỏi về cách a chia cv như thế nào để tránh leakage ạ !?
+
+reply
+Reply
+1
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Chia theo patient_id thôi em, lúc đầu anh chia theo attribution (hospital) nhưng pAUC bị lệch giữa các fold khá nhiều nên bỏ
+
+reply
+Reply
+1
+Mohammed Salem Lanqes
+
+Posted 2 years ago
+
+· 1408th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+You provide the code, so we should give you million stars :):) congratulations bro.
+
+reply
+Reply
+1
+Abhishek Vijayan
+
+Posted 2 years ago
+
+· 1275th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on the 4th place ! Thanks for sharing your solution and GitHub link.
+
+I see that you specified 40GB GPU in your GitHub link. Could you please share what hardware / platform you used specifically for GPU ? (I'm trying to understand if there's anyone with top ranks who relied just on Kaggle 30hr GPU)
+
+reply
+Reply
+KennyT
+
+Posted 2 years ago
+
+· 639th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for your solution summary. I still learning your solution, and I guess there will be many things I need you to clarify. First, some of questions came to my mind are 1) What made you choose models such as swin_tiny, convnextv2_large…, etc? You want to try different models with different image size? 2) Why you came to the idea of using segmentation model? 3) How do you test augmentation, which is good or which is not good. Did you try one-by-one? Again thanks a lot. I learn so much from you.
+
+reply
+Reply
+
+This comment has been deleted.
+
+KennyT
+
+Posted 2 years ago
+
+· 639th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks. I want to ask some follow-up questions. 1) In train_ema.py, ` train_df = pd.read_csv('../../dataset/isic_2024/train_kfold.csv') valid_df = train_df.loc[train_df['fold'] == 0]
+
+if cfg['use_ext_data']:
+    df_2019 = pd.read_csv('../../dataset/isic_2019/train_kfold.csv')
+    df_2020 = pd.read_csv('../../dataset/isic_2020/train_kfold.csv')
+    df_pad = pd.read_csv('../../dataset/PAD-UFES-20/train_kfold.csv')
+    train_df = pd.concat([train_df, df_2019, df_2020, df_pad], ignore_index=True)
+
+if args.frac != 1:
+    print('Quick training')
+    train_df = train_df.sample(frac=args.frac).reset_index(drop=True)
+    valid_df = valid_df.sample(frac=args.frac).reset_index(drop=True)
+
+train_dataset = ISIC_Dataset(
+    df=train_df,
+    image_size=cfg['image_size'], 
+    mode='train',
+    downsampling=cfg['downsampling'], 
+    downsampling_type=cfg['downsampling_type'],
+    neg_pos_ratio=cfg['neg_pos_ratio'])
+valid_dataset = ISIC_Dataset(
+    df=valid_df,
+    image_size=cfg['image_size'], 
+    mode='valid',
+    downsampling=False, 
+    downsampling_type=None,
+    neg_pos_ratio=None)`
+
+
+It seems that valid data is included in train data?
+
+2) How did you get the mean and std in the albu.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225))
+
+3) I saw there is a mixup handling when training if cfg['mixup']: if random.random() < 0.5: ### mixup lam = np.random.beta(0.5, 0.5) rand_index = torch.randperm(images.size(0)) images = lam * images + (1 - lam) * images[rand_index, :,:,:] labels_a, labels_b = labels, labels[rand_index] with torch.cuda.amp.autocast(): outputs = model(images) loss = lam * criterion(outputs, labels_a) + (1 - lam) * criterion(outputs, labels_b) train_loss.append(loss.item()) ... Why do we need to handling mixup while training? Thanks again for well-structured code.
+
+reply
+Reply
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, I mentioned it above: "For submission, I use ema checkpoint (train with full data - no valid) at epoch 8->15, no TTA."
+
+https://github.com/huggingface/pytorch-image-models/blob/main/timm/data/constants.py
+
+https://github.com/facebookresearch/mixup-cifar10/blob/main/train.py
+
+reply
+Reply
+KennyT
+
+Posted 2 years ago
+
+· 639th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks and congrats again for the gold medal.
+
+reply
+Reply
+1
+dfdavii2
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+I went the tabular route without using the images. I submit my notebook but it's taking more than 4 hours to get a score. I am not sure what I am doing wrong. Can you help me out the code, I can share it with you. I couldn't submit because the notebook times out so many times.
+
+reply
+Reply
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+If you're new to Kaggle kernel, you should start with the public notebooks. For the timeout issue, you can create a topic in the discussion, and there will be many people willing to help you.
+
+reply
+Reply
+Van Dong Tran
+
+Posted 2 years ago
+
+· 210th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, and thank you for sharing. Based on my experience and your solutions, incorporating more image features from models trained using different approaches (image sizes, architectures, datasets, etc.) can lead to significant improvements. I wanted to try it myself, but I haven't had the time.
+
+reply
+Reply
+1
+C R Suthikshn Kumar
+
+Posted 2 years ago
+
+· 105th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on winning the 4th place in this competition. Thanks for sharing the details of your solution.
+
+reply
+Reply
+Leo Yang
+
+Posted 2 years ago
+
+· 1606th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi DUNGNB,
+
+Thanks so much for sharing! May I ask about the Exponential Moving Average (EMA). I also tried out EMA. But I do not understand when should we choose it. Would you main explain it to me ?
+
+Thanks and best regards Leo
+
+reply
+Reply
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+You can learn more from this post: https://leimao.github.io/blog/Exponential-Moving-Average/
+
+Instead of using the weight at one epoch, you can sum the weights across multiple iterations using an exponential function. My submission cannot run 10 image models with 5 folds within 12 hours. Instead, for each model, I just need to use the EMA weight trained with the full dataset. For example, my swin_tiny_224 model: single fold pub LB = 0.149, 5 folds pub LB = 0.153, using EMA at epoch 8 pub LB = 0.155
+
+reply
+Reply
+2
+Leo Yang
+
+Posted 2 years ago
+
+· 1606th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for explaining! So in your case, Single fold + EMA > 5 folds > single fold. Am I understand correct?
+
+reply
+Reply
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+In my experience, single fold < single fold ema, single fold ema ~ 5 folds +- 0.001
+
+reply
+Reply
+MrSimple
+
+Posted 2 years ago
+
+· 1991st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on fourth place!
+
+reply
+Reply
+1
+Yuto
+
+Posted 2 years ago
+
+· 237th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great pipeline… The more granular classes is better I thought, but I didn't try because feel it takes a lot of time, and now I have some regrets.
+
+Thank you for sharing!
+
+reply
+Reply
+1
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the comment!
+
+reply
+Reply
+1
+
+This comment has been deleted.
+
+DungNB
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!
+
+reply
+Reply
+Appreciation (2)
+bpk_ismyname
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!
+
+Tanishk Patil
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!

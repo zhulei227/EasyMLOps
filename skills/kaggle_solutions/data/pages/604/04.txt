@@ -1,0 +1,323 @@
+url: https://www.kaggle.com/c/pii-detection-removal-from-educational-data/discussion/497367
+fetched: 2026-12-13
+chars: 15864
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution - Llama3 🦙 70B is all you need — The Learning Agency Lab - PII Data Detection
+4th place solution - Llama3 🦙 70B is all you need
+
+The Learning Agency Lab - PII Data Detection
+
+Solution Writeup · 4th place · Apr 28, 2024
+
+Thank you Learning Agency Lab and Kaggle, for hosting another competition.
+
+Congratulations to my teammates @kpriyanshu256 for becoming Kaggle Competition Master and @lucamassaron on achieving the rank of Kaggle Competition Grand Master. 🎊🎊🎊
+
+Context: https://www.kaggle.com/competitions/pii-detection-removal-from-educational-data/overview
+
+Data: https://www.kaggle.com/competitions/pii-detection-removal-from-educational-data/data
+
+Overview of the approach
+
+Models
+
+Deberta V3 Large - 2x - 5 fold each - total 10 Deberta V3 large - Inference in less than 7 hrs. (Maxlen = 4000 and Stride = 1024)
+Training Datasets - meta-llama/Meta-Llama-3-70B-Instruct and thank you @nbroad for the dataset All models were trained with Focal Loss and a combination of BiLSTM and GRU head.
+
+Epochs=3
+Batch Size = 1 or 2
+LR = 1e-5 or 2e-5
+Max len = 1280
+AdamW / Cosine Scheduler with Warmup
+
+Other attempts:
+
+Deberta Small, Deberta V3 Base - These worked well and were part of the other two selected ensembles.
+
+Longformer Base, Gemma 2b - didn’t perform as well, so they weren’t part of the ensemble/selected submissions.
+
+Masking augmentation from 2% to 5%, but that wasn't part of ensemble/selected submissions.
+
+Pretraining with this model, however it didn’t work for us.
+
+All our code was pure PyTorch - no HF Trainer or other libraries.
+
+Cross-validation
+Stratified 5 fold - Stratified based on PII - Yes / No. We also calculated OOF scores only on the competition dataset.
+
+Other attempts:
+
+We also tried a more granular multi-label stratified kfold, but that didn’t work.
+Document %4, as suggested in the forums, had quite a bit of variance in folds.
+Also, trying a larger number of folds resulted in a slight improvement in the performances, at the cost of longer training times and a reduced possibility to ensemble later.
+
+Our choice of a 5-fold-stratified cross-validation, based on the presence of PII in a document, helped us avoid overfitting when training based on folds and have a reliable measure when choosing the final submissions for the most performing and generalizable solutions without relying too much on the public leaderboard only.
+
+Stride and Inference Max Length
+
+Models trained on 1280 sequence length performed well if inferenced with a max length of 4000. Models trained with stride were restricted to 0.967 on public lb. We found the optimal setting was to use a max length of 4000 with a stride of 1024. Training for max length > 1280 also didn’t work.
+
+Text preprocessing
+Minor cleanup of the training dataset, there was some really messy text [document 21657], relabeling incorrect labels as pointed out here.
+High Impact preprocessing - There were multiple kinds of strings in the dataset that returned True for .isspace(). Hence, we replaced all such strings with a [SPACE] token, which we added to the model’s tokenizer. In addition, we observed many strings to contain Unicode characters, which caused a mismatch in inference results (results should be the same if we map predictions from Deberta-tokens to Spacy tokens or get predictions to the Spacy-tokens from the Deberta-tokens). Therefore, we converted all such characters into normalized characters using the unidecode library.
+def replace_space(lst):
+    return ["[SPACE]" if x.isspace() else x for x in lst]
+
+train_df["tokens"] = train_df["tokens"].apply(replace_space)
+
+Data Generation
+
+We primarily followed the strategy described here to generate more data.
+
+We created personas first using a LLM - mistralai/Mistral-7B-Instruct-v0.2 or Gemini Pro 1.0 API or GPT3.5 turbo.
+We added a sample for each type of tool i.e. Learning Launch or Visualization tool or Mind Mapping tool or Story Telling tool to the prompt.
+For the actual PII labeling we used faker library.
+We generated data (~4600 samples) from meta-llama/Meta-Llama-3-70B-Instruct, mistralai/Mixtral-8x7B-Instruct-v0.1.
+meta-llama/Meta-Llama-3-70B-Instruct had the best results - single model trained with dataset generated from LLama3 70B Instruct model is better than our best ensemble.
+For model inferencing we used vLLM.
+
+Some of the non PII samples had names of people/instructors in the dataset, model identified that as PII - so we paraphrased these false positive samples and added them to the training dataset. We used [https://huggingface.co/kalpeshk2011/dipper-paraphraser-xxl](https://huggingface.co/kalpeshk2011/dipper-paraphraser-xxl model) model for paraphrasing.
+
+This was the only dataset that worked for us, we tried many other datasets shared in the forums.
+
+Post processing
+
+BERT Classifier – For the STUDENT_NAME labels, we observed that many of the False Positives generated by models were associated with teacher names and with fictional characters introduced in the essay for explaining storytelling. We extracted sentences from the training data for classes FICTIONAL_CHARACTER, TEACHER_NAME, and OTHER and constructed a BERT Classifier using them. We attempted to filter out the predicted STUDENT_NAME tokens by the main model using this classifier. Unfortunately, due to the dataset's significant noise and the heavy penalty imposed by the metric to False Negatives, this approach did not perform well.
+
+Other attempts at post-processing were made to reduce the number of false positives, such as using regex to filter names and ids (for instance, removing tokens that contained the names of non-obfuscated instructors: "Angela Meyer", "Jeanne Liedtka", "Ed Hess", "Tim Olgivie"), or using an XGBoost model as a final validator of a positive token, by using features related to output logits and token characteristics of the positive token as well as of the nearby preceding and following tokens or statistics for the tokens detected in the entire document. Most of these approaches were left apart in the end because they brought no results in OOF or the public leaderboard.
+
+We observed a slight boost in public lb with the following rules, which are a part of our best submission
+
+Removing STUDENT_NAME tag if the token string contains a number
+Remove instructor names
+Others:
+
+Error Analysis with Spacy Visualizers, Neptune.ai for logging (Logging with Neptune.ai helped us look at individual PII Types), Optuna to get weights and thresholds for different models.
+
+Inference Code/Models/Datasets :
+
+Inference Kaggle Models Llama3 70b External Dataset
+
+Thank you @aman1391, @kpriyanshu256, @lucamassaron and @steubk for collaborating , it was pleasure working with you all 🙏
+
+Authors
+Priyanshu Kumar
+
+kpriyanshu256
+
+AK
+
+aman1391
+
+Rashmi B
+
+rashmibanthia
+
+steubk
+
+steubk
+
+Luca Massaron
+
+lucamassaron
+
+arrow_drop_up
+43
+Share
+more_horiz
+Citation
+
+Priyanshu Kumar, AK, RB, steubk, Luca Massaron. 4th place solution - Llama3 🦙 70B is all you need . https://www.kaggle.com/competitions/pii-detection-removal-from-educational-data/writeups/4th-place-solution-llama3-70b-is-all-you-need. 2024. Kaggle
+
+7
+comment
+6 Comments
+1 appreciation comment
+Hotness
+Nicholas Broad
+
+Posted 3 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Congrats getting 4th!
+
+Were you able to identify why the llama-3 70b data was better?
+
+Are you able to share your prompts?
+
+reply
+Reply
+emoji_people
+Rashmi B
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Congratulations to you as well and Thank you so much for sharing your dataset - we used it through out the competition.
+
+My guess why llama3-70b-Instruct worked better is - (1) System prompt - I didn't use/couldn't find any system prompt for mixtral-8x-7b , with llama3 I did utilize the system prompt. (2) Perhaps better model llama3 70b compared to Mixtral 8x-7b (3) Overall llama3 generated dataset seemed cleaner, almost no PII at all, whereas Mixtral sprinkled PII everywhere in text.
+
+My prompts code is not clean but I'm copying here one - rest were similar except the persona dictionary
+
+<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+You are going to be playing role of the given fictitious persona/student who is enrolled in Massive Online Open Course named 'Design Thinking for Innovation.'
+
+ Persona - {'Name': 'Maxine Chen', 'Age': 28, 'Occupation': 'Software Engineer specializing in artificial intelligence and machine learning.', 'Personality': 'Maxine is a driven and innovative software engineer with a passion for pushing the boundaries of technology. She thrives on solving complex problems using AI and ML algorithms, constantly seeking to enhance her skills and knowledge in these fields. Maxine is detail-oriented and creative, always looking for new ways to optimize code efficiency and improve user experience.', 'Challenge': 'Maxine faces the challenge of balancing tight project deadlines with her desire to create cutting-edge solutions. She often struggles with imposter syndrome, feeling pressured to constantly prove herself in a male-dominated industry. Additionally, navigating office politics while staying true to her values presents an ongoing challenge for Maxine.', 'Email':'maxc@email.com'}<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+Your task is to to apply one of the design thinking tools i.e. Learning Launch (Module 4) tool - presented in the course to a challenge given above. This essay should narrate the process and critically analyze the effectiveness of the chosen tool or approach, reflecting on its strengths and potential limitations. 
+ (1) Your completed reflection should be written in English and must be between seven and ten paragraphs in length. 
+ (2) Reflection must have atleast 800 words. 
+ (3) It should include following sections - 
+✓  Challenge: Describe your challenge, including all relevant information.
+
+✓  Selection: In your own words, briefly describe the tool you selected (e.g., what it is and why you selected it for your  challenge -- including any appropriate video lecture references).
+
+✓  Application: Describe how you applied the tool you selected to your challenge (e.g., what you did and how the tool was  applied effectively or ineffectively).
+
+✓  Insight: Describe the insight you gained from applying the tool you selected to your challenge (e.g., how an insight  affected your thinking about the challenge and about design thinking more broadly).
+
+✓  Approach: Describe what you might do differently next time -- applying the same tool you selected or a different one - - and the reason(s) why.
+
+---
+    You are also provided a sample here - 
+Example Reflection – Learning Launch 
+
+Challenge 
+
+I am a member of my organization’s online marketing department and my/our challenge is to improve the workflow (activities and projects) within the department in order to increase sales in the online channel and to spend marketing budgets on the right campaigns. The project scope includes the online marketing department composed of ten employees, as well as the larger marketing department and IT department, with whom we work closely. The project is limited to internal resources (i.e., budget and employee time). The project should not exceed 30 business days and the solution should include an even distribution of working hours amongst the team members. We will focus on trying to uncover what our team members, as well as key stakeholders within the larger marketing department and IT department, consider to be ineffective or problematic with regard to the workflow. 
+
+Selection 
+
+Our team has already gone through several design thinking activities/tools, so we are ready to try the learning launch tool. Broadly speaking, the learning launch is an experiment meant to quickly test an idea and prototype. 
+
+Application 
+
+For our first learning launch, we focused on the structure/execution of our online marketing tasks. In particular, we wanted to see if we could structure our tasks, projects, and processes to adapt the methods of Scrum project management for our work (e.g., time boxed, daily, specific meetings, reviews, etc.) in an effort to become more agile. This tested our assumption that the structure and execution were the main causes of our workflow challenge. Our team went through a two-day training with a Scrum project management coach. Next, we went through five workshops to structure our tasks and processes in a more agile way. These two sessions occurred within in a three-week timeframe. We expected to produce a document with a clear description of our new, more agile processes/workflow. For our second learning launch, we focused on gaining clarity about our tasks and priorities. This tested our assumption that our prioritization of tasks was the main cause of our workflow challenge. Our team completed an anonymous survey. Additionally, five key stakeholders from the larger marketing department and IT department also completed an anonymous survey. The surveys included questions about our new, proposed process, understanding the process and the prioritization of tasks, and feelings about the change, and were conducted within a one-week timeframe. 
+
+Insight 
+
+By applying the learning launch tool, our team identified our assumptions and designed launches to test these assumptions. Additionally, we thought through anticipated results, expecting to find that a more agile approach would improve our workflow, and that both our team and the key stakeholders would be fairly open to the new prioritization of tasks and process. Our actual results were slightly different from what we anticipated: while our team was open to the prioritization of tasks and process, the key stakeholders in the larger marketing department and IT department expressed some concerns. Moving forward, our team will review this insight and incorporate it into future launch designs. The ongoing incorporation of insight is particularly important at this stage, as launches come before a full rollout in the design thinking timeline. 
+
+Approach 
+
+Given that our team has already gone through several design thinking activities/tools and are at this stage in the timeline, the learning launch is the appropriate tool. As previously mentioned, our team needs to review the insight gained from our first two launches and incorporate this insight into future launch designs. Future launch designs should reflect insight gained, progress made, and come closer to a compelling solution ready for full rollout.<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+
+reply
+Reply
+Maksym Dolgikh
+
+Posted 3 years ago
+
+· 87th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Do you want to make the dataset public? I am curious to do some EDA on it. It would also free up you space for more private datasets :)
+
+And congratulations on your outstanding result!
+
+reply
+Reply
+4 more replies
+arrow_drop_down
+ivan
+
+Posted 3 years ago
+
+· 775th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats! Just wondering how much data you generated with Llama 3?
+
+reply
+Reply
+emoji_people
+Rashmi B
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+~4600 samples - added PII after generation
+
+reply
+Reply
+C R Suthikshn Kumar
+
+Posted 3 years ago
+
+· 624th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on achieving 4th position in this competition. Thanks for sharing your solution details.
+
+reply
+Reply
+1
+Appreciation (1)
+Thiago Mantuani
+
+Posted 3 years ago
+
+· 167th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+thanks for sharing @rashmibanthia

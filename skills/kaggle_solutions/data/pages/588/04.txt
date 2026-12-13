@@ -1,0 +1,372 @@
+url: https://www.kaggle.com/c/cafa-5-protein-function-prediction/discussion/433732
+fetched: 2026-12-13
+chars: 11956
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard — CAFA 5 Protein Function Prediction
+First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard
+
+CAFA 5 Protein Function Prediction
+
+Solution Writeup · 4th place · Jan 3, 2024
+
+Introduction
+
+Firstly I want to thank the organizers for a very nice competition - having it based on Kaggle opened up submissions to a wider range of people compared to previous iterations when mainly specialist labs showed results so the wider net of people being exposed to CAFA is really gratifying to see. My team worked hard on this problem and although we fell short in the rankings it is humbling to look back at the progress we made. Both of us are molecular biologists with only limited bioinformatics and machine learning experience - so this competition was something of a trial by fire and we learned a lot from taking part.
+
+Approach
+
+We used these datasets in our model: 1) Prot-T5, ESM2, and Ankh Protein Language Model (PLM) embeddings. We carried out no further modifications or finetuning on the output of PLMs, only conversion to float32 to save memory. 2) A single binary matrix representing species taxonomy for each protein. 3) Text information obtained by tf-idf of abstract information from academic papers associated with each protein
+
+For GO labels, we separately identified 1500 BPO, 800 CCO, and 800 MFO terms from each ontology for each model to classify by taking the top N labels sorted by IA*frequency.
+
+Datasets were sorted in alphabetical order to ensure identical ordering across datasets as well as removal of single duplicate row in test data.
+
+We made a simple dense neural network in keras that takes these as separate inputs before concatenating them into a final layer that attempts to predict every label from a single GO ontology/domain. We used binary cross entropy (BCE) as our loss function and Adam optimizer with lr=0.0003 and a simple lr scheduler. We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well.
+
+Our model was trained with KFold = 5 across 5 different random splits of the training data before a simple average of predictions was made for each ontology/domain and the results concatenated.
+
+One interesting thing we observed is that Ridge regression sometimes performed better on PLM embeddings compared to a neural network for some ontologies, which was unexpected and might indicate underfitting for the neural network.
+
+What didn't work
+
+ProtBert embeddings performed poorly and were not utilized at all. Data from STRING did not prove helpful in the final model. We attempted to use a separate transformer layer that takes in label embeddings created with Anc2Vec (https://academic.oup.com/bib/article/23/2/bbac003/6523148) but it did not improve model performance. We attempted to use a hierarchy aware loss function (https://papers.nips.cc/paper/2020/file/6dd4e10e3296fa63738371ec0d5df818-Paper.pdf) but it did not perform better than BCE.
+
+Scores
+
+Using merely the PLM embeddings along with taxonomic information we obtained a public leaderboard (PL) score of about 0.55. Including text information increases the PL score to ~0.58. Ensembling with a public ensemble notebook (https://www.kaggle.com/code/adaluodao/merge-datasets) increases PL score to ~0.62.
+
+EDIT
+
+4th place overall! Code used to generate our models can be found here: https://github.com/zongmingchua/cafa5 Final ensembling is shown here: https://www.kaggle.com/code/zmcxjt/merge-datasets
+
+Authors
+ZMC
+
+zmcxjt
+
+Adarsh Rajesh
+
+adarshr
+
+arrow_drop_up
+25
+Share
+more_horiz
+Citation
+
+ZMC, Adarsh Rajesh. First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard. https://www.kaggle.com/competitions/cafa-5-protein-function-prediction/writeups/synthetic-goose-first-kaggle-competition-10th-plac. 2023. Kaggle
+
+1
+comment
+16 Comments
+Hotness
+Slow
+
+Posted 3 years ago
+
+· 423rd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations, @zmcxjt ! Although this is your first time participating, you have achieved such a good ranking! Your plan is very helpful, especially using "2) A single binary matrix representing species taxonomy for each protein" and "3) Text information obtained by tf-idf of abstract information from academic papers associated with each protein".
+
+reply
+Reply
+Tilii
+
+Posted 3 years ago
+
+· 82nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My team worked hard on this problem and although we fell short in the rankings it is humbling to look back at the progress we made.
+
+Given your background, I would hardly consider that you fell short.
+
+There are many nice ideas in your solution. I haven't thought about adding text-based information, though it makes sense in retrospect. I don't think that would necessarily work as a general solution because many proteins are not correctly annotated. Still, for relatively well studied organisms that are targeted in this competition it should work.
+
+reply
+Reply
+ZMC
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for the kind words. Using text based information from paper abstracts is a method we borrowed directly from that of Zhu lab's NetGO model but it really only helps you with proteins that are adequately described in the literature!
+
+reply
+Reply
+KUMMARI VASANTHI
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on your impressive 10th place finish on the public leaderboard!!!
+
+reply
+Reply
+ISAKA Tsuyoshi
+
+Posted 3 years ago
+
+· 331st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on achieving a high ranking in your first participation! Thank you for always contributing to the discussions with valuable insights.
+
+"3) Information about the academic abstracts related to each protein, obtained through tf-idf processing of the text."
+
+This idea is absolutely brilliant! I never thought of that.
+
+"ProtBert embedding performance was low, and it was not used at all."
+
+In my experiments as well, concatenating ProtBERT rather led to a decline in score. I suspect this might be due to a lower information density compared to others like T5. However, when I reduced the dimensions of ProtBERT to 3dims using UMAP/tSNE and added it, the score improved. I think this was because the information was compressed.
+
+reply
+Reply
+ZMC
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+when I reduced the dimensions of ProtBERT to 3dims using UMAP/tSNE and added it, the score improved. I think this was because the information was compressed.
+
+That's a very nice approach, something I should definitely have experimented more with!
+
+reply
+Reply
+Dan Ofer
+
+Posted 3 years ago
+
+· 460th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Re "ProtBERT to 3dims using UMAP/tSNE" - Dang, there goes my standing argument that PCA/compression of embeddings never improved a representation 😭
+
+Nice work! Sounds like a really nice, surprisingly simple rep! How much did the free text/tf-idf contrib? Did you try processing that further (e.g. embeddings from BioBERT models)?
+
+reply
+Reply
+Darek Kłeczek
+
+Posted 3 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thanks for a detailed write up! STRING and Anc2Vec didn't work for us either, glad to see your experience is consistent here.
+
+reply
+Reply
+Anton M
+
+Posted 3 years ago
+
+· 1189th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi @zmcxjt, thank you for sharing details on your approach. I'm new to these kind of competitions and don't have possess any domain knowledge, so may I ask a few questions:
+
+For GO labels, we separately identified 1500 BPO, 800 CCO, and 800 MFO terms from each ontology for each model
+
+Were you submitting all 1500+800+800 for each protein or did further pre-selection?
+
+I was banging my head a lot about how to do the final selection for submission due to this line, which I probably misunderstood
+
+Finally, to limit prediction file sizes, one target cannot be associated with more than 1500 terms for MF, BP, and CC subontologies combined.
+
+I read it as: for each protein, the evaluation code will take up to 500 labels from each ontology, so there is no point to provide more than 1,500 per protein and one needs to come up with a ranking scheme.
+
+We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well.
+
+Did you experiment with other schemes to weigh positive labels? (maybe IA*frequency that you mentioned above)? In my not-so-ideal validation scheme, I was comparing the inverse frequency scheme with IA*frequencyfor an MLP but my validation scheme is not ideal, and I forgot to test the simpler IA weights.
+
+We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well
+
+I've seen people arguing against combining batch norm and dropout citing this paper but your stellar results suggest that potential drop in performance is limited after all!
+
+reply
+Reply
+ZMC
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Were you submitting all 1500+800+800 for each protein or did further pre-selection?
+
+In order to minimize our submission size, we actually only selected the top 5% of predictions based on probability assigned by our model. The final submission file ends up in the range of 500mb in size.
+
+Due to the rarity and low IA weight of many GO terms, most proteins will have drastically lower than 1500 GO terms predicted for them.
+
+Did you experiment with other schemes to weigh positive labels? (maybe IA*frequency that you mentioned above)?
+
+Unfortunately we did not! But I think the effects would be subtle.
+
+I've seen people arguing against combining batch norm and dropout citing this paper but your stellar results suggest that potential drop in performance is limited after all!
+
+Due to the large number of input data being simultaneously fed in, the model quite rapidly begins to overfit which was not something we ever managed to completely overcome. We attempted many ways to regularize but were not too successful in doing so.
+
+reply
+Reply
+Anton M
+
+Posted 3 years ago
+
+· 1189th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Understood, thank you for the prompt reply!
+
+reply
+Reply
+common-people
+
+Posted a year ago
+
+arrow_drop_up
+0
+more_vert
+
+hello, sir, I am wondering if the 3 specialists is better than a generalist model, did you do annealing experiment in this side. Then I also have a question, how you choose the topk label for 3 specialist, if it is IA * frequency?Then the loss should also be multiply with the weight of IA, simply multiply with IA?Im I correct, because I tried this in CAFA6 and found it did not work in my experiment
+
+reply
+Reply
+common-people
+
+Posted a year ago
+
+arrow_drop_up
+0
+more_vert
+
+Hello， sir， did you have the esemble notebook offline, because the link could not be used now
+
+reply
+Reply
+Dan Ofer
+
+Posted 3 years ago
+
+· 460th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Didja try ProteinBert (not ProtBert!) embeddings? (e.g. Global layer rep)? https://github.com/nadavbra/protein_bert
+
+reply
+Reply
+Tilii
+
+Posted 3 years ago
+
+· 82nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations to your team!
+
+reply
+Reply
+Dan Ofer
+
+Posted 3 years ago
+
+· 460th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Nice and simple with literature aug!
+
+reply
+Reply
+LoopholeInExistence
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on your achievement!
+
+reply
+Reply

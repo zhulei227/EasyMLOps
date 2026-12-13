@@ -1,0 +1,181 @@
+url: https://www.kaggle.com/c/otto-recommender-system/discussion/382783
+fetched: 2026-12-13
+chars: 5256
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+5th place (yet) solution (Carno & 2U & Jiahong's part) — OTTO – Multi-Objective Recommender System
+5th place (yet) solution (Carno & 2U & Jiahong's part)
+
+OTTO – Multi-Objective Recommender System
+
+Solution Writeup · 4th place · Feb 1, 2023
+
+Same as other competitors who benefit from @radek1 and @cdeotte, we thank their great devotion to this competition. We'd also like to thank the organizers and Kaggle, and I hope what happened in this competition will end up with a satisfactory endding.
+
+TL; DR
+
+Our solution is a combination version from two teams' previous solutions. Before team-merge, our train-valid splits, recall methods, feature sets and rerank models are all different. We not only simply ensemble our independent submission files, but also exchange features for further improvement.
+
+Ensemble
+
+Here, we use lower case letters to denote a submission version (a, b, …), which can be the 5-fold ensemble of one reranker, or an ensemble of two or more submissions. S1 and S2 are public validation data split and private regenerated validation data split. R1 and R2 are two different recall methods. F1 and F2 are two different feature sets, and F'1 and F'2 are the important feature sub-sets. XGB and CBT denotes xgboost binary classifier and catboost ranker. "+" denotes score ensemble, which means we average the raw output from multiple model to rerank candidates. "&" denotes index ensemble, which means we assign index-score for the first 20 candidates from 1.00 to 0.05, with 0.05 step, and then we use the summation of index-scores to rerank candidates. "*" denotes weight during ensemble. Our final solution i whould be: c = a * 0.45 & b * 0.575 d = d1 * 0.5 + d2 * 0.5 e = e1 * 0.5 + e2 * 0.5 g = c * 0.5 & d * 0.4 & e * 0.6 h = (c * 0.5 & d * 0.5) & f * 0.5 i = g * 0.6 & h * 0.5
+
+	data splits	recall methods	feature set	model	importance feature set
+a	S1	R1	F1	CBT	F1', F1''
+b	S2	R2	F2	XGB	F2'
+d1, d2	S2	R1	F1+F2'	XBG, CBT	
+e1, e2	S2	R2	F2+F1'	XBG, CBT	
+f	S2	R2	F2+F1''	CBT	
+Recall methods
+R1
+
+This recall methods is developed based on public co-visitation matrix notebook (4 matrix: clicks, carts, orders and buy2buy), and optimized by numba. The detailed numbers will be released with code.
+
+R2
+
+PLACEHOLDER
+
+Feature set
+F1
+
+F1 includes statistical features and model trained features. Same as most teams, we use sum, max, min and mean of interaction history and co-visitation score to summarize the sessions, the items and the interactions. The importances of most statistical features are not significant. In trained features, we used BPR, ALS and LMF from implicit package, W2V from gensim package and SAS. In all algorithms mentioned here, we can get the embedding of items, so we use the inner product of candidate embedding and session latest average embedding as interaction features. In BPR, ALS, and LMF, we can get the embedding of both sessions and items, so we additionally use the inner product of session embedding and candidate embedding as interaction features.
+
+F2
+
+PLACEHOLDER
+
+Importance
+
+We use feature importance from reranker model to decide which features to exchange.
+
+Authors
+Carno Zhao
+
+carnozhao
+
+Try Harder
+
+jiahongxie
+
+EEHITer
+
+kingray
+
+Ryan
+
+wj19971997
+
+ToYou2U
+
+toyou2u
+
+arrow_drop_up
+38
+Share
+more_horiz
+Citation
+
+Carno Zhao, Try Harder, EEHITer, Ryan, ToYou2U. 5th place (yet) solution (Carno & 2U & Jiahong's part). https://www.kaggle.com/competitions/otto-recommender-system/writeups/cwktj-5th-place-yet-solution-carno-2u-jiahong-s-pa. 2023. Kaggle
+
+comment
+5 Comments
+Hotness
+ToYou2U
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Supplement: original SAS without type(click,cart,and order), we add type like bert through type embedding and call it SAST. Features of SAST mainly contain three parts:1. no type and no posistion embedding score; 2. type and no posistion embedding score. 3. type and posistion embedding score. In this competition, I learn a lot from my teammates in both coding and ideas. Thanks a lot!
+
+reply
+Reply
+@kaggleqrdl
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+It'd be nice if folks posting solutions gave some credit to the rest of their teammates. Perhaps mention some of their important contributions for folks who come later and want to evaluate them as a potential teammate.
+
+reply
+Reply
+Carno Zhao
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Its a good idea. 😄 I'd like to say all my teammates are unique and irreplaceable. All of us work hard together to get such a high rank in this competition.
+
+reply
+Reply
+Apa
+
+Posted 4 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Will you open source your code later? Want to learn the details of the plan
+
+reply
+Reply
+Carno Zhao
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+As you can see, the whole pipeline of our solution is complex. Probably I will only release my recall part (co-visitation based).
+
+reply
+Reply

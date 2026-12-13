@@ -1,0 +1,259 @@
+url: https://www.kaggle.com/c/image-matching-challenge-2022/discussion/328798
+fetched: 2026-12-13
+chars: 7883
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution (brief summary) — Image Matching Challenge 2022
+4th place solution (brief summary)
+
+Image Matching Challenge 2022
+
+Solution Writeup · 4th place · Jun 23, 2022
+
+Thanks for organizing the interesting competition! All members of our team are in civil engineering and have almost no relevant knowledge in image matching before the competition, so it is a challenging and funny experience for us to start from scratch. Competition host provided valuable learning material (problem definition, correspondences filtering and learned matching paper), which allowed us beginners to get started quickly. It is pleasantly surprised for us to get the fourth place. 😄
+
+Summary
+
+Our method is entirely based on pretrained models, and no fine-tuning of these models is made in our method. Without enough computing resources, therefore, we focused on the ensemble methodology of existing methods at the very beginning.
+
+We refer to the following notebooks in our work: (Sincere thanks to the authors of the papers and notebooks!)
+
+• LoFTR: https://www.kaggle.com/code/cbeaud/imc-2022-kornia-score-0-725/notebook • QuadTree: https://www.kaggle.com/code/dschettler8845/quadtree-image-matching-challenge-2022 • DKM: https://www.kaggle.com/code/radac98/public-baseline-dkm-0-667 • SuperGlue: https://www.kaggle.com/code/losveria/superglue-baseline/notebook
+
+We combined all the matched key points obtained in different methods and used MAGSAC to calculate the fundamental matrix. The process is roughly as follows:
+
+Extracte matched key points of multiscale images Resize image pairs to different scales and apply matching method.
+Rescale the key points Rescale the coordinate of key points to its position in original image
+Combine all key points
+Calculate the fundamental matrix
+	resize strategy
+loftr	resize the length of long side to 1000, 1200, 1400 + adjust the height-width ratio
+superglue	resize the length of long side to 1200, 1600, 2000, 2800 + adjust the height-width ratio
+dkm	resize image pixel to 346800 + maintain the height-width ratio
+
+Since superglue has strict license and is not allowed for prize-winning, but permitted to be used in the competition to get better rank, we took two routes after breaking into the top five rank:
+
+ensemble of loftr, superglue and dkm best private score: 0.853 (not selected as final submission) https://www.kaggle.com/gufanmingmie/imc-2022-final-ensemble
+
+ensemble of loftr, quadtree and dkm (exclude superglue) best private score: 0.843
+
+best private score selected as final submission: 0.852, ensemble of loftr, quadtree, superglue and dkm
+
+Authors
+Jin Niu
+
+gufanmingmie
+
+Theodore
+
+nanisnan
+
+fengbob
+
+fengbob
+
+Guo_YP_HIT
+
+guoyphit
+
+WANG XIN
+
+jiaoshiyilang
+
+arrow_drop_up
+43
+Share
+more_horiz
+Citation
+
+Jin Niu, Theodore, fengbob, Guo_YP_HIT, WANG XIN. 4th place solution (brief summary). https://www.kaggle.com/competitions/image-matching-challenge-2022/writeups/bottleneck-4th-place-solution-brief-summary. 2022. Kaggle
+
+comment
+10 Comments
+Hotness
+Theodore
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I'd like to add that, our score reached 0.852 over two weeks ago, but it is a insuperable bottleneck for us. Then Guo and I tried VSAC the day before yesterday. [https://github.com/ivashmak/vsac] The setup of VSAC in kaggle is a little bit tricky, and the issue [https://github.com/ivashmak/vsac/issues/5] opened by Remek Kinas greatly helped us. The approach is really fast in computing matrix, so I tried to use more key points and more iteration steps. But…… it even lowered our score from 0.852 to 0.836, it is probably that we didn't have sufficient time to find the right parameters, as only 10 submission chances are available for us when I started to use VSAC.
+
+reply
+Reply
+Remek Kinas
+
+Posted 5 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+😄😆😊 yes, in VSAC was some kind of problem with source code. Now it works perfectly :) I think it deserves more time to play with it and tune. To be honest I spend more time preparing Python package then testing it in our solution 🤕😨😁😍
+
+reply
+Reply
+Theodore
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Your issue in github helped us save a lot of time in setup VSAC. Thanks! 🤝 Considering the computational speed of this method, I think the parameter adjustment based on grid search is feasible after combining matching points.
+
+reply
+Reply
+Yuxiang Huang
+
+Posted 5 years ago
+
+· 50th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats on the 4th place!! Really smart on trying the QuadAttentionTree which I think many people overlooked. One question I have is how did you guys ensemble all the results from so many different input image resolutions and models? I tried doing it too (e.g. by setting a hard threshold on the number of matching points I select from each model and TTA) but I could not find a way to include matching points from this many image resolutions for RANSAC while still keeping the running time < 9h to increase my lb score. Although on my local cv I do see increased score by adding more image resolutions to the models but the submissions always time out.
+
+reply
+Reply
+Jin Niu
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+There are two potentially time-consuming operations:
+
+Extracting matching points
+Calculating fundamental matrix
+
+Firstly, you can check the time spent on TTA and extracting matching points.
+
+Another reason why it takes too long time may be the calculation of the fundamental matrix.
+
+F, inliers = cv2.findFundamentalMat(mkpts0, mkpts1, cv2.USAC_MAGSAC, ransacReprojThreshold=0.25, confidence=0.9999, maxIters=30000)
+
+More matching points usually take more time, but as you mentioned, you have set a threshold to limit the number of matching points, which is an effective way to reduce time. Besides, reducing the value of ransacReprojThreshold or increase the maxIters may bring greater computing costs, so I recommend that you can set ransacReprojThreshold to about 0.25 and reduce maxIters appropriately.
+
+Before submitting your code, you can test how long it takes to process the three image pairs. In my experience, if it took less than 9 seconds, the probability of "Notebook Timeout" would be low.
+
+reply
+Reply
+Yuxiang Huang
+
+Posted 5 years ago
+
+· 50th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I see, thanks. I didn't think of reducing the MAGSAC iterations too much, somehow I thought by default iterations < 200k wasn't good lol, I guess I should have tried more on that direction so I could fit more matching points. Are these the parameters you used for MAGSAC for your final submissions? "ransacReprojThreshold=0.25, confidence=0.9999, maxIters=30000"
+
+reply
+Reply
+Jin Niu
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Our final submissions used "ransacReprojThreshold=0.15, confidence=0.9999, maxIters=30000" and "ransacReprojThreshold=0.25, confidence=0.99999, maxIters=40000". The performance of the former is slightly better in private LB score.
+
+reply
+Reply
+ForcewithMe
+
+Posted 5 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+土木老哥牛逼啊! @gufanmingmie
+
+reply
+Reply
+Jin Niu
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+😂快进到提桶跑路。
+
+reply
+Reply
+Natapong Nitarach (Schwyter)
+
+Posted 5 years ago
+
+· 290th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your sharing. Image matching is something I'm still learning about. I just started reading this research paper last month. It's awesome.👍
+
+reply
+Reply

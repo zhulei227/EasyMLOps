@@ -1,0 +1,123 @@
+url: https://www.kaggle.com/c/godaddy-microbusiness-density-forecasting/discussion/394821
+fetched: 2026-12-13
+chars: 3967
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+My Forecasting Strategy — GoDaddy - Microbusiness Density Forecasting
+My Forecasting Strategy
+
+GoDaddy - Microbusiness Density Forecasting
+
+Solution Writeup · 4th place · Mar 15, 2023
+
+Trend
+
+My cross-validation didn't show that complicated gradient boostings showed significantly better results than simple approaches. Also for some months gradient boostings performed worse than the Last Value baseline and simple approaches showed more stable performance.
+
+The following formula shows how I estimated trend for cfips. active_quantile_group_21_last_6m_trend means the best multiplication constant (clipped from 1 to 1.006) for the last value of microbusiness_density for the next month on a previous 6 month for a group of cfips (total 21 groups by quantile of active). The same logic for state and concrete cfips group. forward_2 means the best multiplication constant for the next 2 month (clipped from 1 to 1.012).
+
+df_features_data['trend'] = (
+    df_features_data['active_quantile_group_21_last_6m_trend'] * 0.16
+    + df_features_data['active_quantile_group_21_last_3m_trend'] * 0.16
+    + df_features_data['state_last_6m_trend'] * 0.14 + df_features_data['state_last_3m_trend'] * 0.14
+    + df_features_data['cfips_last_6m_trend'] * 0.20 + df_features_data['cfips_last_3m_trend'] * 0.20
+) * 0.5 + ((
+    df_features_data['active_quantile_group_21_last_6m_trend_forward_2'] * 0.4
+    + df_features_data['state_last_6m_trend_forward_2'] * 0.4
+    + df_features_data['cfips_last_6m_trend_forward_2'] * 0.2
+)**0.5) * 0.5
+
+Using the best public submission as a starting point for predictions
+
+Public Leaderboard data wasn't published and for time-series data it should be beneficial to use the best public submission.
+
+Select 2 Submissions. Positive and Negative
+
+It's a good idea to cover different scenarios selecting 2 submissions. I call it Positive submission (we under-forecasting trend) and negative (we over-forecasting trend). For example for Positive submission * (trend + 0.0005)**(month_number)
+
+May Seasonality
+
+I just used forecast for April * (1 - 0.0025) for Positive submission, because May showed a dropdown of values the last two years.
+
+Cfips with active < 150
+
+My cross-validation showed that using the last value baseline for such cfips (as many public baselines do) is good only for one month forward forecast, for March, April, May i used some multiplication constants. The following plot shows that for active < 75 using the last value baseline for 3 month forecast is the best, for 75-150 it's better to use trend. 
+
+Hope that random helps 🤞
+Author
+Vitaly Kudelya
+
+vitalykudelya
+
+arrow_drop_up
+19
+Share
+more_horiz
+Citation
+
+Vitaly Kudelya. My Forecasting Strategy. https://www.kaggle.com/competitions/godaddy-microbusiness-density-forecasting/writeups/vitaly-kudelya-my-forecasting-strategy. 2023. Kaggle
+
+comment
+3 Comments
+Hotness
+Shiner
+
+Posted 4 years ago
+
+· 297th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I used a similar method, differentiate trend and somehow other information. Also I manually revised some months in my submission.
+
+revised = [(over_high_0005,-0.005),(over_high_001,-0.01),(over_high_002,-0.02),(over_high_003,-0.03),(over_high_004,-0.04),(over_low_001,0.01),(over_low_002,0.02),(over_low_003,0.03),(over_low_004,0.04)]
+remain_last = remain_last
+remain_idx = (submission.cfips.isin(remain_last))&(submission.time.isin(['2023-03-01','2023-04-01','2023-05-01']))
+
+reply
+Reply
+Kevin Morgado
+
+Posted 4 years ago
+
+· 2062nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for your insights @vitalykudelya. It is very interesting to see how the seasonality approaches affect the submission score.
+
+reply
+Reply
+
+This comment has been deleted.

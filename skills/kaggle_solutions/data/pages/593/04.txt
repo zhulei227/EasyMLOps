@@ -1,0 +1,343 @@
+url: https://www.kaggle.com/c/llm-detect-ai-generated-text/discussion/470179
+fetched: 2026-12-13
+chars: 11558
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+[4th Place Solution] A Summary of Combined Arms Approach — LLM - Detect AI Generated Text
+[4th Place Solution] A Summary of Combined Arms Approach
+
+LLM - Detect AI Generated Text
+
+Solution Writeup · 4th place · Jan 31, 2024
+
+Firstly, I would like to thank kaggle, the hosts, and everyone who participated in this enjoyable competition. I learned a great deal along the way, and it was quite refreshing during this emerging era of large language models.
+
+I would also like to extend my gratitude to my teammate, @chasembowers. Although we merged in the last day of team merging, the integration process was quite smooth and productive. We were able to quickly sync our approaches, utilizing the strong points of both pipelines together.
+
+I am also sorry for those who worked hard during the competition but were affected by the final shakeup. I wish you better luck next time!
+
+Overview
+
+Since it was really hard to implement a reliable CV scheme —although we had separate CV's for each piece— we wanted to have a generalized model as possible. Developing a generalized model in uncharted waters presented its own challenges, as we were uncertain which approaches would be successful. With our custom approach, we could have a resilient final model where each piece is strong in some aspect of the data and could help each other where another one fails. You can refer to this as a simple ensemble, somewhat of a mixture of experts, or a combined arms approach if you prefer.
+
+So I'd like to explain each important piece individually:
+
+Classical ML Approach:
+
+This is a section where many of you are already familiar, as it is similar to my public notebook with only minor parameter adjustments, such as:
+
+Wider ngram range (3,7)
+Limited feature space, such as max_df and max_features…
+Extra tokenizer preprocessor steps like normalizers etc.
+The use of the DAIGT V2 training dataset, for which I am grateful to @thedrcat, with some post-processing.
+Instead of fixing/removing typos, we embraced them. But they were causing some degree of overfitting between human and LLM-generated essays, so we decided to replicate artificial typos.
+At first, we believed these obfuscations followed certain patterns, such as keyboard typos where a typo character is typically near its neighbors. However, after further analysis, we discovered that character-level obfuscations were completely random. So we chose that approach as well and inserted/replaced artificial typos randomly to 30% of the generated data.
+This piece itself was an sub-ensemble of different linear models and gradient boosting models.
+
+In the end, the solution was not significantly different from what I had shared a few weeks prior. It was a flagship piece and alone it was a public lb gold zone solution for a long time. We utilized this piece in other pieces too as I'll explain in next section. However it was a risky pipeline alone in terms of overfitting. It needed more generalized models around it to mitigate this effect…
+
+LLM Approach:
+
+I will briefly discuss this aspect, as my teammate @chasembowers explained the details in depth here. Essentially, we developed mistral-7b based features (think of token probabilities, features over logprobs, perplexity etc.), to train a discriminator and make predictions with it.
+
+But we took it further by pseudo-labeling the test set using the previous TF-IDF approach and retraining a bunch of ML models based on these labels using the mistral features, such as linear and gradient boosting models. This helped us find a good balance between the LLM's generalization capabilities and TF-IDF's token based, task-specific strong indicators.
+
+Transformer-1: Longformer
+
+In this complimentary experimental piece, we trained a longformer model, but instead of predicting binary outcome, we set the training set source as the target. Then we merged these predictions with previous predictions to create a feature space and trained another set of models over them.
+
+Transformer-2: Deberta Large:
+
+In this final piece, we trained a DebertaV3 model using a vast merge of publicly available data, amounting to around 700k instances. This model served as our regularizer and a fallback option for instances when TF-IDF based models were uncertain, such as cases involving data drift in private data. It also assisted in softening overly confident predictions.
+
+We trained this model for 1 epoch (it was already achieving 0.999 CV early on) with 1024 sequence length, without early stopping and with minimal or no learnable parameters in the first layers of the model.
+
+Final Ensemble:
+
+In final part of ensemble each model had it's own weight, but most importantly we didn't gave weights over their public lb scores since it was too risky, we used common sense and balanced approach while manually setting the weights since they all had perfect CV scores.
+
+Here's the training(most of it) and inference notebook. [It should be public pretty soon.]
+
+Final Thoughts:
+
+I truly enjoyed this competition, particularly the collaborative spirit of sharing ideas, sources, and working together. Surviving this intense shakeup is truly rewarding, as is sharing our findings in discussions and notebooks.
+
+Throughout the competition, as a team and individually, we explored a vast number of ideas, and while many did not work out, the final week was particularly exhausting as we wrapped up and finalized our work.
+
+I've tried to keep this post simple, and I apologize if I missed any crucial details. Please feel free to ask any questions you may have in this thread, and I will be more than happy to provide answers when I have time.
+
+Authors
+Ertuğrul Demir
+
+datafan07
+
+Chase Bowers
+
+chasembowers
+
+arrow_drop_up
+66
+Share
+more_horiz
+Citation
+
+Ertuğrul Demir, Chase Bowers. [4th Place Solution] A Summary of Combined Arms Approach. https://www.kaggle.com/competitions/llm-detect-ai-generated-text/writeups/ertugrul-chase-4th-place-solution-a-summary-of-com. 2024. Kaggle
+
+comment
+13 Comments
+Hotness
+Nishant Singhal
+
+Posted 3 years ago
+
+· 254th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations team for your super 4th finish 🙂
+
+My 2 takeways from the above
+
+Innovative Ensemble Approach: The success largely hinged on their ability to integrate classical machine learning and large language models, into a cohesive ensemble. This combined arms strategy, involving a mixture of expert models, enabled them to handle various aspects of the data effectively.
+
+Adaptive and Dynamic Modeling: A key aspect of their strategy was the adaptive use of models to suit specific challenges, such as introducing random artificial typos to tackle overfitting, and using a balanced approach for model weighting in the final ensemble.
+
+reply
+Reply
+emoji_people
+treesky
+
+Posted 3 years ago
+
+· 130th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on 4th place!
+
+Essentially, we developed mistral-7b based features (think of token probabilities, features over logprobs, perplexity etc.), to train a discriminator and make predictions with it.
+
+@chasembowers can you please share details and code on this part? Thank you!
+
+reply
+Reply
+Chase Bowers
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks!
+
+I am in the process of creating a detailed write-up for this part and will post in this Discussion section when it is done.
+
+reply
+Reply
+emoji_people
+treesky
+
+Posted 3 years ago
+
+· 130th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great! I'm also interested to see how your approach compares to the 8th LB Solution . Your approach seems quite similar to it.
+
+reply
+Reply
+Kenji
+
+Posted 3 years ago
+
+· 991st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing your ideas. As I am very new and just a beginner, it is great to learn from the success and logic behind developing models that came before me.
+
+reply
+Reply
+narsil (jobs-in-data.com)
+
+Posted 3 years ago
+
+· 1756th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks once again - for your work and for sharing your amazing approach with training your own tokenizer.
+
+What is truly impressive, is that because of your sharing, you lost an "easy" gold model, and then worked hard to win the gold back :) I guess you learned more that way … but you did not know it at the moment of sharing and you shared anyway. This is very rare.
+
+reply
+Reply
+C R Suthikshn Kumar
+
+Posted 3 years ago
+
+· 162nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on achieving 4th place in this competition. Thanks for sharing details of your solution.
+
+reply
+Reply
+Ertuğrul Demir
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks @crsuthikshnkumar
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 3 years ago
+
+· 404th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @datafan07 and @chasembowers. Very impressive approach. Thanks for sharing your own tokenizer approach which was a game changer.
+
+…we used common sense and balanced approach while manually setting the weights since they all had perfect CV scores.
+
+Can you say more about the manual choice of weights? I mean what parameters did you consider in making the choice?
+
+reply
+Reply
+Ertuğrul Demir
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @sheriytm. As I mentioned before, there wasn't much in the way of mathematical optimization. However, based on prior knowledge, we could say that some models were more prone to overfitting or exhibited higher variance. Additionally, we can make assumptions based on their pretraining data and fine-tune relevant parameters. Moreover, we can analyze the probability distribution of the training and validation data, as well as the examples affected by data drift (like testing on a manually entered out of context data etc).
+
+reply
+Reply
+Murat Cihan Sorkun
+
+Posted 3 years ago
+
+· 181st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! Even though you shared your very effective solution earlier in the competition, it was impressive that you were able to find a place in the top position again and successfully survived from the shakeup. A great example!
+
+reply
+Reply
+Ertuğrul Demir
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks Murat, it felt really rewarding at the end but was a tough process
+
+reply
+Reply
+Nissim Matatov
+
+Posted 3 years ago
+
+· 1205th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Transformer-2: Deberta Large:
+
+In this final piece, we trained a DebertaV3 model using a vast merge of publicly available data, amounting to around >700k instances. This model served as our regularizer and a fallback option for instances when TF-IDF based models >were uncertain, such as cases involving data drift in private data. It also assisted in softening overly confident >predictions.
+
+Interesting . Could you share you basic training parameters and hardware : GPU memory , batch size , quantization , runtime
+
+reply
+Reply
+Ertuğrul Demir
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Just classical fine tune using cls token and many frozen encoder layers. 4 batch size, no quantization (lora didn't go well too btw), 30'ish hours on consumer level gpu.
+
+reply
+Reply

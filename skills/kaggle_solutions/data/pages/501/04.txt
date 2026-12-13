@@ -1,0 +1,358 @@
+url: https://www.kaggle.com/c/kore-2022/discussion/340157
+fetched: 2026-12-13
+chars: 12408
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution - rule based — Kore 2022
+4th place solution - rule based
+
+Kore 2022
+
+Solution Writeup · 4th place · Jul 28, 2022
+
+The Journey
+
+First of all, I'd like to thank the Kaggle team for hosting such an interesting competition. Given that most of the competitions with prizes on Kaggle are centred on supervised learning, e.g. computer vision, NLP, etc, Kore 2022 is really a fun one in the sense that competing is just like playing a game and it is hard to get bored with it.
+
+Like many others, I started off with Reinforcement Learning but soon switched to rule-based agents after discovering the Beta 1st place solution by @egrehbbt. I was quickly convinced that RL alone cannot win this competition. Even if someone managed to use RL to get to the top, it will probably need to be coupled with actions suggested by rule-based heuristics.
+
+At this point, It is probably not a surprise that my agent is based on the Kore Beta 1st place solution by @egrehbbt, so huge thanks to @egrehbbt. It laid a super solid foundation for my agent. Even though I changed/added a lot of logic and rewrote most of the functions, that framework is just crucial and I am just standing on the shoulders of a giant.
+
+Also a big thanks to @jmerle for his great visualization tool. I probably used it a thousand times. It made debugging so much less painful.
+
+The Agent
+Strategies
+
+Before diving into the details, I would like to share some thoughts at the strategic levels:
+
+Defense is more effective than offence, and so is given higher priority
+Collecting kore that you cannot spend quick enough is futile.
+Reactive actions (rather than proactive actions) can give you competitive advantages.
+Tasks
+
+My agents try to finish the following tasks (almost) sequentially.
+
+defend_shipyards
+
+capture_shipyards
+
+expand
+
+defend_fleets
+
+suicide_attack
+
+roundtrip_attack
+
+greedy_spawn
+
+mine
+
+spawn
+
+Defend Shipyards & Capture Shipyards
+
+Nothing fancy here. When a shipyard is attacked, I evaluate nearby shipyards to see if reinforcements from nearby shipyards are enough to defend the attacked shipyard. If so, mobilize them for defence.
+
+When I want to attack/capture an enemy shipyard, I assume all its nearby shipyards would help with defence to their maximum capacity and I would only attack if I can win in that case. I also launch fleets from multiple shipyards to capture a single shipyard. I am aware that this is prone to adjacent attacks, but didn't have the time to fix it like @harmbuisman does in his bot.
+
+one thing I never quite figure out is my own future spawns. When kore is limited and shipyards compete for the resource for spawning, I may miscalculate how many ships a shipyard can spawn and mess up my own defence.
+
+Expand
+
+One basically needs to decide: 1) when and 2) where to expand.
+
+when to expand: One should expand when kore collection is faster than the speed of consumption
+
+when NOT to expand: If the ships/shipyards ratio would be significantly smaller than that of the opponent.
+
+where: it is a balanced selection based on potential profit (nearby kores) and risks (nearby shipyards).
+
+Only consider the cells (potential new shipyard location) whose two closest shipyards are friendly shipyards (or one if I have only one shipyard)
+
+The candidate locations are then scored by the sum of nearby kores.
+
+'nearby' is defined to be within a maximum radius, which is in turn determined by the number of total shipyards (more shipyards, smaller radius).
+nearby kores are discounted if there is already a friendly shipyard near it.
+Defend fleets
+
+If a fleet is under attack, check if the following is possible:
+
+launch a new fleet to join (merge with fewer ships) it to over-power the attacker
+launch a new fleet to absorb (merge with more ships) the attacked fleet so the attacked fleet changes path to avoid the attack
+launch a fleet for a suicide mission to weaken the attacker, so the attacked allied fleet can win the final battle.
+Suicide attack & Roundtrip attack
+
+suicide_attacks are the fleet launches that do not expect the fleet to come back to bases, and roundtrip_attacks otherwise.
+
+suicide_attack suicide_attack includes the 'adjacent attacks' that many of you are familiar with, but it also includes some other situations. For exmaple, send out a suicide_attack fleet to offset an incoming enemy "adjacent attacker".
+
+Routes are evaluated to choose the one that collects the least kore.
+
+roundtrip_attack
+
+The roundtrip_attacks are enhanced with a few features:
+
+If the available ships are not enough for an attack, actively check if afriendly fleet nearby can be absorbed to make the attack possible.
+If the available ships are not enough for an attack, check if spawning more for a few time steps would make an attack possible
+If the same fleet can be attacked at a later time, do it later (more kore looted, less time for opponent to react).
+the attack is implemented as a mining mission that has to pass a specific cell at a specific time (or two if it has to absorb a friendly fleet before attacks) so that maximum kore can be collected along an attack mission.
+Mining
+
+This part takes most of my time, in terms of both coding time and in-match computation time. Maybe too much time on it, but this definitely give me an advantage.
+
+Irregular mining routes
+
+Enhancing mining is one of the few things that I did at the very beginning since the advantage is obvious. I started exploring irregular mining paths (paths that are more complicated than rectangular or L-shaped) early and that allowed me to stay on the top of the LB for a while before other competitors caught up.
+
+I precompute a set of mining routes (about 80k+, far less than all possibilities) for a centred shipyard, load it and adapt to the actual shipyard locations in run time. The way I evaluate the expected collected kore can be found in this discussion. @solverworld did an amazing job profiling different approaches .
+
+After some optimizations (caching, precomputing), I still only manage to evaluate about 30k routes (all shipyards combined) within the 3s per step limit, so I had to prune the candidate routes using various heuristics.
+
+Risk control
+
+The other thing I did to enhance mining is to avoid routes that are not safe from enemy attacks. My way to achieve this is to maintain a 3-dim "net power map", indicating at each time step for each cell, how much damage can/would be made (positive for friendly power, negative for enemy)
+
+A slice of it looks like this:
+
+This map helps my fleets avoid most attacks, especially in the early game. However, it is not meant to be 100% safe. I found that if I try to avoid all "attackable routes", the routes would be too conservative and give away too many good mining opportunities.
+
+I guess many top players have similar tools to manage these risk.
+
+Prioritize mining kores in "hostile areas"
+
+Soon after I started irregular mining routes, I found that is a double-edged sword. My mining is so efficient that I can easily deplete kores near my shipyards, while there are plenty of kores in "hostile areas" where mining is risky. While the safe and efficient mining gives me advantages in the early game, if I cannot finish the game early the depleted kore became a disadvantage.
+
+To solve this, I adjust the values of the expected kore mined. If the cell is located close to enemy shipyards, it is given a higher adjustment factor. The rationale is this: although it is riskier to mine in those areas, those are actually the kores that should be fought for. Unlike the kores near my shipyards, one more unit of kore mined by me in the risky area is one less unit of kore minable by the enemy.
+
+=========
+
+There are many many more rules and details, and it would be too cumbersome to explain them all, so I just picked some of the important ones and share with you in above. I am more than happy to discuss in more details if you have specific questions.
+
+Thanks for reading and I look forward to see you guys in the next competition.
+
+Author
+qihuaz
+
+qihuaz
+
+arrow_drop_up
+12
+Share
+more_horiz
+Citation
+
+qihuaz. 4th place solution - rule based. https://www.kaggle.com/competitions/kore-2022/writeups/qihuaz-4th-place-solution-rule-based. 2022. Kaggle
+
+comment
+11 Comments
+Hotness
+Will
+
+Posted 4 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congrats on your success! Well deserved
+
+reply
+Reply
+qihuaz
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! I hope the write-up is helpful.
+
+reply
+Reply
+Harm Buisman
+
+Posted 4 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations on the gold medal and prize finish!
+
+Nice that you have the absorb and rescue defense for fleets under attack. Do you have an idea how often it was utilized? I considered adding it, but only implemented the attack the attacker variant in the end.
+
+The heatmap looks familiar indeed 😄
+
+reply
+Reply
+qihuaz
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you and congrats to you too!
+
+I didn't count, but my impression is that defending fleets with merging is utilized in almost every game if the game is long enough (300+ steps).
+
+I actually assumed that you have these features already since your agents are so powerful. I couldn't imagine how much stronger your agents would be if you implement it…
+
+reply
+Reply
+The Devastator
+
+Posted 4 years ago
+
+· 362nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Nice job on the 4th place finish! Thanks for sharing your thoughts and insights!
+
+The Devastator.
+
+reply
+Reply
+qihuaz
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!
+
+reply
+Reply
+Andrew Tratz
+
+Posted 4 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! I like how you prioritized mining in hostile areas. There's something intuitively nice about mining kore right under your opponent's nose, as well as allowing your nearby kore to grow.
+
+I also found that a perfectly "safe" strategy avoiding any risk of fleet destruction was a guaranteed losing approach. Definitely important to find the right risk-reward balance.
+
+reply
+Reply
+qihuaz
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yea, it was tricky how to judge the value of the kores. Taking the face value is probably not the best choice, and anything else would be subjective.
+
+I actually also have something like NPV to penalize longer mining routes in the early game. The rational is that in early game a few more ships make a big difference, I should prioritize shorter routes, spawn ships quicker insteand of wait and collect a bit more.
+
+However, I found that even a modest discount rate (0.98 at first, annealed to 0 over 150 steps) makes my agent weaker somehow. I found this rule logical in theory but just not showing its worth. So I still keep this rule, but set the discount rate at 0.995 (annealed to 0 over 150 steps), small enough that I don't see noticeable disadvantage
+
+reply
+Reply
+Vladi Krajnak
+
+Posted 4 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!
+
+To confirm your suspicion, we did use a very similar way to estimate the risk of fleets/shipyards, but as you point out, this rendered our agents too conservative. In the end our highest scoring agents do not have this feature.
+
+reply
+Reply
+qihuaz
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you and congratulations on the gold medal!
+
+Thanks for the confirmation. It seems like many of us employed similar strategies, just with different implementations.
+
+reply
+Reply
+Winston Cheung
+
+Posted 4 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+While I had the same 3D "net power map," I didn't have the pretty visualization! I love it! I also came to a similar conclusion about not being too conservative. I resolved this generally by: in the early game following the risk strictly, otherwise I would launch as long as the risk wasn't much greater and the ship wasn't a large portion of my total ships or that shipyard's ships.
+
+reply
+Reply

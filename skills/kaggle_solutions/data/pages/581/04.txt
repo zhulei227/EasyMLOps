@@ -1,0 +1,224 @@
+url: https://www.kaggle.com/c/predict-ai-model-runtime/discussion/456462
+fetched: 2026-12-13
+chars: 5936
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th simple mlp solution — Google - Fast or Slow? Predict AI Model Runtime
+4th simple mlp solution
+
+Google - Fast or Slow? Predict AI Model Runtime
+
+Solution Writeup · 4th place · Nov 20, 2023
+
+`class SimpleMLP(torch.nn.Module):
+
+def __init__(self):
+    super().__init__()
+    self.embedding = torch.nn.Embedding(120,10)
+    self.config_dense = torch.nn.Sequential(nn.Linear(128+8, 1024),
+                                            nn.ReLU(),
+                                            nn.Linear(1024, 128),
+                                            nn.ReLU(),
+                                    )
+    self.node_dense = torch.nn.Sequential(nn.Linear(12*2+20, 1024),
+                                          nn.ReLU(),
+                                          nn.Linear(1024, 128),
+                                          nn.ReLU(),
+                                    )
+    self.output=torch.nn.Sequential(nn.Linear(128*128+128, 1024),
+                                    nn.ReLU(),
+                                    nn.Linear(1024, 1),
+                                    )
+def forward(self,x_cfg,x_feat,x_op):
+    x_feat=x_feat.squeeze()
+    x_op=x_op.squeeze()
+    x_op = self.embedding(x_op).reshape(-1,20)
+    x_feat = torch.concat([x_feat,x_op],dim =1)
+    x_feat = self.node_dense(x_feat)
+    x_graph = x_feat.unsqueeze(0)
+    x_graph = x_graph.repeat_interleave(len(x_cfg),dim=0)
+    x_cfg = torch.concat([x_cfg,x_graph],axis=2)
+    x_cfg = self.config_dense(x_cfg)
+    x=(x_feat.T@x_cfg).reshape(len(x_cfg),-1)
+    x_cfg_mean=x_cfg.mean(dim=1)
+    x = torch.concat([x,x_cfg_mean],axis=1)
+    x=self.output(x)
+    x=torch.flatten(x)
+    return x
+
+
+def load_data(row):
+
+node_feat_index=[21,22,23,24,28,
+             101,102,103,104,
+             134,135,136,
+            ]
+config_index=[0,1,2,6,7,8,12,13]
+data= dict(np.load(row.path))
+X=data["node_feat"][:,node_feat_index]
+node_feat=pd.DataFrame(X,columns=["fe%s"% i for i in range(X.shape[1])])
+node_feat["id"]=range(len(node_feat))
+node_feat_link=node_feat.copy()
+node_feat_link.columns=[i+"_link" for i in node_feat_link.columns]
+node_config_ids=pd.DataFrame({"id":data["node_config_ids"],"ind":range(len(data["node_config_ids"]))})
+node_opcode=pd.DataFrame({"id":range(len(data["node_opcode"])),"node_opcode":data["node_opcode"]})
+edge_index=pd.DataFrame(data["edge_index"],columns=["id","id_link"])
+edge_index=edge_index[edge_index.id.isin(data["node_config_ids"])]
+edge_index=edge_index.merge(node_opcode,on="id",how="left").merge(node_opcode.rename(columns={"id":"id_link","node_opcode":"node_opcode_link"}),on="id_link",how="left")
+edge_index=edge_index.merge(node_config_ids,on="id",how="left")
+edge_index=edge_index.merge(node_feat,on="id",how="left").merge(node_feat_link,on="id_link",how="left")
+all_features=[i for i in edge_index.columns if i not in ['id', 'id_link', 'node_opcode','node_opcode_link', 'ind']]
+node_feat_array=edge_index[all_features].values.astype(np.float32)
+node_config_feat=data["node_config_feat"][:,:,config_index]
+node_opcode_array=edge_index[["node_opcode","node_opcode_link"]].values
+node_config_feat=node_config_feat[:,edge_index["ind"].values,:]
+label=data["config_runtime"].argsort().argsort()/len(data["config_runtime"])
+return {"node_feat":node_feat_array,              #x_feat
+        "node_config_feat":node_config_feat,      #x_cfg
+        "node_opcode":node_opcode_array,          #x_op
+        "target":label,
+        "config_runtime":data["config_runtime"],
+        "ind":np.array(range(len(label)))
+       }`
+
+Authors
+Ethan
+
+chenxin1991
+
+Rib~
+
+dc5e964768ef56302a32
+
+Ria~
+
+emiria
+
+arrow_drop_up
+25
+Share
+more_horiz
+Citation
+
+Ethan, Rib~, Sakuya. 4th simple mlp solution. https://www.kaggle.com/competitions/predict-ai-model-runtime/writeups/ri-ethan-4th-simple-mlp-solution. 2023. Kaggle
+
+1
+comment
+6 Comments
+Hotness
+narsil (jobs-in-data.com)
+
+Posted 3 years ago
+
+· 474th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Simple and beautiful. Excellent.
+
+It is just so great to see you achieve great scores without "fancy" stuff - makes you think if it is really needed.
+
+reply
+Reply
+hengck23
+
+Posted 3 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+surprise that MLP can work. good work!
+
+but the paper claim that GNN performs better than MLP (which is used as a baseline)
+
+reply
+Reply
+Ermak
+
+Posted 3 years ago
+
+· 202nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+What paper you're talking about? Still, it's most likely uses node level MLP, while this solution uses some sort of edge level MLP. Considering that some top solutions reduce graph to "1 node from configurable", edge MLP is not so different from them.
+
+reply
+Reply
+emoji_people
+tr
+
+Posted 3 years ago
+
+· 82nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+very cool to pull this off with just an MLP. well done! Did you have to experiment much with the architecture? I wonder if you could share your thought process a bit more: how did you pick these feats? did you start with MLP as a "start simple" approach or was there another reason you dropped the GNNs?
+
+reply
+Reply
+belgraviton
+
+Posted 3 years ago
+
+· 53rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+How do you shrink node features to 12 values? In my solution, I have been able to squeeze data into 40 values based on data statistics.
+
+reply
+Reply
+Ermak
+
+Posted 3 years ago
+
+· 202nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Awesome solution. I was wondering if you've tried using bi-directional edges? Like, edge_index.id.isin(data["node_config_ids"] reduce connections to direct, but there are back connections edge_index.id_link.isin(data["node_config_ids"] that can be useful too.
+
+reply
+Reply

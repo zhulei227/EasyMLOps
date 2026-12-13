@@ -1,0 +1,286 @@
+url: https://www.kaggle.com/c/happy-whale-and-dolphin/discussion/320040
+fetched: 2026-12-13
+chars: 7769
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Happywhale - Whale and Dolphin Identification
+4th place solution
+
+Happywhale - Whale and Dolphin Identification
+
+Solution Writeup · 4th place
+
+Congrats to all the winners. It has been a tough competition. The top 2 teams had a very strong last push. Thanks for the great collaboration once again, my long time teammate @haqishen
+
+TL;DR
+Yolov5 Detection
+Dynamic Margin ArcFace with DOLG CNN backbone
+Best backbone is ConvNext
+Two heads: predicting ids and species
+3 rounds of pseudo labeling
+Tune new_individual threshold separately for each species
+Detection
+
+We trained yolov5m with image size 512 for 40 epochs. We started by using this public notebook's predictions as labels. Then visualize examples with low OOF confidence. If the predicted bbox are wrong, remove this example from training set, or fix the ground truth bbox.
+
+We iterate this for 9 rounds. In the end, most OOF predictions look correct. The OOF iou = 0.93863. But some test set prediction bboxs are still off. In hindsight, we probably should start from scratch and label thousands of images, like other top teams did.
+
+After getting the predicted bbox, we extend it by 20% and feed the crop to arcface model.
+
+Model
+
+The modeling part is heavily influenced by the recent landmarks competitions. The architecture is Dynamic Margin ArcFace with DOLG CNN backbone. The dynamic margin arcface was introduced by us in last year's Landmark, see detail here. The DOLG was introduced to the Kaggle community by @christofhenkel in this year's Landmark, see detail here.
+
+Other components of the top landmark solutions didn't work here though, including sub center arcface, and vision transformers. All the vision transformers underperform CNNs. The best CNN in our solution is ConvNext.
+
+The only twist in the model is that we output two heads, predicting both individual_id and species.
+
+For augmentations we used the following plus mixup
+
+    A.HorizontalFlip(p=0.5),
+    A.RandomContrast(limit=0.2, p=0.75),
+    A.ShiftScaleRotate(shift_limit=0.0, scale_limit=0.3, rotate_limit=10, border_mode=0, p=0.7),
+    A.HueSaturationValue(hue_shift_limit=20, sat_shift_limit=30, val_shift_limit=20, p=0.5),
+
+Training steps
+Tune everything on 5 fold. i.e. train on 80% of training data per fold, "sacrificing" some individual_ids in order to do cross validation.
+Ensemble 9 fold models to make pseudo labels.
+Train 6 best models on 100% training data + pseudo labeled test data
+Make new pseudo labels from step 3 ensemble
+Repeat step 3-4 for two more rounds
+Ensemble the 12 models from last two rounds.
+
+Average single model's public LB in 3 pseudo label rounds are 0.855, 0.862, 0.865
+
+Ensemble
+
+The best performing backbone is ConvNext. We also trained 3 non-ConvNext for diversity. The final six models are ConvNext Base, Large, XLarge, EfficientNet B7, V2L, NFNet L2. We used diversified image sizes for different models: 640, 672, 704, 736, 768, 800, 832, 864, 896, 960, 1024
+
+The ensemble is done by concatenating single models feature, before computing cosine similarity.
+
+new_individual threshold
+
+Since final models are trained on 100% of training data, there's no validation scores. New_individual's thresholds therefore need to be tuned on the LB.
+
+We noticed that different species have different levels of difficulty to predict, hence the optimal new_individual thresholds are different for different species. Tuning each species on the LB is riskly, so we: (1) tuned each species' relative threshold separately on CV, (2) tuned overall threshold level on LB, (3) adjust the LB-optimal overall threshold level by CV-optimal species relative thresholds.
+
+This adjustment boosted our public LB from 0.882 or 0.883 to 0.888
+
+We used an ensemble of 15 models’ species head to predict test set's species.
+
+Things that didn't work
+Vision Transformers
+Reranking Post processing
+Using the previous humpback whale competition's data to pretrain
+Use HFlip to double the number of individual_ids, a trick that worked well in previous humpback whale competition
+Authors
+Bo
+
+boliu0
+
+Qishen Ha
+
+haqishen
+
+arrow_drop_up
+59
+Share
+more_horiz
+Citation
+
+Bo, Qishen Ha. 4th place solution. https://www.kaggle.com/competitions/happy-whale-and-dolphin/writeups/all-data-are-ext-4th-place-solution. 2022. Kaggle
+
+comment
+15 Comments
+Hotness
+Yiemon773
+
+Posted 5 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats, Bo and Qishen. I learned a lot from you, All Data Are Ext. I deeply thank you for sharing your creative solutions.
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 4 years ago
+
+· 563rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Reranking Post processing can you explain it a bit, or give any resource to study, thanks!
+
+reply
+Reply
+Amirhosain Mahdiani
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great Work. Thank you so much for sharing this information with us!
+
+reply
+Reply
+Ahmed
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great work comes from a great team!
+
+Thank you so much for sharing this information with us!
+
+reply
+Reply
+lafe
+
+Posted 5 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Good job. Would you please tell me what the skills or training ConvNext ?
+
+reply
+Reply
+Bo
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks. Nothing special to train ConvNext. We used the timm library, which makes it super easy to exchange backbones. The backbones we used are convnext_xlarge_384_in22ft1k, convnext_large_384_in22ft1k, convnext_base_384_in22ft1k
+
+People reported good ConvNext performance in a previous competition, I think PetFinder. I also got equal or better results with it on a non-competition project than EffNets.
+
+reply
+Reply
+Zhongkai Shangguan
+
+Posted 5 years ago
+
+· 934th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for your description! May I ask if you monitored top1 or top5 Acc and could share your results? And if it is possible to share an inference pipeline? Actually, I followed nearly the same process and modified my code from yours and @christofhenkel 's repo, but the results were much lower than yours. I wonder if I did something wrong in inference and appreciate it if you can help.
+
+reply
+Reply
+Bo
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you. We haven't tracked top1 or top5 accuracy, only the map5 score.
+
+We don't plan to open source the code this time. We didn't do anything special during inference. It's similar to landmark. I'm afraid it's hard to say what went wrong with your pipeline. It could be that the hyperparameters are not well tuned, the quality of the crop dataset is not high, …, so many places where things may go wrong.
+
+reply
+Reply
+Zhongkai Shangguan
+
+Posted 5 years ago
+
+· 934th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Ok got it. Thanks.
+
+reply
+Reply
+Remek Kinas
+
+Posted 5 years ago
+
+· 50th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Great result and solution description. I am reading and … probably have more question soon. First - are you implemented training in Pytorch or Tensorflow? Have you used TPU or just GPU?
+
+reply
+Reply
+Bo
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks. We used pytorch with timm library. We used GPUs only. The largest models were trained on 8x V100s with 32G mem. Some smaller models including yolov5 were trained on 4x A100s with 40G mem.
+
+reply
+Reply
+4 more replies
+arrow_drop_down

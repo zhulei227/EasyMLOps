@@ -1,0 +1,715 @@
+url: https://www.kaggle.com/c/commonlit-evaluate-student-summaries/discussion/446524
+fetched: 2026-12-13
+chars: 18163
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — CommonLit - Evaluate Student Summaries
+4th place solution
+
+CommonLit - Evaluate Student Summaries
+
+Solution Writeup · 4th place · Oct 24, 2023
+
+Thank you very much for organizing such an interesting competition. I am greatly thankful to the hosts and the Kaggle staff.
+
+This competition turned out to be exactly what we had imagined and we are really happy to have won 4th place.
+
+And thank you so much @kurokurob for teaming up with me and for the daily discussions and experiments. Congratulations on your 4th GOLD MEDAL. (And I will become competition Grand Master!!!). We are a great team!
+
+1. Summary
+
+Our best private solution is 1 fulltrain x 7 models ensemble.
+
+This competition had only 4 prompts in the training data and with the information that 122 prompts were in the test data, one could imagine a big shake. Also, the public lb was very unstable. These things made us think that robustness is important, not only for cv.
+
+I used all 4kfold at first. Especially the models with prompt text, because I had to increase the maxlen to increase the score, I had to increase the inference time and could not ensemble other models (only 2-3 models could be included).
+
+Just then, I and kuro have team merged. And we mixed the fulltrain idea he had been working on. By replacing 4kfold with 1fulltrain, we arrived at the idea of compressing the information of 4kfold to 1fulltrain and ensemble more models.
+
+We imagined that by doing so, we would prevent the variation and reduction of scores on each prompt in the private test data and, in total, get better score.
+
+As a result, we believe we were able to prevent a shake down and finish in this position!
+
+sub	type	models	cv	public lb	private lb	rank	comment
+sub1	best lb	1 fulltrain × 9 models	0.4679	0.41991	0.45785	11	using gbdt and expand of inference-maxlen
+sub2	best cv	1 fulltrain × 7 models	0.4639	0.42979	0.45515	4	just NLP result(expand of inference-maxlen)
+sub3	insurance	1 fulltrain × 8 models	0.4693	0.43855	0.45597	6	just NLP result
+
+The best cv in sub2 is our best private, and that is the main explanation below.
+
+2. training
+
+Each of our models in sub2 is shown below.
+
+modelno	InfNo	model	training
+maxlen	inference
+maxlen	freezing	layerwise	input	pooling			2nd loss	preprocess	cv of 4kfold
+earlystop
+							original prompt	cls	attention of
+original prompt	mean of
+text part only			
+1	91	deberta-v3-large	768	1500	✓			✓					0.4818
+2	22	deberta-v3-large	1050	950		✓	✓		✓				0.4855
+3	63	deberta-v3-large	850	1500		✓				✓			0.4984
+4	72	deberta-v3-large	868	1024		✓		✓			Arcface	✓	0.4919
+5	2,3	deberta-v3-large	868	868		✓		✓					0.4880
+6	259	deberta-v3-large-squad2	768	1500	✓			✓					0.4952
+7	331	deberta-v3-large-squad2	1050	950		✓	✓		✓				0.4993
+
+The details are described below.
+
+2.1 model no1 : basemodel
+
+This model is a typical base for our model.
+
+First, two inputs are prepared and put into the tokenizer as a pair (an example of dataset). The same result can be obtained by connecting them with [SEP] even if you do not put them as a pair.
+
+self.text = self.df["text"].
+self.prompt = self.df["prompt_title"] + [SEP] + self.df["prompt_question"] + [SEP] + self.df["prompt_text"]
+
+tokens = tokenizer.encode_plus(
+            self.text, 
+            self.prompt,.
+            ...
+        )
+
+
+Now all we have to do is put this in the model, increase the maxlen, and output the cls in the fc layer.
+
+2.2 model no2 : original prompt
+
+In this model, an original prompt was created and used for input.
+
+self.text = "Evaluating the summarized text and calculating content and wording score : " + self.df["text"].values
+self.prompt = prompt_title + [SEP] + prompt_question + [SEP] + prompt_text
+
+tokens = tokenizer.encode_plus(
+            self.text, 
+            self.prompt,
+            ・・・
+        )
+
+
+Then, only the part of the original prompt (Evaluating the summarized…) is attentional pooled (an example of a model).
+
+## init
+self.pool = AttentionPooling(self.config.hidden_size)
+...
+
+## forward
+output = self.model(ids, mask, token_type_ids)
+output = output[0][:,:12,:]
+output = self.pool(output,mask[:,:12])
+output = self.fc(output)
+
+2.3 model no4 : using 2nd loss and preprocess
+
+As discussed in the discussion and notebook, the train data can be classified into 38 types. I thought I could make good use of this, so I included arcface as an auxiliary loss. I tried to make good use of embeddings at the end, but it was not available. However, it did contribute to the diversity of the ensemble.
+
+Also, as a preprocss, I made sure to include a space after the period and comma; after doing EDA, I noticed that if a sentence comes after a period or comma without a space, it is divided differently in the tokenizer. However, I don't think this affected the score significantly.
+
+2.4 Extending the inference max length
+
+Scores have been greatly improved by increasing the inference length over that of training. An example is shown below. The following was trained with maxlen 850, but by setting maxlen to 1500 during inference, cv and public lb improved (maybe not so much contribution to private).
+
+traing
+maxlen	inference
+maxlen	39c16e
+fold0	814d6b
+fold1	ebad26
+fold2	3b9047
+fold3	cv
+850	850	0.4505	0.5595	0.5051	0.5024	0.4984
+850	1024	0.4524	0.5590	0.4836	0.5018	0.4927
+850	1500	0.4527	0.5588	0.4614	0.5013	0.4867
+
+However, some models may degrade. insurance submission(sub3) consisted only of models that did not expand this inference max length. As a result, cv and public were affected, but private had almost no effect.
+
+3. inference (ensemble)
+
+For best cv sub, we initially post-processed using GBDT (LGBM + Catboost + XGboost), but in the end, ensemble without GBDT resulted in a better CV, The submission that produced the best private did not use post-processing with GBDT. We also considered nealder-mead and optuna, but we did not use them because of the concern that they would definitely overfit. So we use the simple mean ensemble using a hill climb technique (we also added a full train with different seed to further increase robustness for the extra inference time).
+
+final cv(4kfold earlystopping result) : 0.46394 , public : 0.42979, private 0.45515 4th
+
+※ Futhermore, we took as insurance(sub3) that the inference max lengths were the same as that in training. This result was as follows.
+
+final cv 0.4693 , public : 0.43855, private 0.45597 6th.
+
+In this result, cv and lb were bad, but private was good, which shows how important the robustness of model was in this competition.
+
+4. Not working for us
+mlm
+awp
+svr
+other model
+regression from classification model
+other many many things…
+5. Acknowledgements
+
+We could not have achieved these results on our own. We were greatly influenced by those who we have collaborated with in the past, and we are grateful for their contributions. We would also like to express our sincere gratitude to those who have shared their knowledge and insights through previous competitions. Thank you very much.
+
+We would especially like to thank the following people for their help in this competition! Thank you very much.
+
+Fulltrain : Team Hydrogen ref1 ref2, Raja Biswas @conjuring92 ref3
+
+Freezing : Takamichi Toda @takamichitoda ref4
+
+37-38 classification : MOTH @alejopaullier ref5, Alexander Chervov @alexandervc ref6
+
+Postprocess : nogawanogawa @tsunotsuno ref7
+
+Model selection(feedback3) : CHRIS DEOTTE @cdeotte ref8, TOM @tikutiku ref9
+
+6. team member
+@chumajin
+@kurokurob
+
+7. code
+
+inference code : https://www.kaggle.com/code/chumajin/commonlit2-4th-place-inference (This is the cleaned code. Same score as the submission.)
+
+training code(chumajin part) : https://github.com/chumajin/kaggle-commonlit training code(kuro_B part) : https://github.com/kurokuroB/kaggle-commonlit2-4th_place_solution-my_training_code
+
+Authors
+chumajin
+
+chumajin
+
+kuro_B
+
+kurokurob
+
+arrow_drop_up
+80
+Share
+more_horiz
+Citation
+
+chumajin, kuro_B. 4th place solution. https://www.kaggle.com/competitions/commonlit-evaluate-student-summaries/writeups/kuromajin-4th-place-solution. 2023. Kaggle
+
+comment
+24 Comments
+Hotness
+moth
+
+Posted 3 years ago
+
+· 1013th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats @chumajin @kurokurob for the win and @chumajin for becoming competition GM, impressive achievement!
+
+I found the max_len change for inference fascinating. Could you share details on your training configuration such as batch size, learning rate, epochs?
+
+To me the most difficult thing was getting a stable Train Loss vs. Valid Loss. My models would not only overfit quickly (usually after 2 epochs) but there would also be large variances in performances across different seeds.
+
+Thanks in advance
+
+reply
+Reply
+kuro_B
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for your comment! We used different configuration each other. My main settting is batch size 8, learning rate 3e-5, cosine warmup 0.2, epoch 2. (model no 1, 6)
+
+reply
+Reply
+HarshitMehta
+
+Posted 3 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations @kurokurob and @chumajin (also for becoming competition GM!!).
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@harshit92 I'm most happy to receive congratulations from you. You are the key person in my kaggle life. Let's do it together again someday.
+
+reply
+Reply
+Raja Biswas
+
+Posted 3 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @chumajin & @kurokurob on 4th position finish🎉 🎉 @chumajin special congratulations on becoming competition GM, very well deserved!! Thanks for the great writeup!
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@conjuring92 I am specially glad to be congratulated by you. Your post about fulltrain has made me more aware of fulltrain and this strategy. Thank you very much! And congrats on your 6th place at LLM competition! I think it must have been tough days for you. See you again at one of the competitions! Looking forward to it!
+
+reply
+Reply
+Raja Biswas
+
+Posted 3 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks 🙂 Glad that full-train strategy was helpful! Yes, it was exhausting to compete in 2 comps together, will try to avoid in future 🙈 All the best for the next one!
+
+reply
+Reply
+Oluwatobi Betiku
+
+Posted 3 years ago
+
+· 840th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @kurokurob and @chumajin this is an amazing feat, realizing there is a lot to learn and also motivated at the same time, Thanks a lot for sharing this solution.
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@oluwatobibetiku Thank you for comment!!
+
+reply
+Reply
+HideBu
+
+Posted 3 years ago
+
+· 1100th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratuations @chumajin for 4th place in this competition.
+
+I have a question about your approach. Please let me know.
+
+[Question] What does fulltrain strategy mean?
+
+I assume that you use all train data for training and no validation, is it right? If it is right, how do you define training condition such as n-epoch, lr, and so on.
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@hidebu Thank you for question. I show the process as follows: 1) We trained 4kfold. We can get 4 model weights and calculate cv. 2) If the cv result of 1) is good, we trained using all train data. In this train, we use the condition which is the same as 1) including the n-epoch, lr and so on. 3) for inference, we used the one model which was made in 2). We did not use the model weights which was made in 1).
+
+reply
+Reply
+Rashmi B
+
+Posted 3 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing your approach.
+
+When you train 4 Kfold, I am guessing you have last epoch = best epoch ? (And not save model when best validation loss is achieved in any epoch)
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@rashmibanthia Thank you for comment !! This is a good question. You are right. To be precise, we did several validation evaluations per epoch at 4kfold training, at which point we calculated the oof after the 4kfold training and stopped learning the fulltrain at the point where the oof was the highest. However, many of the oofs were stable at the very end of the last epoch, and we often let them run to the end.
+
+reply
+Reply
+Takamichi Toda
+
+Posted 3 years ago
+
+· 1023rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations becoming competition GM🎉 🎉
+
+This competition didn't go well for me at all, so I'm planning to review various things, including your approach, moving forward.
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@takamichitoda Thank you very much! Your posts on discussion were very helpful. Again, I have looked at your blog many times! Thank you every time!
+
+reply
+Reply
+Hussein Ah95
+
+Posted 3 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @chumajin for Win and becoming competition GM
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@husseinah95 Thank you very much!!
+
+reply
+Reply
+Ivan Aerlic
+
+Posted 3 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@chumajin Thanks for the detailed write-up. I think you did a good job on not over-fitting the CV.
+
+Also, congratulations on becoming a competition grandmaster. A difficult accomplishment and I'm happy that your hard work has paid off.
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@ivanaerlic Thank you very much!! I was really afraid to just shake down! Competition GM has been a tough road, but it feels great to have accomplished it. See you again at one of the competitions!
+
+reply
+Reply
+Muhammad Ahmed
+
+Posted 3 years ago
+
+· 27th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on winning the gold and becoming competition GM! 🎉
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@muhammad4hmed Thank you so much!!
+
+reply
+Reply
+takai380
+
+Posted 3 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+First, thank you for sharing the solution. And congratulations on becoming the competition GrandMaster!! Among the teams we observed attempting to shake down, I believe your team was able to achieve stable results without overfitting to the CV by creating a robust model. Congratulations!
+
+The idea of utilizing a full train model is also being used by our team, and its usefulness in reducing inference time was confirmed here. While we had the idea of solving the sub task of the classification problem, I felt there might be differences here compared to the gold zone. Ultimately, I strongly felt that the most important aspect is not to overfit to the CV due to the limited amount of data.
+
+Once again, congratulations on becoming the competition GrandMaster!!
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@takai380 Thank you very much. This is my personal opinion, but maybe one of the reason why we did not shake down is because we did not use the model without prompt text. In our case, the model without prompt text did raise the cv by gbdt, but it did not raise the cv like prompt id 3b9047 compared to that with prompt text. If there were more prompts like 3b9047 in the private test, we would have expected the score to go down.
+
+reply
+Reply
+takai380
+
+Posted 3 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+You may have a point. Thanks for your response! Congratulations!
+
+reply
+Reply
+Rashmi B
+
+Posted 3 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+This is my personal opinion, but maybe one of the reason why we did not shake down is because we did not use the model without prompt text.
+
+This 💯 - I noticed this in your solution and @ivanaerlic solution as well. Our very last submission was with 3 models with prompt text but it was not the best cv (but best lb) and too late to refine it by adding more models with prompt_text.
+
+reply
+Reply
+A cat hidden in the cloud
+
+Posted 3 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing, you have done a nice job! May I ask how you choose best model with fulltrain idea?
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@nlchen Thank you for comment ! we used the cv when we created the same model with 4kfold, and hill climb method.
+
+reply
+Reply
+A cat hidden in the cloud
+
+Posted 3 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks a lot!
+
+reply
+Reply
+Shiner
+
+Posted 3 years ago
+
+· 915th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great solution, congrats! Since you team used fulltrain strategy, may I ask how do you do cv? Just random sample a few samples from train dataset?
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@judith007 Thank you for your comment! Instead, we used the cv when we created the same model with 4kfold! (4kfold model is not used for inference)
+
+reply
+Reply
+Shiner
+
+Posted 3 years ago
+
+· 915th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you. Do you mean that you did cv using 4 kfold, but the models from 4 kfold cv were not used in inference stage, and you just retrained a model on full dataset and used this model in inference stage?
+
+reply
+Reply
+chumajin
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@judith007 yes. you're right!
+
+reply
+Reply

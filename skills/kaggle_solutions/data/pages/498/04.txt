@@ -1,0 +1,391 @@
+url: https://www.kaggle.com/c/foursquare-location-matching/discussion/335810
+fetched: 2026-12-13
+chars: 9379
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Foursquare - Location Matching
+4th place solution
+
+Foursquare - Location Matching
+
+Solution Writeup · 4th place · Jul 10, 2022
+
+Hello !
+
+First of all, I would like to thank the organizers for this very interesting and challenging competition. Also, congratulations to all participants : the suspense was so tense in the last few days that I can’t believe it’s over now. I’m writing this at 3am, very grateful and relieved ! Also, a kind word for the deserving people who missed a medal by very few positions, because it can be hard to accept. You did really great, and I’m sure you’ll do even better the next time. Hardwork pays off.
+
+Finally, thanks to my talented and hard-working teammates @ymatioun and @theoviel, with whom I enjoyed to work and learn.
+
+
+Overview
+
+Our solution relies on the following steps :
+
+• Clean data, mostly names. Remove special characters + space, apply unidecode to unify non-latin languages, lower text… • Create some meaningful features. This has required some work beforehand, for instance to create groups of similar categories ('gyms', 'gyms or fitness centers', 'gymnastics gyms', 'gym pools'…), and to compute the average distance for each of them where we would be likely to find at least 50%, 75%, 90% and 95% of true matches. We also grouped names, cities and states, if they designated the same place. You can find 3 useful notebooks here that show how we did it. • Find candidate pairs to match. To do this, we used different ideas : consider near neighbors; name-similarity; same words in names; grouped-category equality; (cleaned) phone number equality; same address; TF-IDF (especially for airports and indian places); … • Pair matching. At this point, we had so much pairs that we had to use 2 models to avoid memory errors. The first one, a 5-fold LGBM, was only using a few features such as distance or name similarity to avoid issues. Its goal was to delete every non-relevant pairs (threshold < 0.007). We then computed more than 200 features to feed a 2nd LGBM (20 folds !), which was endorsed to give the final results. Both of these models were trained on the whole train set (1,1M rows), which was not possible on Kaggle and had to be done elsewhere due to memory constraints. • Post-processing. We tried a lot of ideas (graph-based; 3rd LGBM model taking the 2nd model’s score as an input, as well as contextual features such as the number of high-scored neighbors of a places). In the end, the key idea was to adapt the thresholds to the sizes of the groups we were merging. In fact, merging 2 places has not the same impact (and probability) than merging 2 groups of 10 places.
+
+And the magic that boosted our score from 0.939 (15th) to 0.957 (4th) : some rows of the private test set were very similar to rows of the train set. Thankfully, we found this on the very last day of the competition. So we recorded every matched ids of the train set, and if they were found in the test set, then we would automatically matched them. In practice, we made the parallel between the train and test set by identifying ids with the following key : cleaned_name + round(latitude, 5) + round(longitude, 5). In my opinion, it would have been better for the competition if the entries of the train set and the test set were distinct. Edit : we didn't use the leak to delete false positives but it would have surely given a big boost.
+
+
+Diagram
+
+ Thanks to @theoviel for this great illustration.
+What did not worked well This part would be very long, but mainly:
+
+• Tf-idf was not very useful : less than 3% of true matches added, and it added some false-positives that were hard to catch (since the names were similar by definition). • Translation of foreign languages was not a game-changer compared to unidecode (except pykakasi that was better for Japanese translation) • (Offline) reverse geocoder was not that useful, mainly because the main features were foremost based on the name/latitude/longitude rather than on city/state. • Model stacking. We tried to add an XGBoost and Catboost, but in the end, the gain was very poor compared to the efforts.
+
+
+
+
+Code
+
+Our code is avalaible here.
+
+
+
+
+Conclusion
+
+I really enjoyed this competition, because a lot of approaches were possible. In the end, a great solution required to tackle very different and complementary tasks: text-processing, out-of-the-box ideas, models tuning, memory handling, features engineering… So everyone ends to learn something ! And thanks to it, after a lot of hard-work, I've become a Kaggle Competition Master ! ✔️
+
+To finish, thank you all once again for your great efforts and contributions. This competition has been very fun, and I'm looking forward to continue my journey on Kaggle.
+
+If you have any question about our work, feel free to ask, and I wish you all the best for the next competitions. 🙂
+
+Authors
+Vincent Schuler
+
+vincentschuler
+
+Youri Matiounine
+
+ymatioun
+
+Theo Viel
+
+theoviel
+
+arrow_drop_up
+58
+Share
+more_horiz
+Citation
+
+Vincent Schuler, Youri Matiounine, Theo Viel. 4th place solution. https://www.kaggle.com/competitions/foursquare-location-matching/writeups/youri-vincent-th-o-4th-place-solution. 2022. Kaggle
+
+comment
+20 Comments
+1 appreciation comment
+Hotness
+Shiny Singh
+
+Posted 4 years ago
+
+arrow_drop_up
+3
+more_vert
+
+great work 👍 congratulations
+
+reply
+Reply
+Lennart Haupts
+
+Posted 4 years ago
+
+· 168th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations, what an impressive and interesting solution.🎉 There is so much to learn from this that I don’t even know where to start.
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you. This is normal, don't worry, it must be taken step-by-step. One can't learn in 10 minutes what asked us more than 100 hours !
+
+reply
+Reply
+SoupMonster
+
+Posted 4 years ago
+
+· 80th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+great work and nice explanation. thank you
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I just shared 3 useful notebooks that we used : https://www.kaggle.com/competitions/foursquare-location-matching/discussion/335873
+
+reply
+Reply
+Ning Wang
+
+Posted 4 years ago
+
+· 67th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks a lot for the nice solution! The 'create some meaningful features' part is very interesting for me. Could i learn more details or get some sample code? Currently i don't fully understand how you did it in practice.
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, I will soon share one or two notebooks. Moreover, @theoviel will soon add a diagram to illustrate the pipeline.
+
+[EDIT] You can find the notebooks here : https://www.kaggle.com/competitions/foursquare-location-matching/discussion/335873
+
+reply
+Reply
+Ning Wang
+
+Posted 4 years ago
+
+· 67th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks so much, Vincent!
+
+reply
+Reply
+Zayaz
+
+Posted 4 years ago
+
+· 922nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Finally a clear explanation. I've read other winning solutions, but I think this is the best presentation with an awesome picture. Thank you for your effort to explain your solution!
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your kind comment !
+
+reply
+Reply
+Kong Dezheng
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+wonderful,in my opinion
+
+reply
+Reply
+Kong Dezheng
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+wonderful！！
+
+reply
+Reply
+AK
+
+Posted 4 years ago
+
+· 391st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats to you and your team Finally Master Tier 😎
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you Aman !
+
+reply
+Reply
+Oleg Sidorshin
+
+Posted 4 years ago
+
+· 53rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks a lot for your solution! I want to ask about zip/url/phone columns - to us they were really bad, features based on them caused potential overfitting, despite a lot of efforts to make them work (special cleaning and such). Did you use them and if so, how?
+
+reply
+Reply
+Vincent Schuler
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We used phone to create candidates, since a same phone number was often indicating a true match.
+
+As for model features, we create some of them (LCS, jaro-winkler, count of occurences…) but as you said, most of them were not very relevant.
+
+reply
+Reply
+Phaedrus
+
+Posted 4 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great solution. Any chance of releasing the code?
+
+reply
+Reply
+Theo Viel
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Working on it ;)
+
+reply
+Reply
+Phaedrus
+
+Posted 4 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thankyou 🙏🙏🙏
+
+reply
+Reply
+Appreciation (1)
+alu arjun
+
+Posted 4 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing

@@ -1,0 +1,416 @@
+url: https://www.kaggle.com/c/hms-harmful-brain-activity-classification/discussion/492240
+fetched: 2026-12-13
+chars: 10400
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — HMS - Harmful Brain Activity Classification
+4th place solution
+
+HMS - Harmful Brain Activity Classification
+
+Solution Writeup · 4th place · May 9, 2024
+
+First of all, we want to thank Kaggle and Harvard Medical School for hosting the competition and CCEMRC for providing such a interest dataset. I would also like to thank our team members. It was a great experience to develop with high level members.
+
+Summary
+
+We ensemble a total of 8 1D and 2D models from 4 members. The CV for 5939 data with vote_sum>=10 was 0.1983 for a weighted average. For the final ensemble, we used a single-layer nn.Linear and overfit the model to the training data using all data for training.
+
+Code
+training code: https://github.com/bilzard/hms-4th-place-solution
+inference code: https://www.kaggle.com/code/yujiariyasu/4th-place-solution
+Yuji
+2D Model
+
+Following chris's method (ref: https://www.kaggle.com/code/cdeotte/how-to-make-spectrogram-from-eeg ), a spectrogram was generated from eeg and used as input for swin transformer v2 large. I pretrained on the full data and then finetune on clean data with vote≥10. By looking at the data in chronological order within the same eeg_id and considering them as different data when the labels switched, the finetune training data went from 5939 to 6366. The CV of the single model reached 0.2318 through a series of minor efforts, such as how to make labels and spectrograms. (CV was calculated for 5939 cases, if there are multiple samples in one eeg_id, the first sample was used for validation) For diversity, four models were created with variations in spectrogram generation parameters, seconds(10/30/40/50), with and without concat of the kaggle spectrogram, etc. The CV of the 4model ensemble is 0.2135.
+
+Ensemble
+
+I had been ensemble using nelder-mead until midway through the competition and noticed that LB always improves when the weight is finer without rounding. It seemed ok to overfit the train data a bit more, so I trained a linear layer with 360 parameters with all data as train / all data as valid. (code: nn.Linear(48, 6)) # 48: 6 predictions for each of the 8models The probe results showed that test contained more Seizure/LRDA/GRDA than clean train, so LB was improved by upsampleing more of the three classes before training. Sub with nn.Linear was public 0.21 / private 0.27 compared to sub with nelder-mead which was public 0.22 / private 0.28. The more epochs I increased, the better the LB became until about 3000 epochs, so perhaps a method using metric learning, such as giving the same label to samples similar to the train sample, might have been effective. We did not have time to try this because I came up with the idea at the last stage of the competition.
+
+tattaka
+
+I developed four different models. Unlike Yuji's pipeline, they are trained only on data with vote>7. EEG is processed using butter_bandpass_filter(min=0.5, max=30) before conversion to spectrogram.
+
+model
+
+I used tiny_vit_21m_384, caformer_s18, convnext_large as 2D backbone.
+
+Training
+50 epoch
+1e-4 or 5e-4 or 2e-4 to 0 dropped by cosine_schedule
+Warmup 1/50step of the whole
+EMA(decay=0.998)
+drop_path_rate = 0.2 or 0.3
+augmentation:
+mixup of eeg
+p=0.5, alpha=0.2
+XYMasking (p = 0.5, num_masks_x = 8, num_masks_y = 8, mask_x_length = 1 / 16, mask_y_length = 1 / 16)
+Apply independently before concat to kaggle spectrogram and eeg spectrogram
+hflip of eeg and kaggle spectrogram
+Apply independently before concat to kaggle spectrogram and eeg spectrogram
+shuffle of eeg and kaggle spectrogram
+"FpX", "FX", "TX", "TX", "OX" shuffle without breaking the order.
+Flip for model_b and model_d
+random center crop for eeg
+Use the central 30 or 40s of eeg for inference, and a random +-10 length for training
+bilzard
+1. Outline
+
+Initially, my solution was an ensemble of 1D and 2D models. However, after merging teams and recognizing that my teammates had already developed strong 2D models, I shifted my focus primarily towards 1D models (i.e. the models process raw EEG signals directly).
+
+2. Basic Concept
+
+The approach to our 1D modeling is twofold:
+
+L/R Symmetric Modeling: We aimed to maintain symmetry in the model to facilitate the detection of Laterality.
+Channel Quality Factor (CQF): This is used to evaluate the quality of EEG channels and identify any that are suboptimal.
+
+Detail solution of 1D model: https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/discussion/492388
+
+3. Result
+
+The cross-validation scores (CVs) of our 1D models in the final submissions are listed below. These CVs were calculated using samples with num_votes > 8.
+
+v5_eeg_24ep_cutmix 0.2477
+
+yu4u
+
+I developed a 1D CNN model, whose backbone relies heavily on @tatamikenn's excellent implementation.
+
+Preprocessing
+Extract LL, RL, LP, and RP features (4x4x10000) from raw EEG signals.
+Apply bandpass filter (0.5Hz-20Hz).
+Randomly crop 9600 samples and downsample them to 1/5 (1920).
+Model
+
+1D version of MobileNetV2 with a channel mixer is used.  Features from LL/RL/LP/RP are processed independently by 1D inverted residual blocks, and then a channel mixer is used to exchange information across LL, RL, LP, and RP. The channel mixer is implemented with a convolution.
+
+Training
+2-stage training: in the first 32 epochs, all data are used for training, and in the latter 32 epochs, those with vote_num > 7 are used.
+Optimizer: AdamW with lr=2e-3 to 0.0, weight_decay=1e-5, batch_size=96.
+Augmentations: cutout, mixup (p=0.5, alpha=1.0), shuffle LL/RL/LP/RP, flip in time axis.
+Authors
+YujiAriyasu
+
+yujiariyasu
+
+tattaka
+
+tattaka
+
+yu4u
+
+ren4yu
+
+Bilzard
+
+tatamikenn
+
+arrow_drop_up
+98
+Share
+more_horiz
+Citation
+
+YujiAriyasu, tattaka, yu4u, Bilzard. 4th place solution. https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/writeups/aillis-go-bilzard-4th-place-solution. 2024. Kaggle
+
+17
+9
+14
+5
+comment
+17 Comments
+Hotness
+Bilzard
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Guys, we are happy to announce we open-sourced part of our source code (bilzard part). Now you can access full resource of our experiments including best 1D model. Enjoy Kaggling!
+
+License: Apache 2.0 Link: https://github.com/bilzard/kaggle-hms-bilzard/tree/main
+
+reply
+Reply
+emoji_people
+Timmy Juicehouse
+
+Posted 3 years ago
+
+· 49th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulation,Yuji. It's a huge engineering, and your team did the work like in a studio. Your whole pipeline almost reached the top, and can be utilized in industry. BTW, I wish I had enough hardware like your team.
+
+reply
+Reply
+Haohan Tsao
+
+Posted 3 years ago
+
+· 818th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats for winning the prize!
+
+reply
+Reply
+Bartley
+
+Posted 3 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very diverse solution and congrats on the strong finish!
+
+@ren4yu Would you be willing to share code/pseudocode for the channel mixer part of the 1D version of MobileNetV2? This sounds really interesting.
+
+reply
+Reply
+Bilzard
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@brendanartley You can think channel mixer is just 2D conv with kernel size (k, 1) with input shape of (B, d, ch, T).
+
+One thing to note is our 1D model is actually 1.5D, i.e. input is 2D and process with EEG channel and time series alternately. E.g. for processing time series, we use 2D conv with kernel size (1, k) and for processing EEG channel mixing, with (k, 1). You can also consider our model as factorized version of 2D model which processes vertically concatenated EEG channels.
+
+Our detailed architecture is shared here on (A3. Backbone 1D CNN Architecture): https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/discussion/492388
+
+reply
+Reply
+1
+C R Suthikshn Kumar
+
+Posted 3 years ago
+
+· 355th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on winning the 4th prize in this competition. Thanks for sharing writeup on your solution with diagrams.
+
+reply
+Reply
+djtrainwreckx
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for the explanations. Your team did great!
+
+reply
+Reply
+SSS
+
+Posted 3 years ago
+
+· 53rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@yujiariyasu thanks for putting it all together. That's a great team work. Who carried the most in the team? How did you guys organize the team work and communication?
+
+reply
+Reply
+Danial Zakaria
+
+Posted 3 years ago
+
+· 144th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations for your fine work. The diagrams look great in this post, what tool have you used to create them?
+
+reply
+Reply
+tattaka
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+My diagram was created with Google Slides
+
+reply
+Reply
+Niclo
+
+Posted 3 years ago
+
+· 145th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! fantastic work
+
+reply
+Reply
+David Jaw
+
+Posted 3 years ago
+
+· 96th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Wait, Swin transformer v2 large!? In my case, ResNet 101 even worsen than MobileNetv3Large, let along ViTs lol.
+
+reply
+Reply
+YujiAriyasu
+
+Topic Author
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Just using the swin transformer improved score by about 5%!
+
+reply
+Reply
+1
+ezio
+
+Posted 3 years ago
+
+· 231st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for Sharing !
+
+reply
+Reply
+Koolo
+
+Posted 3 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats on 4th place! Thanks for sharing your solution.
+
+reply
+Reply
+emoji_people
+Horikita Saku
+
+Posted 3 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm curious about Channel Quality Factor. Is there any code for this?
+
+reply
+Reply
+Bilzard
+
+Posted 3 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I shared on this thread. https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/discussion/492388#2743601
+
+reply
+Reply
+emoji_people
+Horikita Saku
+
+Posted 3 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+thanks for your sharing!
+
+reply
+Reply

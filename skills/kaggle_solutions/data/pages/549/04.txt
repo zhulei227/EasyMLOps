@@ -1,0 +1,207 @@
+url: https://www.kaggle.com/c/stable-diffusion-image-to-prompts/discussion/410798
+fetched: 2026-12-13
+chars: 7915
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Stable Diffusion - Image to Prompts
+4th Place Solution
+
+Stable Diffusion - Image to Prompts
+
+Solution Writeup · 4th place · May 22, 2023
+
+Congratulations to all the winners! Thank you, Kaggle, for hosting such a fun competition (kudos for coming up with 16K prompts)! Also, a shoutout to all the open-source efforts in the DS community.
+
+Final Submission Notebook
+
+Summary
+
+	Public	Private	Runtime
+(1+2+3) Text Candidate Generation	0.614X	0.612X	6 hours
+(4) ViT Encoders	0.644X	0.641X	3 hours
+Weighted ensemble (CV Best: 0.4, 0.6)	0.646X	0.643X	9 hours
+Weighted ensemble (LB Best: 0.25, 0.75)	0.648X	0.645X	9 hours
+
+Text Candidate Generation
+
+Text retrieval: performing a top-k exhaustive search from 56M precomputed text embeddings, using pretrained CLIP-bigG, followed by cosine similarity filtering using pretrained CLIP-H14
+CLIP interrogator: performing a top-k exhaustive search from precomputed CLIP-bigG text embeddings of 1.6M "prompt components". Each of the retrieved string components are concatenated into prompts.
+CoCa: using LAION's implementation.
+
+ViT Encoders Two-stage finetune process using: 1. DDB; 2. generated 7M images Initialised from the following checkpoints: CLIP-ViT L, H (as above), G, bigG (as above)
+
+Dataset
+
+Caption Set (Text Retrieval + Image Generation) Total: ~5.2M, Generated Images: ~5.2M
+
+DDB
+Gustavosta's Stable Diffusion Prompts
+Kree AI's Open Prompts
+Stable Diffusion Discord Prompts
+Midjourney prompts
+tanreinama's 900k
+Google Conceptual Captions
+nocaps
+coco
+textvqa textcaps
+
+WIT (Text Retrieval + Image Generation) Total: ~2.5M, Generated Images: ~1M
+
+Generated Prompts (Text Retrieval + Image Generation) Total: ~10M+, Generated Images: ~1M
+
+leonidkulyk's magic prompt 1M
+xiaozhouwang's sd2gpt and sd2hardcode
+
+i also generated more using text2image-prompt-generator and MagicPrompt
+
+YFCC 100M open subset (Text Retrieval only) Total: ~4M
+
+Laion CoCo (Text Retrieval only) Total: 27M (random sampled)
+
+Datacomp Small (Text Retrieval only) Total: 5M
+
+Prompt Components (Interrogator only) Total: 1.6M components
+
+English PoS word list
+Open Image Class List
+CuPL Imagenet Prefixes
+Original Clip Interrogator Components
++ i took top frequent phrases (e.g. split prompts by ,) from OpenPrompts dataset (~1.2M)
+Text Preprocessing
+
+Most stable-diffusion prompts are really messy with lots of unreadable/unnecessary words and punctuations. I manually looked at samples and tried to clean them. (functions in this notebook)
+
+removing near-duplicates (using sentence transformers' cosine similarity) works well for text-retrieval solutions; reduces 10-20% in dataset sizes while achieving similar scores.
+CV
+
+32k sampled prompts from Caption Set. Total is ~34k after allowing some prompts to repeat with different generated images.
+
+Solutions and Training
+Text Retrieval
+
+No training was performed in this step.
+
+I selected the top 60 candidates by calculating the cosine similarity between the image CLIP-bigG embeddings and my precomputed text embeddings. Then, for each of these top 60 candidates, I recalculated the cosine similarity using CLIP-H14 and filtered out those with a cosine similarity <= 0.29.
+
+To perform exhaustive search on the 56M embeddings at inference time, I employed the following technique:
+
+I divided my dataset into different sections as listed above (dataset chunking).
+PCA with dimensions of 768 for all sections, except for Laion CoCo where I used 512 dimensions.
+mem-mapped numpy arrays in float16 format.
+a two-layer chunking approach. The outer loop involved splitting the 16k test image embeddings into 768 chunks, while the inner loop involved chunking the text image embeddings into 1024*1024 chunks.
+torch.mm calculations on GPU to compute the cosine similarity.
+CLIP Interrogator
+
+I came out with 14 templates of how to create prompts from components. E.g. ['adjectives', 'nouns', 'verbs', 'openprompts_modifiers', 'adverbs', 'movements']. For each template, I selected the top 8 candidates from each component, resulting in a total of 112 text candidates.
+
+Initially, I experimented with random search, using permutations of prompt components + the number of components. However, I observed that this approach led to overfitting on the CV set too quickly. Thus, I decided to use the 14 templates that I manually selected from EDA.
+
+CoCa Model
+
+This is low impact. I tried finetuning it, but it did not offer significant improvement over the pretrained version.
+
+Vit-Encoders
+
+I kept batch size ~160, and then un-freezed layers depending on model size
+
+L: un-freeze from 2 onwards
+H: un-freeze from 14 onwards
+G: un-freeze from 24 onwards
+bigG: un-freeze from 36 onwards
+
+Stage 1: DDB (~1.9M left after text-preprocessing, used their original images) Stage 2: Self generated 7M Both using LR: 4/5e-5 for 3/4 Epoch, using CosineEmbeddingLoss
+
+Did not work: adding dropout (/ spatial), increasing FC layers, epoch ensemble, changing patch size
+
+TTA
+
+In my final effort, I was able to achieve a 0.02X boost by utilizing different image mean and standard deviation normalization as Test-Time Augmentation (TTA). I used the pretrained statistics along with statistics computed from my 32K test set (notebook on how i computed here). I performed two inferences and averaged the results, followed by a simple average across the four ViT encoders.
+
+Weighted Average (Text Candidates + ViT Encoders)
+Prior to taking a weighted average, I normalized the ST embeddings (from Text Candidates) and ViT embeddings.
+My CV only relied on one fold. As a risk mitigation strategy, I made one submission with weights based on the maximum CV (Text Candidates: 0.4, ViTs: 0.6), and another submission with weights based on the maximum LB score (Text Candidates: 0.25, ViTs: 0.75).
+Author
+Gerwyn
+
+gerwynng
+
+arrow_drop_up
+24
+Share
+more_horiz
+Citation
+
+Gerwyn. 4th Place Solution. https://www.kaggle.com/competitions/stable-diffusion-image-to-prompts/writeups/gerwyn-4th-place-solution. 2023. Kaggle
+
+comment
+2 Comments
+Hotness
+RS Turley
+
+Posted 4 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing and congrats on the placement, @gerwynng!
+
+Many of us who shared solutions used the CLIP vision models, like you did in group #4 of your solution summary, but you seemed to have more success in your other approaches than many of us did. I know in my team, we only got the tiniest benefit from other approaches besides the CLIP vision models.
+
+How much did you find that your #1 (text retrieval) and #2 (CLIP Interrogator) added to your ensemble’s predictive power relative to just using CLIP ViT models?
+
+reply
+Reply
+Gerwyn
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi @rturley congrats on being a comp master :)
+
+Some context is that i started this comp with only a text-retrieval method (no training) and it gave me good intuition of which dataset to focus on for training clip encoders later on. So i guess the text-retrieval using clip-style gave me some feedback on what images pre trained clip is good at.
+
+In terms of compute-time/effort to improvements, i would say the text-retrieval solution is very low impact.
+
+But in the last few days, epoch ensemble and adding past checkpoints (i didnt think i could do more training at this point) to my vit encoders only solution did not see improvements. In terms of competition, the ensemble did add a 0.004 boost (0.641 to 0.645) bringing me up +2 ranks so i guess it was acceptable.
+
+Did you normalised your predictions when combining the different approaches? I got weird results if predictions were not normalised before combining.
+
+reply
+Reply
