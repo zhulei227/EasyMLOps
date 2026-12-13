@@ -108,10 +108,10 @@ python scripts/deploy_fastapi.py   # 然后访问 http://127.0.0.1:8901/health �
 
 ## 离线安装
 
-skill 已随附 wheel（`assets/easymlops-0.2.15-py3-none-any.whl`，与 PyPI 最新版本一致），可直接本地化安装：
+skill 已随附 wheel（`assets/easymlops-0.2.19-py3-none-any.whl`，与 PyPI 最新版本一致），可直接本地化安装：
 
 ```bash
-pip install <本skill目录>/assets/easymlops-0.2.15-py3-none-any.whl
+pip install <本skill目录>/assets/easymlops-0.2.19-py3-none-any.whl
 ```
 
 注意：wheel 不携带依赖，核心功能仍需安装 lightgbm、scikit-learn、pandas；0.2.4 起 psutil、matplotlib、arch（GARCH）已在依赖声明中；时序深度模型另需 torch，部署另需 fastapi、uvicorn。

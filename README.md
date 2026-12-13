@@ -313,6 +313,8 @@ The Table Pipeline is the core module for tabular data processing.
 | **MultiSeedAveragingPipe** | Multi-seed averaging ensemble: variance reduction (v0.2.17) |
 | **PolynomialInteractionPipe** | Pairwise polynomial interaction features for numeric columns (v0.2.17) |
 | **ThresholdOptimization** | Binary F1-optimal threshold search post-processing (v0.2.17) |
+| **audit_leakage** | Data leakage audit: target leakage / distribution drift / time order / duplicate rows (v0.2.18) |
+| **WaveletFeaturePipe** | Time-series rolling-window wavelet energy features (v0.2.18, requires PyWavelets) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end

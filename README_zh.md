@@ -313,6 +313,8 @@ table.transform_single(x_test.to_dict("record")[0])
 | **MultiSeedAveragingPipe** | 多种子平均集成：方差缩减（v0.2.17） |
 | **PolynomialInteractionPipe** | 数值列多项式交互特征（v0.2.17） |
 | **ThresholdOptimization** | 二分类 F1 最优阈值搜索后处理（v0.2.17） |
+| **audit_leakage** | 数据泄漏审计：目标泄漏/分布漂移/时间乱序/重复行四类检查（v0.2.18） |
+| **WaveletFeaturePipe** | 时序滚动窗小波分解能量特征（v0.2.18，需 PyWavelets） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
 > `docs/table_pipes_demo.ipynb`，验收测试见 `tests/test_*_pipes.py`。
