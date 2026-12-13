@@ -1,0 +1,157 @@
+url: https://www.kaggle.com/c/drawing-with-llms/discussion/581108
+fetched: 2026-12-13
+chars: 5822
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution: SD3.5M + DRaFT + diffvg — Drawing with LLMs
+4th Place Solution: SD3.5M + DRaFT + diffvg
+
+Drawing with LLMs
+
+Solution Writeup · 4th place · Jun 4, 2025
+
+First, I’d like to thank the organizers for their hard work in running this competition! I’d also like to thank @richolson for sharing two extremely helpful bits of code: his OCR decoy trick and image to SVG conversion.
+
+Overall approach
+
+My pipeline first generates images with Stable Diffusion 3.5 Medium, fine-tuned with DRaFT to produce high-quality, score-optimized outputs. The images are then heuristically converted to rough SVGs, which are further refined using diffvg, a differentiable rasterizer. 
+
+Diffusion Model
+
+After experimenting with a few models, I decided to use Stable Diffusion 3.5 Medium without the T5 text encoder. It has a relatively small memory footprint, which is important for fine-tuning.
+
+DRaFT Fine-Tuning
+
+I trained a LoRA for SD3.5M with DRaFT (more precisely, DRaFT-LV), which trains the diffusion model to generate high-scoring images according to reward models. Unlike RL/DPO, DRaFT takes advantage of the fact that diffusion models are differentiable and backpropagates the reward directly into the diffusion model. You can see the training code here
+
+Training data: I generated a set of 1000 training prompts with corresponding questions/answers using GPT-4o. I took a two stage-approach of first generating 50 image categories and then sampling prompts from those categories, with the known evaluation set categories (landscapes, abstract, and fashion) producing more prompts.
+
+Reward functions: I used two general reward functions that I knew worked well from my previous work on DRaFT:
+
+Human Preference Score v2
+PickScore
+
+These models were trained on human preference data. I also added three competition-specific rewards:
+
+The competition aesthetic score
+A proxy for the VQA score (yes/no on “Does the image show {prompt}?”). This was faster and surprisingly seemed to work better than using the actual set of questions for each image.
+Negative LPIPs distance between the image and convert_to_svg(image), so the model generates images that are easy to convert.
+
+Results: The fine-tuning improves aesthetic score by ~10% and VQA score by about ~5%. The overall LB score went up by around 0.03. A side benefit of the training is that I didn’t need to do any prompt engineering; I instead just relied on the fine-tuning to lead the model to produce the right image style. Here are some examples of generations before/after the fine-tuning (using the same random seed):
+
+SVG Conversion
+
+I used a simple heuristic image-to-SVG converter inspired by Rich Olson’s notebook, with several tweaks to improve both visual quality and compression efficiency. The resulting SVG is then optimized with diffvg, a differentiable SVG rasterizer. The optimization minimizes the L1 distance between the rendered SVG and the original diffusion image using gradient descent on the locations/colors of the paths. This worked amazingly well, and meant I could get away with a pretty basic initial SVG converter, as the refinement would fix most issues that arose. I also used Rich Olson’s OCR decoy trick to reduce OCR hallucinations.
+
+Best of n
+
+For each prompt, my notebook keeps generating SVGs until roughly 60 seconds have passed, with some adaptivity based on whether it is behind or ahead of schedule. This typically produces 5-6 candidates. The SVG with the highest VQA score given the yes/no question “Does this image show {prompt}?” is returned. There is also a check to make sure the returned image has an OCR score of 1.
+
+Author
+Kevin Clark
+
+kevlark
+
+arrow_drop_up
+40
+Share
+more_horiz
+Citation
+
+Kevin Clark. 4th Place Solution: SD3.5M + DRaFT + diffvg. https://www.kaggle.com/competitions/drawing-with-llms/writeups/kevin-clark-4th-place-solution-sd3-5m-draft-diffvg. 2025. Kaggle
+
+1
+comment
+4 Comments
+Hotness
+Raki
+
+Posted 2 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Really nice solution and congrats to 4th place! The exploits at the very top are also cool to see, but I feel like your solution is the best variant of those keeping close to the intent of the competition.
+
+Could your model reliable generate geometric shapes after training? Our team struggled a lot with that part, complex landscapes being pretty accurate and beautiful by default, but the model just not being able to output a single trapezoid.
+
+reply
+Reply
+Kevin Clark
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+The fine-tuning did help with geometric shapes a bit, but not as much as on other examples. Quantitatively, on my train set vqa improved 0.784 -> 0.808 for the for the "abstract" category vs 0.836 -> 0.877 for the other categories. Qualitatively, it would definitely still mess up basic shapes. Maybe one alleviating factor is that whlie diffusion models are bad with geometric shapes, so are VQA models! I found cases where it would for example generate hexagons rather then pentagons but the VQA model would still gave a high score.
+
+reply
+Reply
+Yuri Barbashov
+
+Posted 2 years ago
+
+· 102nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Brilliant solution. It looks like DRaFT is much better than RL/DPO, which, in my case, didn’t work at all on 2,000 samples.
+
+What HW did you use for training?
+
+reply
+Reply
+Kevin Clark
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I did everything in colab. The fine-tuning took 18 hours on a single A100.
+
+reply
+Reply

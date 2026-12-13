@@ -1,0 +1,219 @@
+url: https://www.kaggle.com/c/equity-post-HCT-survival-predictions/discussion/566528
+fetched: 2026-12-13
+chars: 5940
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place: Factorized modelling approach — CIBMTR - Equity in post-HCT Survival Predictions
+4th place: Factorized modelling approach
+
+CIBMTR - Equity in post-HCT Survival Predictions
+
+Solution Writeup · 4th place · Mar 15, 2025
+
+Full model* code: https://www.kaggle.com/code/herrahuu/4th-place-solution Private score: 0.69936, Public score: 0.69724, total runtime: 4h *this version also includes LightGBM model not mentioned below, but impact is minimal in ensemble
+
+For comparison solo model scores (without bagging): CatBoost: 0.69784, 0.69500, 30min XGBoost: 0.69765, 0.69538, 5min TabM: 0.69636, 0.69383, 6min LightGBM: 0.69793, 0.69516, 5min
+
+~~~~
+
+It was fun to make a small comeback to Kaggle after a long break. Especially given this nice "old school" competition, not too big & tabular dataset. Below is a short summary of my solution.
+
+Introduction
+
+The goal of this competition was to rank patients based on their risk scores for allogeneic HCT transplantation events. As a first step it's useful to think what a perfect solution would look like. In this case that would be:
+
+all patients with no event (efs=0) should be at the bottom of the list (no order defined between them)
+for efs = 1, patients are ordered by the event times
+
+Clearly this ranking problem is non-differentiable, especially as the 1) introduces step function like behavior for the desired ranks. One common way to handle this type of problems is to introduce some sort of soft/smoothed version of the original task. However, in my experience, such approaches tend to make things unstable during training, or just don't really match to the original problem that well if smoothed too much.
+
+So instead, my main idea for the competition was to follow the steps 1-2) directly and divide the problem into two parts:
+
+predict the probability of the event
+predict the expected ranking position among patients with events
+
+Finally, given these two predictions, we can calculate the expected ranking position as a risk score.
+
+Model formulation:
+risk_score = P(event = 0)*(s0_group/2) + P(event = 1)*(s0_group + (1-s0_group)*E[rank% | event = 1])
+, where s0_group = sum_{race_group = group} P(event = 0) / N_group 
+
+P(event):
+binary classification for efs events
+censored data points are treated as a partial observations
+weights for those data points are calculated as cumulative densities given by Kaplan-Meier estimator and scaled to (0,1) range.
+E[rank% | event = 1]:
+conditional regression model to predict time based rankings for data points where event did happen
+the model is trained using only data points which have efs = 1
+target is rank% = rank(-time)/N.
+so, target values are between 0 and 1, 0 = longest time and 1 = shortest
+with all algorithms, I'm using target transformation of the form: inverse_normal_cdf(rank%) "z-score", and then predictions are transformed back to percentages by normal_cdf(pred)
+Algorithms:
+
+For both of these tasks, three different models are implemented using the following packages/algorithms:
+
+TabM
+CatBoost
+XGBoost
+
+So, in total six models are trained. First their predictions are merged by just calculating weighted sums (separately for both time and event using different weights), and then finally risk scores are calculated by the the formula given above.
+
+Author
+Herra Huu
+
+herrahuu
+
+arrow_drop_up
+52
+Share
+more_horiz
+Citation
+
+Herra Huu. 4th place: Factorized modelling approach. https://www.kaggle.com/competitions/equity-post-HCT-survival-predictions/writeups/herra-huu-4th-place-factorized-modelling-approach. 2025. Kaggle
+
+1
+comment
+8 Comments
+Hotness
+MJeremy
+
+Posted 2 years ago
+
+· 306th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+hi thanks for sharing. But I got quite confused at the risk score formulae, I feel mathematically the
+
+risk_score = P(event) * P(rank | event)
+
+
+How did you come up with the s0_group / 2 and also the additions of the formulae?
+
+reply
+Reply
+Herra Huu
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Your formula would represents the joint probability distribution rather than the expected value.
+
+To build intuition around the original formulation, consider that we would like to emulate the function scipy.rankdata(data, method='average') (https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rankdata.html ). In that context, the term s0_group/2 corresponds to the contribution of the parameter method='average'.
+
+reply
+Reply
+Aleksandr Larko
+
+Posted 2 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+This is awesome , good job! Congratulations！
+
+reply
+Reply
+emoji_people
+Robert Hatch
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I notice you did training on full train data. How did you tune hyperparameters for each model and ensemble weights for the final predictions? Using normal CV methods and later retrain on full with tuned params and weights?
+
+reply
+Reply
+Herra Huu
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yeah, exactly that for both hyperparameters&ensemble weights.
+
+reply
+Reply
+emoji_people
+Robert Hatch
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Nice, that's basically exactly what I did as well for 5th! Congrats!
+
+I did go ahead and use a million models, and blend in predictions from an ensemble of 'normal' risk score predictions. And I post-processed for a really nice boost… but the core was the same formula basis.
+
+reply
+Reply
+SCRIPTCHEF
+
+Posted 2 years ago
+
+· 150th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+This is awesome, thanks for sharing! Congrats!
+
+reply
+Reply
+
+This comment has been deleted.

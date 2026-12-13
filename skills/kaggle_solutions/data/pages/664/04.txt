@@ -1,0 +1,374 @@
+url: https://www.kaggle.com/c/playground-series-s5e8/writeups/4th-place-solution
+fetched: 2026-12-13
+chars: 14710
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Binary Classification with a Bank Dataset
+4th Place Solution
+
+PseudoData-Stacking
+
+Binary Classification with a Bank Dataset
+
+Solution Writeup · 4th place · Sep 2, 2025
+
+Introduction
+
+This month's Playground competition was incredibly fun! The CV-LB relation was solid, and a fantastic group of competitors gathered, making it enjoyable from the beginning of the month to the very end.
+
+I want to express my deepest gratitude to the Kaggle organizers and everyone who contributed useful discussions and notebooks.
+
+In particular, the posts and comments from @tilii7, @mahoganybuttstrings, @optimistix, @cdeotte, and @siukeitin were extremely informative and inspiring. Thank you all very much.
+
+TL;DR
+L3-Hill Climb: A final blend using 4 stacking models.
+L2 Models: Four models in total—two XGBoost and two Neural Networks. Each model type was trained in two ways: one using pseudo-labeled data as new rows, and another using it to create new columns.
+L1 Models: A base layer of over 200 Out-of-Fold (OOF) predictions.
+~100 OOFs were generated using AutoGluon on various feature-engineered datasets, keeping only the OOF and test predictions.
+~100 OOFs were from a collection of my own custom-built models.
+
+Timeline - A Month's Journey
+
+For the first 20 days of the competition, I dedicated my time to experimentation. I would generate predictions, save the OOF and test predictions, and then feed them into an XGBoost model without much deep thought. I repeated this cycle until my Public Score reached around 0.9781.
+
+With 10 days remaining, I decided to reassess my approach. I ran experiments on areas I was curious about (e.g., whether fold-averaging was better than refitting). In the last 7 days, I finalized my strategy, made some fine-tuning adjustments, and improved my score from 0.97808 to 0.97828.
+
+L1 - 200+ OOFs!!
+
+I wanted to create as many diverse models as possible with minimal effort, so I turned to AutoGluon. As mentioned in the official AutoGluon documentation, spending time on feature engineering (FE) is the most effective way to use the library. I created many variations of feature sets and trained an AutoGluon instance on each, which allowed me to easily generate a large number of OOF predictions. The CV scores for these ranged from 0.95 to 0.9758.
+
+Since AutoGluon is primarily focused on ensembling and not parameter tuning, I also used FLAML separately to create optimized LGBM models for each feature set. One of the notebooks for this is here. In addition to this, I created two or three more diverse LGBM models for generating OOFs. These models had CV scores between 0.971 and 0.976.
+
+Furthermore, as demonstrated in @mahoganybuttstrings's excellent notebook, creating 2-way interaction features and applying Target/Frequency Encoding was extremely effective. I wanted to extend this to 3-way or higher interactions, but I ran into memory issues in the Kaggle Notebook environment.
+
+To overcome this, I used Optuna to search for up to 150 effective 2-way to 6-way feature combinations. Due to the 12-hour runtime limit, a full search was not possible, so I ran the search process multiple times (about 5) to compensate. This approach yielded CV scores between 0.973 and 0.9755.
+
+I also experimented with other, more unconventional models, mostly for fun. These included '1D-CNNs' and models like 'NN-SVC_Head' and 'NN-XGB_Head', which were trained on features extracted from a base neural network. These models were trained on the 2-way TE/CE features and all achieved a CV of around 0.974. However, they didn't provide a significant boost to the final blend this time.
+
+Discussions I found helpful:
+
+1D-CNN: https://www.kaggle.com/competitions/lish-moa/writeups/tmp-2nd-place-solution-with-1d-cnn-private-lb-0-01
+NN-… Head: https://www.kaggle.com/competitions/petfinder-pawpularity-score/discussion/276724
+
+Ultimately, I implemented every idea I could think of, including things I had tried in the past and interesting solutions I had seen in other competitions. For all L1 models, I used the fold-average of predictions from multiple seeds within each fold, rather than refitting on the entire dataset.
+
+L2 - XGB+NN - Pseudo Data as Rows/Cols
+
+I trained XGBoost and Neural Network models using the 200+ OOF predictions generated in L1.
+
+During this stage, I added pseudo-labeled data from the test set where test_pred > 0.99 or test_pred < 0.01. The predictions used for this pseudo-labeling came from a weighted average of all L1 models, with the weights calculated via a Hill Climb algorithm. I considered using the final model's test predictions, but I opted for the weighted L1 average to reduce the risk of overfitting and high model bias, hoping it would better absorb the quirks of individual models.
+
+I used this pseudo data in two different ways:
+
+As Rows: For each fold, I simply concatenated the pseudo-labeled data as new rows.
+As Columns: I first trained a k-NN model on the data augmented with pseudo-labeled rows. Then, I used this k-NN to generate new features for the original data based on its nearest neighbors. To prevent leakage, I used nested k-folds, similar to how one would implement Target Encoding.
+
+I tried to create a diagram for this, but it didn't turn out well. For the k-NN column approach, please refer to this Notebook.
+
+The idea for using pseudo data came from @cdeotte's write-up here: https://www.kaggle.com/competitions/playground-series-s5e6/writeups/chris-deotte-1st-place-fast-gpu-experimentation-wi.
+
+Model	CV	Public LB	Private LB
+L2-pseudoColXGB	0.977431	0.97816	0.97774
+L2-pseudoRowXGB	0.977418	-	0.97767
+L2-pseudoColNN	0.977494	-	0.97762
+L2-pseudoRowNN	0.977471	0.97802	0.97757
+L3 - Hill Climb
+
+For the final layer, I performed a weighted average of the four OOF predictions from the L2 models. The weights were calculated using a Hill Climb algorithm.
+
+The final weights were:
+pcol_XGB*0.1 + prow_XGB*0.2 + pcol_NN*0.55 + prow_NN*0.15
+
+At a model-type level, this simplifies to XGB*0.3 + NN*0.7.
+
+Model	CV	Public LB	Private LB
+L3-HC	0.977594	0.97828	0.97790
+Appendix
+Fold-Average vs. Refit Comparison
+
+I'm sure many people debated whether to use the average of fold predictions or predictions from a model refitted on all training data. I ultimately chose fold-averaging for all my models, but I ran a few experiments to make this decision.
+
+I split the training data 80:20. The 20% split was held out as a validation set. I used the 80% portion to perform cross-validation and refitting, and then compared the performance of both methods on the held-out 20%.
+
+When refitting, I tried using 1.2x and 2.0x the average best_iteration from the folds, but in all cases, the fold-average method produced better and more stable results.
+
+Looking at Chris Deotte's experiments, it seemed he saw a decent improvement from refitting. I personally speculate that this was likely due to an increase in the number of models (refit + multiple seeds) rather than just the increase in training data. That is, refit + multi-seed average > fold-average > refit (1 seed). Since training multiple seeds for each fold (which also increases the model count) gave me performance very similar to refit + multi-seed, I adopted that approach.
+
+How I Used AutoGluon
+
+When I used AutoGluon after extensive feature engineering, I frequently ran into "disk space exceeded" errors. To manage this, I limited the number of models by using excluded_model_types or included_model_types. I also set num_stack_levels=0 to ensure I was only getting the L1 base models.
+
+predictor = TabularPredictor(label=label, eval_metric=metric, groups='fold').fit(
+    train_data,
+    excluded_model_types=['XGB'],
+    # included_model_types=['GBM', 'FASTAI'],
+    time_limit=time_limit,
+    presets='extreme',
+    num_cpus=4,
+    num_gpus=2,
+    num_stack_levels=0,
+)
+
+
+By restricting the models to lighter ones like included_model_types=['GBM', 'FASTAI'], it was even possible to train up to L3 within the environment.
+
+For information on how to retrieve OOF predictions, the official docs and @ravaghi's notebook were very helpful: https://www.kaggle.com/code/ravaghi/s05e05-calorie-expenditure-prediction-automl.
+
+I would be delighted to hear any feedback or suggestions for improvement in the comments.
+
+Author
+Masaya Kawamata
+
+masayakawamata
+
+arrow_drop_up
+19
+Share
+more_horiz
+Citation
+
+Masaya Kawamata. 4th Place Solution. https://www.kaggle.com/competitions/playground-series-s5e8/writeups/4th-place-solution. 2025. Kaggle
+
+comment
+11 Comments
+Hotness
+Tilii
+
+Posted a year ago
+
+· 15th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Great explanation! I appreciate your hard work, both to get your LB spot and to explain it in such detail. There are many useful ideas here for future competitions. Of course I knew about pseudo-labeling, but I am seldom tempted to do things in competitions that I wouldn't do in real life. And even though pseudo-labeling is in that category, I will give it a try one of these days.
+
+For all L1 models, I used the fold-average of predictions from multiple seeds within each fold, rather than refitting on the entire dataset.
+
+I very much support this course of action. I think we all understand how fold-averaging works, and why it works. Refitting on the whole dataset may or may not work, depending on dataset sizes, metrics, and who knows what other factors. Maybe some people are convinced that they have an analytical solution for how to calculate the number of iterations for full-data refitting, possibly because this has worked on occasion. To me this is even bigger no-no than pseudo-labeling, and I am glad that you proved it by experimenting and wrote a whole section about it. That gives you a major credit in my book, for whatever that's worth.
+
+reply
+Reply
+2
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you so much for your kind and supportive words! I truly appreciate it.
+I was also very impressed by your work, especially the high accuracy your xlearn model achieved and your fascinating approach to feature engineering with genetic programming.
+To be honest, your comment raising the issue was a major motivation for me to experiment with fold-averaging in the first place.
+I have learned so much from you, and I look forward to learning even more in the future!
+
+reply
+Reply
+Mahog
+
+Posted a year ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats! After reading all the solutions here, I'm starting to regret not using a L3 ensemble. That might have boosted me up to 1st place!
+
+When I used AutoGluon after extensive feature engineering, I frequently ran into "disk space exceeded" errors.
+
+There is a rather unknown directory in kaggle notebooks known as '/kaggle/tmp' it has ~60 GB of disk space and should be good enough for most runs (at least, I never ran into disk space issues with Autogluon).
+
+reply
+Reply
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on 2nd place! I was truly impressed with your collection of incredible models. I actually thought that a weighted ensemble of your models with an NN stacking model might have achieved a score around 0.978x(Private LB). I was especially amazed by the CV score of your TabM.
+Regarding the AutoGluon issue, I'm a bit surprised to hear there's 60GB of space in /kaggle/tmp. This suggests that the cause of my "disk space exceeded" errors might have been something else. I'll look into it a bit more. Thank you for pointing that out!
+
+reply
+Reply
+Mahog
+
+Posted a year ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Could you share more details on the NN you used for stacking? I just can't get it to the performance of my GBDT models
+
+reply
+Reply
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I used a Gated Residual Network (GRN) for stacking. You can find the implementation in this notebook.
+
+reply
+Reply
+1
+Ole-Jakob
+
+Posted a year ago
+
+· 442nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on achieving 4th place! I really appreciate the detailed explanation of your model and reasoning. I learned a lot of useful tricks for future competitions. Thank you!
+
+reply
+Reply
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you! Glad it was helpful.
+
+reply
+Reply
+pinoystat
+
+Posted a year ago
+
+· 21st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! Within the third week of this competition, I was already contemplating about this pseudo labeling. I checked out the error distribution of my oof predictions and actual values. I can't seem to get a clear location on which to apply this technique. Rather than risk it, I avoided it. I was also looking at the far top predictions 0.99 + or less than 0.01, but I cant get a clear less error prone area in this spot as well.
+
+reply
+Reply
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!! This is something I was hesitant about as well.
+
+The deciding factor for me was seeing a trend that it contributed to improving my scores on both local CV and the Public LB. As detailed in @cdeotte's Excellent Notebook, we can learn that there are cases where it improves both CV and LB.
+
+If it had only improved the Public LB score, the risk would have been too high, and I probably would have kept one submission without pseudo data and used it in the other. However, since there was also a decent improvement in my CV, I decided to use it for both of my final submissions.
+
+I completely agree that a more detailed analysis is necessary when using pseudo data. Thanks for sharing your insights!
+
+reply
+Reply
+Optimistix
+
+Posted a year ago
+
+· 1st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Great approach, lots of nice details.
+
+reply
+Reply
+1
+Masaya Kawamata
+
+Topic Author
+
+Posted a year ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you so much! And a huge congratulations to you on taking 1st place on both the Public and Private leaderboards!! You've always been a top contender in past competitions, but this month's win is truly decisive. My heartfelt congratulations!
+
+reply
+Reply
+BwandoWando
+
+Posted a year ago
+
+arrow_drop_up
+1
+more_vert
+
+congratulations on getting 4th place @masayakawamata ! 🥳
+
+reply
+Reply

@@ -1,0 +1,345 @@
+url: https://www.kaggle.com/c/child-mind-institute-problematic-internet-use/discussion/552861
+fetched: 2026-12-13
+chars: 8124
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution for the Child Mind Institute — Problematic Internet Use competition — Child Mind Institute — Problematic Internet Use
+4th Place Solution for the Child Mind Institute — Problematic Internet Use competition
+
+Child Mind Institute — Problematic Internet Use
+
+Solution Writeup · 4th place
+
+I can’t believe I secured 4th place in this competition. This is my first time participating in a Kaggle competition, and I’m so lucky that I managed to place so well. I’m grateful for all the support from the community and the amazing resources available on Kaggle. I’m excited to continue learning and taking on new challenges in the future!
+
+Overview
+
+We focused heavily on data preprocessing. First we drop all rows with ambigious sii. Then after reviewing several notebooks and conducting our own research, we selected key features to handle missing values. For less important columns, we chose not to fill missing values as we found that doing so worsened the results, likely due to lack and unreliable data. For important columns, missing values were filled using a submodel with inputs from other reliable columns (such as demographic data or pre-filled columns). This sub-model could be linear regression, logistic regression, or KNN, depending on the case. We also added weights to certain columns like CGAS-CGAS_Score and SDS-SDS_Total_Raw (which will be explained later)
+
+We proceeded to feature engineering, where we combined features that we believed had clear relationships, such as age and BMI, or SDS and CGAS…
+
+For our final model, we employed a stacking approach combining three high performing models: CatBoost, LightGBM, and XGBoost. We train our models in 5 folds of data, and then optimized sii decision rounding threshold
+
+Details
+Most important features
+
+List of features we thought were the most important:
+
+Age
+Physical columns (BMI, weight, height, waist circumstances)
+Internet use hours
+SDS (raw)
+CGAS score
+Handle missing values
+
+Here are how we fill the missing values for these columns: Age, Sex, Demos-Season ----- knn -----> Physical Weight, Height Weight, Height ----------> BMI BMI, Weight ----- Linear regression -----> Waist circumstances Age, SDS-Season ----- knn -----> SDS-Total-Raw Age, Sex, SDS-Total-Raw, Internet-Season ----- Logistic Regression -----> Internet hours use
+
+💡Note: We didn't fill CGAS score because we can't find a strong enough relationship between it and any other columns beside Age, but it's still an important feature
+
+For other columns, include the time series columns, we will remove the outliers and incorrect data, or just completely removed columns that were deemed unhelpful
+
+Add some weights for CGAS score column and SDS score raw column
+
+After observing:
+
+There are no participants with an SII score of 3 who have a CGAS score > 80.
+There are no participants with an SII score of 3 who have an SDS score < 35.
+
+This might indicate that a CGAS score of 80 and an SDS score of 35 could serve as effective thresholds for predicting who has severe problematic internet use (PIU) and who does not.
+
+Therefore, we decided to assign weights to these two columns. The weights are calculated using a sigmoid function. The characteristic of the sigmoid function is that the closer the values are to the threshold, the steeper the curve becomes, allowing for clearer differentiation.
+
+For example, the weight for the CGAS score is calculated as follows:
+CGAS_Weight
+(
+𝑐
+𝑔
+𝑎
+𝑠
+,
+𝑎
+,
+𝑏
+)
+=
+1
+1
++
+𝑒
+−
+𝑎
+⋅
+(
+𝑐
+𝑔
+𝑎
+𝑠
+−
+𝑏
+)
+
+The plot: 
+
+When the CGAS score is closer to 80, the curve becomes steeper. This means the weight for the CGAS score changes more, enhancing its ability to aid in classification.
+
+We then multiply the CGAS score by its weight to create a new feature, Weighted_CGAS_Score, which will be used in the feature engineering process.
+
+The same technique is applied to the SDS score, resulting in Weighted_SDS_Score.
+
+Feature Engineering
+
+We did not employ any particularly advanced techniques here, we just combine columns that we feel were related to each other. Important features are prioritized more.
+
+Modeling and training
+
+Train and validation score results for individuals and stacking model, calculated by quadratic cohen kappa score:
+
+	XGB	LGB	CatBoost	Ensemble
+Train	0.6429	0.8066	0.5472	0.6138
+Validation	0.3846	0.3909	0.3857	0.3912
+What were tried but didn't work
+We added Tabnet for ensemble model but it never did great
+We tried to predict the PCIAT-PCIAT_Total column at first and then map it to SII but it also yielded poor results. Our performance improved when we switched to predicting SII directly and applied a threshold tuning technique to optimize the rounding threshold.
+Sources
+
+Best EDA ever https://www.kaggle.com/code/antoninadolgorukova/cmi-piu-features-eda Time series data EDA and threshold tuning methods from https://www.kaggle.com/code/ambrosm/piu-eda-which-makes-sense
+
+Thank you for reading till the end
+
+Authors
+Quang Dũng
+
+dungquang8229
+
+Dương
+
+minhduonq
+
+arrow_drop_up
+14
+Share
+more_horiz
+Citation
+
+Quang Dũng, Lê Minh Dương. 4th Place Solution for the Child Mind Institute — Problematic Internet Use competition. https://www.kaggle.com/competitions/child-mind-institute-problematic-internet-use/writeups/underfit-squad-4th-place-solution-for-the-child-mi. 2024. Kaggle
+
+comment
+11 Comments
+Hotness
+DTLeez
+
+Posted 2 years ago
+
+· 908th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulation! Can I have your contact. Because I want to ask you something. https://www.facebook.com/dtleez/ Pleas add me as a friend on facebook
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Sure, I have sent you a friend request under the name Quang Dũng
+
+reply
+Reply
+1
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Nice competition about today's high internet usage
+
+reply
+Reply
+Tanishk Patil
+
+Posted 2 years ago
+
+arrow_drop_up
+1
+more_vert
+
+good writeup! Looking forward to learn from you. Congratulation!
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you very much 🙏🏼
+
+reply
+Reply
+Reki
+
+Posted 2 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What metrics do you use to determine different filling methods for different columns? Kl divergence?
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We didn't use complex metrics. Instead, we chose linear regression for waist circumstances due to its linear relationship with BMI and weight, logistic regression for internet hours use as it's a classification task, and just pick KNN for the remaining cases
+
+reply
+Reply
+Reki
+
+Posted 2 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great choice to use linear regression and logistic regression to deal with missing values. Congratulations
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you! Actually, I chose linear regression and logistic regression because I’ve just started learning these and didn’t know much about other complex methods. I went with the simplest approach that seemed to fit the problem.
+
+reply
+Reply
+ArthurT800
+
+Posted 2 years ago
+
+· 126th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing. Learned a lot from your approach.
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you, I’m glad it helped too 😁
+
+reply
+Reply
+Less
+
+Posted 2 years ago
+
+· 254th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations. The method of handling missing values is a novel and effective approach.
+
+reply
+Reply
+Quang Dũng
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you so much 🙏
+
+reply
+Reply

@@ -1,0 +1,239 @@
+url: https://www.kaggle.com/c/playground-series-s5e5/discussion/582594
+fetched: 2026-12-13
+chars: 7134
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution - Ridge Ensemble of 12 Models — Predict Calorie Expenditure
+4th Place Solution - Ridge Ensemble of 12 Models
+
+Predict Calorie Expenditure
+
+Solution Writeup · 4th place · Jun 3, 2025
+
+First of all, congratulations to everybody for their efforts! A 4th place in my 4th playground competition is really a very pleasant surprise for me. Below i will mention some things from my approach.
+
+A tricky thing about this competition was the CV - LB relationship. A better CV would often result in a worse LB and this was clear from the start. At times, i felt that the correlation was more negative than it was positive and throughout the competition I was never able to achieve a good LB score. At some point i decided to completely disregard the LB and focus on only optimizing the CV score. This turned out to be a good decision!
+
+My final two submissions with the highest CV score had the best private LB scores too. They were:
+
+Ridge ensemble with 12 models: CV = 0.05868, public LB = 0.05698, private LB = 0.05846, 4th place
+
+Ridge ensemble with 11 models: CV = 0.05870, public LB = 0.05688, private LB = 0.05847, would have finished in the 7th-10th range.
+
+The ensemble which finished 4th included 3 'level 2' models (extra trees, neural network and LGBM trained on the rest of my OOFs). When i did it i was not sure if it's a good practice to mix level 1 and level 2 models but in the end it gave me an extra 5th decimal for the 4th place. To select the final models for my Ridge ensembles out of 30+ OOF predictions, i used a sequential feature selector with cross validation.
+
+Below i will mention some individual models which I worked on, most of which were part of the final ensembles. All of them were trained with the same 5 folds, with the exception of Autogluon which i think uses 8 folds and a single XGBoost which i trained with 15 folds.
+
+Autogluon
+
+Autogluon trained for 15 hours and no feature engineering had the best single CV = 0.058800, but at the same time a disappointing public LB score 0.05712. In both my final ensembles this model had a weight > 0.5. I consider it a key part of my solution.
+
+GBDT
+
+Feature engineering did not work at all for me for GBDT models and so I used only the initial features. The best CV scores achieved for each type of model were: - Catboost: CV = 0.05916 - XGBoost: CV = 0.05937 - LGBM with 'goss' option: CV = 0.05965
+
+I trained variations of the above, in some of which i added the original data and in some of them i predicted a transformed target like Calories divided by Duration. I also trained 2 XGBoost models with nested cross validation, using linear regression in the inner folds. One of them used the predictions of linear regression as a feature and the other predicted the residuals of linear regression. In another XGBoost i used the per sample weight option to give a big weight to some points which appeared as outliers in the Duration vs Calories scatter plot.
+
+Linear Regression
+
+Linear regression was strong! My best model had CV = 0.05976 and used ~400 features. It's an improved version of this notebook i posted during the competition. This was my favourite model in this competition. Also thanks to @dantetheabstract for a nice linear regression starter notebook.
+
+Neural Networks
+
+The architecture for all my NNs was based on this notebook of @masayakawamata. Thanks for this notebook! I have posted my best NN (CV = 0.05954) in this notebook and a few more details about the training in this comment. Also thanks to @cdeotte for a nice starter NN notebook.
+
+My ensembles included also a NN in which i treated the problem as multi-label classification over 277 labels. The final prediction of this model was the average value, weighted with the predicted probability distribution.
+
+Some other NN's I tried treated all variables as categorical and used one hot encoding or embeddings but generally did not work as good as the other ones. Even though the initial features had a very small number of unique values, treating them as categorical did not work very well.
+
+Author
+AngelosMar
+
+angelosmar1
+
+arrow_drop_up
+14
+Share
+more_horiz
+Project Links
+S5E5 | Torch NN | CV 0.05954
+
+2 years ago · 13 upvotes
+
+code
+
+Kaggle Notebook
+
+Public
+
+S5E5 | Linear Regression | CV 0.05992
+
+2 years ago · 19 upvotes
+
+code
+
+Kaggle Notebook
+
+Public
+
+Citation
+
+AngelosMar. 4th Place Solution - Ridge Ensemble of 12 Models. https://www.kaggle.com/competitions/playground-series-s5e5/writeups/angelosmar-4th-place-solution-ridge-ensemble-of-12. 2025. Kaggle
+
+comment
+7 Comments
+2 appreciation comments
+Hotness
+Mykyta Barkalov
+
+Posted 2 years ago
+
+· 969th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Nice work. In which way you made an ensembling? I also made Ridge Ensembling (but only 3 models) and maybe I did it a bit wrong. Because my best Private Score is 0.05893, and CV for this was 0.0596. On the other hand, when I have my CV = 0.0591, my Private Score was 0.0590.
+
+reply
+Reply
+AngelosMar
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+For ensembling you keep out-of-fold (OOF) predictions and test predictions from all your models. Then you create two datasets where the OOF and test predictions are columns. You fit Ridge on the first one (OOF predictions) and with the fitted model you predict the second one (test predictions). Other than Ridge you can use other methods like hill-climbing for ensembling.
+
+reply
+Reply
+Mykyta Barkalov
+
+Posted 2 years ago
+
+· 969th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for answer. I did it in the same way. But I noticed that when random_state = 42, my CV score is 0.0591, but when I remove a fixed random_state, my CV score became 0.0601. But I don't know why… I didn't think that it can make an impact on model quality
+
+reply
+Reply
+AngelosMar
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I think that's normal, your CV score will have small variations over different seeds. Also i had a typo on the CV scores above for my final submissions, now i fixed them.
+
+reply
+Reply
+Denver Magtibay
+
+Posted 2 years ago
+
+· 501st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Well done!
+
+reply
+Reply
+Mahog
+
+Posted 2 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Your LR model beat mine :D, mine had a CV of 0.05984 (also thanks a lot to your notebook!)
+
+reply
+Reply
+AngelosMar
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations for 2nd place! Your CV is great too. I wonder how far could the score of linear regression be pushed.
+
+reply
+Reply
+Appreciation (2)
+DIVYANSH RAI
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Nice idea..thanks for sharing it
+
+Anab Farooq
+
+Posted 2 years ago
+
+· 1852nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+really insightful. Thank you

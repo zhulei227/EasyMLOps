@@ -1,0 +1,587 @@
+url: https://www.kaggle.com/c/playground-series-s5e4/discussion/575782
+fetched: 2026-12-13
+chars: 13710
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Rank 4 approach - lots of features, lots of simple models and a ridge blend! — Predict Podcast Listening Time
+Rank 4 approach - lots of features, lots of simple models and a ridge blend!
+
+Predict Podcast Listening Time
+
+Solution Writeup · 4th place · May 1, 2025
+
+Hello all,
+
+Thanks to Kaggle for a good CV-LB correlated regression tabular assignment! Also thanks to my fellow participants for their contribution to the forums as well! I am happy to present my solution for rank 4 here as below-
+
+CV scheme
+
+I used a simple 10-fold cv scheme as below- Kfold(10, random_state = 42, shuffle = True)
+
+Overall model design
+
+The figure below describes my overall model effort for this competition -
+
+
+As indicated in the figure above, I opted for a simple pipeline with brute-force feature engineering and simple models blended with a ridge regression. The below sections illustrate the process in detail-
+
+Feature engineering
+I opted for simple interaction features featuring bigrams, trigrams, 4-grams, 5-grams, 6-grams and 7-grams across the dataset. I converted numerical columns to string datatypes and included them in the interactions.
+I also used a few random numeric column integrations involving numeric columns in the data. I also created a feature for the number of nulls across a row, featuring the starting columns only
+I dropped a few features that had extremely low cardinality/ quasi constant features. This step did not have any meaningful CV impact though
+Model training
+
+I trained 382 single models over the month mixing and extracting features from my data store explained above. I opted for a simple blend involving common boosted tree models involving -
+
+Xgboost
+performed well in the initial stage of the competition, with lower features in the feature store
+as the number of features increased, this model took longer to train and CV scores were sub-optimal to LGBM
+increasing tree depth proved to be a useful tactic for cv-lb boost
+learning rate at 0.005 - 0.0075 was the best range for my models throughout
+early stopping rounds in the range of 550-600 balanced my hardware constraints with suitable models
+training models on an A6000 GPU was a good experience. I used 128 GB RAM throughout
+LightGBM
+the best single model choice - I used both gbdt and goss options and both performed extremely well individually. My 10-best single models are all LGBM gbdt and goss options
+tree depth of -1 was an odd choice, but a good choice
+learning rate of 0.01 and below was a good choice
+tuning more parameters turned out to be a sub-optimal cost-benefit exercise, so I preferred to hand tune parameters and build models
+I trained these models on an A6000 Ada 128 GB RAM and the results were good
+Catboost
+did not perform extremely well on the CV scheme, but provided needed diversity to the ensemble
+memory issues surfaced with a wider feature set, so I used this model option with smaller number of features (< 350- 400)
+learning rate of 0.01 and tree depth of 12 proved to be good options for me
+I preferred an A6000 GPU and 256 GM RAM for these models
+Autogluon
+I elicited feature importance using my single tree models and shortlisted 25-100 repeatedly important features across most model options
+I prepared 8 feature sets using these prime importance features* and trained Autogluon models
+I used L4 GPU on Colab and 12-18 hour runtimes for the AutoML run
+Ensemble blend
+I choose a simple ridge model to blend my single models for a submission
+A simple StandardScaler ensured that all predictions were scaled before feeding into the ridge model
+Post-processing
+I chose to round off all my predictions to the nearest target value.
+This entailed a very small CV score improvement and the same score on the public leaderboard though!
+CV-LB details
+
+As indicated earlier, I enjoyed a near-perfect CV-LB relation all throughout with the below CV scores across single models and the ensemble-
+
+Single model details
+Model algorithm	CV score	Public Leaderboard	Number of features
+XgBoost	11.89035 - 12.76437	11.91435 - 12.79546	717 - 10
+LightGBM gbdt	11.80357 - 12.87457	11.83467 - 12.91435	925 - 10
+LightGBM goss	11.83367 - 12.84623	11.85891 - 12.87594	817 - 10
+Catboost	12.00325 - 12.86532	12.00134 - 12.89734	385 - 10
+Final Submission details
+Model algorithm	CV score	Public Leaderboard	Private Leaderboard	Number of features / model components
+Ridge	11.61414226	11.64459	11.54182	382
+Ridge with post-processing	11.61414171	11.64460	11.54182	382
+Key takeaways
+Simple models have lots of power and should be used well to elicit a good score
+Participating in competitions where CV-LB relation is strong feels good and is highly enjoyable!
+Building reusable code is of great value! I reused my pipeline from Playground S5-E2 almost completely to best effect!
+A good GitHub repo with relevant code is akin to gold!
+Data stores are valuable when one wishes to iterate through features and build models quickly and effectively
+I did not use any public code in my pipeline this time as I thought it would be great to test my own indigenous models and experiment thereby. I think my idea prevailed!
+References
+Selected single models - https://www.kaggle.com/datasets/ravi20076/playgrounds5e4modelsv1
+Selected model CV scores - https://www.kaggle.com/code/ravi20076/playgrounds5e4-modelscores-v1
+Final comments
+
+Sincere thanks to Kaggle and my fellow participants for a great experience and best wishes for a successful journey ahead! All the best, happy learning and regards!
+
+Ravi Ramakrishnan
+
+Tagged
+Tabular
+Regression
+Gradient Boosting
+Ensembling
+Author
+Ravi Ramakrishnan
+
+ravi20076
+
+arrow_drop_up
+52
+Share
+more_horiz
+Citation
+
+Ravi Ramakrishnan. Rank 4 approach - lots of features, lots of simple models and a ridge blend!. https://www.kaggle.com/competitions/playground-series-s5e4/writeups/ravi-ramakrishnan-rank-4-approach-lots-of-features. 2025. Kaggle
+
+3
+3
+comment
+25 Comments
+1 appreciation comment
+Hotness
+Chris Deotte
+
+Posted 2 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+12
+more_vert
+
+Congratulations on another strong finish Ravi!
+
+Using 'boosting_type': 'goss' with LGBM is a good diversity idea (and speeds up training). I forgot to try (and include) this in my solution. When you use max_depth = -1 for LGBM, did you set num_leaves or let tree grow as deep as possible?
+
+It was very surprising in this comp how deep trees did so well. The best public notebook single model used max_depth=19 which is crazy. I never use such deep trees in previous comps.
+
+reply
+Reply
+2
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+11
+more_vert
+
+Thanks a lot @cdeotte
+
+I set num_leaves to prevent the tree from growing too much. I hand-tuned num_leaves during single model runs and made sure it is relevant to the number of features used.
+
+Before this competition, I have never used trees with depth > 9, so this was a new experience for me as well. Using max_depth = -1 was a very bespoke and unusual choice, and I don't think I will ever use this in real life ever!
+
+reply
+Reply
+Younus_Mohamed
+
+Posted 2 years ago
+
+· 454th in this Competition
+
+arrow_drop_up
+10
+more_vert
+
+I learned so much from this one post about competition submission than anywhere else. Thank you all for intresting conversation @ravi20076 @cdeotte @optimistix
+
+reply
+Reply
+paperxd
+
+Posted 2 years ago
+
+· 340th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+How do you hand tune a model like lightGBM?
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Just hand tune it based on the CV score - I don't use any library for this @paperxd
+
+reply
+Reply
+1
+emoji_people
+Ali_Haider_Ahmad
+
+Posted 2 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Very cool, congratulations! I have a question: I think you're saying you used 380 features as inputs for the Ridge model. Have you tried using models like XGBs or NNs? Shouldn't they perform better with such a large number of inputs?
+
+Edit: Maybe because level 1 models generalize so well?
+
+reply
+Reply
+Johannes Heller
+
+Posted 2 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Congratulations to scoring 4th place! What was your approach to feature selection with 1_265 total features? Has AutoGluon improved your overall score?
+
+reply
+Reply
+MohamedMostafa259
+
+Posted 2 years ago
+
+· 203rd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Thank you so much for your helpful insights! This was my first competition, and I really learned a lot from your approach. I appreciate it!
+
+reply
+Reply
+Optimistix
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Congratulations! 382 models is a lot of models even by my standards 😀
+
+Do you have a rough idea of the overall cost of using GPUs for this episode? Thanks!
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+I have a Colab Pro+ membership and used my full monthly quota for the same! I also spent more than 150USD on cloud subscriptions
+I have a local PC with 3090 as well and used it a lot through the month as well!
+
+All in all, a big hole in the pocket @optimistix!!
+
+reply
+Reply
+1
+Optimistix
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Well spent as long as you enjoyed it, I reckon. I'm vacillating between buying a GPU or a subscription - with Kaggle's new initiative, I guess I'll just start with Colab Pro. Thanks!
+
+reply
+Reply
+Oscar Aguilar
+
+Posted 2 years ago
+
+· 54th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+Agree. I believe that $150 for training 382 models is quite reasonable in my opinion. Congrats @ravi20076!
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@oscarm524 I used up a lot of my local 3090, Colab compute points and runpod.io GPUs to complete my work here. Had I used runpod.io all throughout, I would have become a pauper by now 😀
+
+reply
+Reply
+Chris Deotte
+
+Posted 2 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+11
+more_vert
+
+382 models is a lot of models even by my standards
+
+This is a good Kaggle technique. In each Kaggle competition, we should save OOF and test PRED for every experiment. Then by the end of the month we have 100s or 1000s of OOF. We can then put them all into our ensemble/stack. Our L2 meta model will ignore any OOF that don't help and use the others. And we see that even old previous weak experiments will boost CV and LB score.
+
+(In one comp I had 1000s of experiments and put them all into hill climbing)
+
+reply
+Reply
+Optimistix
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Yes, of course - that's what I always do as well; it's just that usually I end up with somewhere between 50-100 models/OOFs. 382 is a lot, but maybe one day I'll train that many as well 😀
+
+reply
+Reply
+Chris Deotte
+
+Posted 2 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+Ah gotcha. Yeah i always have that many. Some comps I have over 1000!
+
+reply
+Reply
+Optimistix
+
+Posted 2 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Now I have two contrasting goals - a solo model strong enough to place well; and well over 100 OOFs!
+
+reply
+Reply
+
+Posted 2 years ago
+
+arrow_drop_up
+6
+more_vert
+
+No, my friend. Thank you of course, but could you not tell me in your own words and give me a notebook?
+
+reply
+Reply
+1
+Swandip Singha
+
+Posted 2 years ago
+
+· 129th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+@ravi20076 can you please public your solution?
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Please peruse the post, we have 2 links to the models trained @swandipsingha
+
+reply
+Reply
+Abish Pius
+
+Posted 2 years ago
+
+· 1022nd in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Do you have a code example of how you do the ridge blend?
+
+reply
+Reply
+paperxd
+
+Posted 2 years ago
+
+· 340th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+What is the benefit of using Ridge as the stacker instead of other, more complicated models?
+
+reply
+Reply
+Ravi Ramakrishnan
+
+Topic Author
+
+Posted 2 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+CV- LB relation was key here - ridge helped me with that @paperxd
+
+reply
+Reply
+Hamed Abedi
+
+Posted 2 years ago
+
+· 425th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for the detailed insights and the figure, it helps a lot!
+
+reply
+Reply
+Mehedi
+
+Posted 2 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations! I have a question: did you set positive=True in the Ridge parameters?
+
+reply
+Reply
+
+This comment has been deleted.
+
+Cyril Bourgeois
+
+Posted 2 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for sharing, well done, beautiful evolution of your last year strategy. You have construct a beautiful powerfull pipeline 🚀
+
+reply
+Reply
+Denver Magtibay
+
+Posted 2 years ago
+
+· 599th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats for the win sir! Thank you for sharing your knowledge! Looking forward for more!
+
+reply
+Reply
+Bandersnatch Kumar
+
+Posted 2 years ago
+
+arrow_drop_up
+2
+more_vert
+
+wow it's great
+
+reply
+Reply
+
+This comment has been deleted.
+
+Appreciation (1)
+Roman@Ahmed
+
+Posted 2 years ago
+
+· 1696th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+thanks lot, for sharing your solution
+
+This comment has been deleted.
