@@ -309,6 +309,8 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | MultiSeedAveragingPipe | `easymlops.table.ensemble`（v0.2.17，第四波挖掘） | 多种子平均：同配置多种子副本训练，预测/概率平均（方差缩减）；base_pipe 绑定 y，seeds 列表 |
 | PolynomialInteractionPipe | `easymlops.table.features`（v0.2.17，第四波挖掘） | 数值列两两乘积交互特征 `{a}_x_{b}`（树模型对乘法交互不敏感，显式化常带增益） |
 | ThresholdOptimization | `easymlops.table.postprocess`（v0.2.17，第四波挖掘） | 二分类阈值优化：验证集网格搜索 F1 最优阈值二值化（默认 0.5 常非最优，实测 0.787→0.986） |
+| audit_leakage | `easymlops.table.validation`（v0.2.18，第五波挖掘） | 数据泄漏审计：目标泄漏/分布漂移(std 归一)/时间乱序/重复行四类检查；第五波语料最高热度（80 次/34 篇） |
+| WaveletFeaturePipe | `easymlops.ts.features`（v0.2.18，第五波挖掘，需 PyWavelets） | 滚动窗小波分解能量占比（approx + detail_1..L，和为 1），对突变/非平稳比 FFT 更敏感；批量/单条口径一致 |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）

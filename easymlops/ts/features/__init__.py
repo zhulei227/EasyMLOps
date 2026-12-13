@@ -770,3 +770,114 @@ class FFTSpectralFeature(GroupM2MRollingPipeBase):
         super().udf_set_params(params)
         self.window = params["window"]
         self.top_k = params["top_k"]
+
+
+class WaveletFeaturePipe(GroupM2MRollingPipeBase):
+    """
+    滚动窗口小波特征（v0.2.18 新增，源自 Kaggle: wavelet/spectrogram features，
+    第五波语料热度 38 次/8 篇）：组内对每行的 trailing window 做多级小波分解
+    （PyWavelets, 可选依赖），输出各层能量占比:
+        - f"{col}_wavelet{window}_approx":  最粗层近似能量占比
+        - f"{col}_wavelet{window}_detail_{k}": 第 k 层细节能量占比
+    各层能量占比和为 1。与 FFTSpectralFeature 互补：小波对非平稳局部突变
+    （趋势切换/突发）更敏感。
+
+    依赖: pip install PyWavelets（懒加载，未装时 fit 抛 ImportError 提示）。
+
+    Args:
+        cols: 输入列; None 表示全部数值列
+        window: 滚动窗口长度
+        wavelet: 小波名（默认 "db4"）
+        levels: 分解层数（默认 2）
+        min_periods: 触发计算的最小窗口样本数, None 表示 window
+    """
+
+    def __init__(self, cols=None, window=32, wavelet="db4", levels=2, **kwargs):
+        super().__init__(**kwargs)
+        self.cols = normalize_cols(cols)
+        self.window = int(window)
+        if self.window <= 0:
+            raise Exception("WaveletFeaturePipe window must be positive")
+        self.wavelet = wavelet
+        self.levels = max(1, int(levels))
+        self._pywt = None
+
+    def _lazy_pywt(self):
+        if self._pywt is None:
+            try:
+                import pywt
+            except ImportError:
+                raise ImportError("WaveletFeaturePipe requires PyWavelets: "
+                                  "pip install PyWavelets")
+            self._pywt = pywt
+        return self._pywt
+
+    def _build_specs(self, s: dataframe_type):
+        self._lazy_pywt()
+        mp = self.min_periods if self.min_periods is not None else self.window
+        self._specs = []
+        for col in self.input_cols:
+            base = "{}_wavelet{}".format(col, self.window)
+            self._specs.append({"input_col": col, "output_col": base + "_approx",
+                                "window": self.window, "min_periods": mp,
+                                "stat": "approx"})
+            for k in range(1, self.levels + 1):
+                self._specs.append({"input_col": col,
+                                    "output_col": base + "_detail_{}".format(k),
+                                    "window": self.window, "min_periods": mp,
+                                    "stat": "detail", "level": k})
+        return self._specs
+
+    def _wavelet_ratios(self, values: np.ndarray):
+        """values: 窗口内非 NaN 数值 -> [近似占比, detail_1 占比, ..., detail_L 占比]。"""
+        pywt = self._pywt
+        arr = values - np.mean(values)
+        try:
+            coeffs = pywt.wavedec(arr, self.wavelet, level=self.levels)
+        except ValueError:
+            return None
+        energies = [float(np.mean(np.square(c))) for c in coeffs]
+        total = sum(energies)
+        if total <= 1e-12:
+            return None
+        return [energies[0] / total] + [e / total
+                                        for e in energies[1:self.levels + 1]]
+
+    def _calc_batch(self, spec, series: pd.Series) -> pd.Series:
+        def _apply(values):
+            values = np.asarray(values, dtype=float)
+            values = values[~np.isnan(values)]
+            if len(values) < self.window // 2:
+                return np.nan
+            ratios = self._wavelet_ratios(values)
+            if ratios is None:
+                return np.nan
+            if spec["stat"] == "approx":
+                return ratios[0]
+            return ratios[spec["level"]]
+        return series.rolling(self.window,
+                              min_periods=spec["min_periods"]).apply(_apply, raw=True)
+
+    def _feature_from_deque(self, spec, dq: deque) -> float:
+        values = np.asarray(dq, dtype=float)
+        values = values[~np.isnan(values)]
+        if len(values) < self.window // 2:
+            return np.nan
+        ratios = self._wavelet_ratios(values)
+        if ratios is None:
+            return np.nan
+        if spec["stat"] == "approx":
+            return ratios[0]
+        return ratios[spec["level"]]
+
+    def udf_get_params(self) -> dict_type:
+        params = super().udf_get_params()
+        params.update({"window": self.window, "wavelet": self.wavelet,
+                       "levels": self.levels})
+        return params
+
+    def udf_set_params(self, params: dict_type):
+        super().udf_set_params(params)
+        self.window = params["window"]
+        self.wavelet = params["wavelet"]
+        self.levels = params["levels"]

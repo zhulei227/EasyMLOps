@@ -155,6 +155,7 @@
 | 函数 | 说明 | 关键参数 |
 |------|------|---------|
 | group_kfold_eval | GroupKFold 分组防泄漏 CV 评估（同一实体不跨折） | build_model, x, y, groups, cv, task |
+| audit_leakage | 数据泄漏审计（v0.2.18，第五波语料热度 80/34 全场最高）：目标泄漏(|corr|>阈值)/分布漂移(std 归一)/时间乱序/train-test 重复行四类检查，返回 warnings+suspect_cols | train_df, y, test_df, time_col, corr_threshold |
 
 ## 预测后处理 (postprocess，v0.2.5)
 
@@ -429,6 +430,7 @@ TargetEncoding 新增：`smoothing_k`（标准平滑 (count*mean+k*global)/(coun
 | RollingCorrCov | 双列滚动相关/协方差 |
 | STLDecompose | STL 分解（trend/seasonal/resid） |
 | FFTSpectralFeature | 滚动窗 FFT 频谱特征（v0.2.10）：power/domfreq/top-k 幅值 | cols, window, top_k |
+| WaveletFeaturePipe | 滚动窗小波特征（v0.2.18，第五波语料热度 38/8）：多级小波分解能量占比（approx/detail_1..L），突变/非平稳敏感，与 FFT 互补；需 PyWavelets | cols, window, wavelet("db4"), levels |
 
 ## 时序统计模型 (ts.statistical)
 
