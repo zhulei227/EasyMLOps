@@ -1,6 +1,8 @@
 """
 llm交互基础工具,只需要实现chat接口
 """
+import os
+
 import requests
 import uuid
 
@@ -85,12 +87,15 @@ class ZhiPuLLM(LLM):
 
 
 class KimiLLM(LLM):
-    def __init__(self, api_key="sk-GoZH40ma2riU6jetCEa2ANNdQuNyXYRMAHIik3RszkXFdKAQHUU",
+    def __init__(self, api_key=None,
                  base_url="https://api.moonshot.cn/v1", model="moonshot-v1-8k"):
         """
         :param model:lite,x1
+        :param api_key: 默认读取环境变量 MOONSHOT_API_KEY（不要硬编码密钥）
         """
         super().__init__()
+        if api_key is None:
+            api_key = os.getenv("MOONSHOT_API_KEY", "")
         from openai import OpenAI
         self.client = OpenAI(
             api_key=api_key,

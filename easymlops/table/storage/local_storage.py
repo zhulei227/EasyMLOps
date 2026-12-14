@@ -90,10 +90,11 @@ class LocalStorage(TablePipeObjectBase, threading.Thread):
         return s
 
     def select_key(self, key="default", limit=10):
-        sql = f"select * from {self.table_name} where storage_key='{key}' limit {limit}"
+        # 参数化查询(CWE-89): key 由用户提供, 禁止 f-string 拼接
+        sql = "select * from {} where storage_key=? limit ?".format(self.table_name)
         try:
             lock.acquire(True)
-            self._cur.execute(sql)
+            self._cur.execute(sql, (str(key), int(limit)))
             columns = [tp[0] for tp in self._cur.description]
             return pd.DataFrame(self._cur.fetchmany(size=limit), columns=columns)
         except Exception as e:
