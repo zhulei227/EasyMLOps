@@ -456,3 +456,90 @@ class SVMRegression(RegressionBase):
     def udf_set_params(self, params: dict):
         """设置参数。"""
         self.svr = params["svr"]
+
+
+class XGBRegression(RegressionBase):
+    """
+    XGBoost 回归模型（v0.2.21 新增，sklearn API）。
+
+    Example:
+        >>> model = XGBRegression(y=y_train, native_init_params={"n_estimators": 100})
+        >>> model.fit(train_df)
+    """
+
+    def __init__(self, y=None, native_init_params=None, native_fit_params=None, **kwargs):
+        super().__init__(y=y, **kwargs)
+        self.native_init_params = dict(native_init_params or {})
+        self.native_init_params["objective"] = self.native_init_params.get(
+            "objective", "reg:squarederror")
+        self.native_init_params.setdefault("verbosity", 0)
+        self.native_fit_params = dict(native_fit_params or {})
+        self.xgb_model = None
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        import xgboost as xgb
+        self.xgb_model = xgb.XGBRegressor(**self.native_init_params)
+        self.xgb_model.fit(s, np.asarray(self.y, dtype=np.float64),
+                           **self.native_fit_params)
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        return pd.DataFrame(self.xgb_model.predict(s),
+                            columns=[self.pred_name], index=s.index)
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        input_dataframe = pd.DataFrame([s])[self.cols]
+        return self.udf_transform(input_dataframe, **kwargs).to_dict("records")[0]
+
+    def udf_get_params(self) -> dict_type:
+        return {"xgb_model": self.xgb_model,
+                "native_init_params": self.native_init_params,
+                "native_fit_params": self.native_fit_params}
+
+    def udf_set_params(self, params: dict_type):
+        self.xgb_model = params["xgb_model"]
+        self.native_init_params = params["native_init_params"]
+        self.native_fit_params = params["native_fit_params"]
+
+
+class CatBoostRegression(RegressionBase):
+    """
+    CatBoost 回归模型（v0.2.21 新增，sklearn API）。
+
+    Example:
+        >>> model = CatBoostRegression(y=y_train, native_init_params={"iterations": 200})
+        >>> model.fit(train_df)
+    """
+
+    def __init__(self, y=None, native_init_params=None, native_fit_params=None, **kwargs):
+        super().__init__(y=y, **kwargs)
+        self.native_init_params = dict(native_init_params or {})
+        self.native_init_params["loss_function"] = "RMSE"
+        self.native_init_params.setdefault("verbose", 0)
+        self.native_fit_params = dict(native_fit_params or {})
+        self.cat_model = None
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        from catboost import CatBoostRegressor
+        self.cat_model = CatBoostRegressor(**self.native_init_params)
+        self.cat_model.fit(s, np.asarray(self.y, dtype=np.float64),
+                           **self.native_fit_params)
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        return pd.DataFrame(self.cat_model.predict(s),
+                            columns=[self.pred_name], index=s.index)
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        input_dataframe = pd.DataFrame([s])[self.cols]
+        return self.udf_transform(input_dataframe, **kwargs).to_dict("records")[0]
+
+    def udf_get_params(self) -> dict_type:
+        return {"cat_model": self.cat_model,
+                "native_init_params": self.native_init_params,
+                "native_fit_params": self.native_fit_params}
+
+    def udf_set_params(self, params: dict_type):
+        self.cat_model = params["cat_model"]
+        self.native_init_params = params["native_init_params"]
+        self.native_fit_params = params["native_fit_params"]

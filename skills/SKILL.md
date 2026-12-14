@@ -314,6 +314,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | TabularMLP early stopping | `easymlops.table.nn`（v0.2.19，第五波挖掘） | `early_stop_patience` 启用（划 eval_fraction 验证集，patience 轮无改善停止并恢复最佳权重），默认关闭；LGBM sample_weight 经 native_fit_params 透传 |
 | DriftMonitor | `easymlops.core.monitor`（v0.2.21） | 线上漂移监控闭环：参考数据 + 线上数据 → 对抗验证 shift_auc + 列级 std 漂移 + 质量门禁 → tracker 记录 + 告警回调；`watch()` 一次调用完成检查/记录/告警 |
 | ModelRegistry | `easymlops.core.registry`（v0.2.21） | 模型注册表：版本自增注册（完整 pickle）、production 指针 + 指标门禁（gate 回调拒绝不达标版本）、rollback 一键回滚、production 保护删除；与 DriftMonitor/audit_leakage 组成发布闭环。CI：.github/workflows/ci.yml（py3.8，12 套件轻量子集） |
+| XGB/CatBoost 四件套 | `easymlops.table.classification/regression`（v0.2.21） | XGBoost/CatBoost 分类回归（sklearn API，objective/loss 自动按任务覆盖）：与 LGBM 并列成三引擎，StackingClassification 可多引擎组合（实测三引擎 stacking AUC 0.999）；需 xgboost>=1.7/catboost>=1.2（老版本与新 pandas 不兼容） |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）

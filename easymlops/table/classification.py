@@ -489,3 +489,112 @@ class BernoulliNBClassification(ClassificationBase):
 
     def udf_set_params(self, params: dict_type):
         self.nb = params["nb"]
+
+
+class XGBClassification(ClassificationBase):
+    """
+    XGBoost 分类模型（v0.2.21 新增，sklearn API）。
+
+    Args:
+        y: 目标变量
+        native_init_params: XGBClassifier init 参数（objective 自动按类别数覆盖）
+        native_fit_params: fit 参数透传（如 sample_weight）
+        **kwargs: 其他父类参数
+
+    Example:
+        >>> model = XGBClassification(y=y_train, native_init_params={"n_estimators": 100})
+        >>> model.fit(train_df)
+    """
+
+    def __init__(self, y=None, native_init_params=None, native_fit_params=None, **kwargs):
+        super().__init__(y=y, **kwargs)
+        self.native_init_params = dict(native_init_params or {})
+        self.native_fit_params = dict(native_fit_params or {})
+        if self.num_class == 2:
+            self.native_init_params["objective"] = "binary:logistic"
+        else:
+            self.native_init_params["objective"] = "multi:softprob"
+            self.native_init_params["num_class"] = self.num_class
+        self.native_init_params.setdefault("verbosity", 0)
+        self.xgb_model = None
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        import xgboost as xgb
+        self.xgb_model = xgb.XGBClassifier(**self.native_init_params)
+        self.xgb_model.fit(s, np.asarray(self.y, dtype=np.int64),
+                           **self.native_fit_params)
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        proba = self.xgb_model.predict_proba(s)
+        return pd.DataFrame(proba,
+                            columns=[self.id2label.get(i, i)
+                                     for i in range(proba.shape[1])],
+                            index=s.index)
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        input_dataframe = pd.DataFrame([s])[self.cols]
+        return self.udf_transform(input_dataframe, **kwargs).to_dict("records")[0]
+
+    def udf_get_params(self) -> dict_type:
+        return {"xgb_model": self.xgb_model,
+                "native_init_params": self.native_init_params,
+                "native_fit_params": self.native_fit_params}
+
+    def udf_set_params(self, params: dict_type):
+        self.xgb_model = params["xgb_model"]
+        self.native_init_params = params["native_init_params"]
+        self.native_fit_params = params["native_fit_params"]
+
+
+class CatBoostClassification(ClassificationBase):
+    """
+    CatBoost 分类模型（v0.2.21 新增，sklearn API）。
+
+    Args:
+        y: 目标变量
+        native_init_params: CatBoostClassifier init 参数
+        native_fit_params: fit 参数透传（如 sample_weight）
+        **kwargs: 其他父类参数
+    """
+
+    def __init__(self, y=None, native_init_params=None, native_fit_params=None, **kwargs):
+        super().__init__(y=y, **kwargs)
+        self.native_init_params = dict(native_init_params or {})
+        self.native_init_params["loss_function"] = "MultiClass" \
+            if self.num_class > 2 else "Logloss"
+        self.native_init_params["classes_count"] = self.num_class \
+            if self.num_class > 2 else None
+        self.native_init_params.setdefault("verbose", 0)
+        self.native_init_params = {k: v for k, v in self.native_init_params.items()
+                                   if v is not None}
+        self.native_fit_params = dict(native_fit_params or {})
+        self.cat_model = None
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        from catboost import CatBoostClassifier
+        self.cat_model = CatBoostClassifier(**self.native_init_params)
+        self.cat_model.fit(s, np.asarray(self.y, dtype=np.int64),
+                           **self.native_fit_params)
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        proba = self.cat_model.predict_proba(s)
+        return pd.DataFrame(proba,
+                            columns=[self.id2label.get(i, i)
+                                     for i in range(proba.shape[1])],
+                            index=s.index)
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        input_dataframe = pd.DataFrame([s])[self.cols]
+        return self.udf_transform(input_dataframe, **kwargs).to_dict("records")[0]
+
+    def udf_get_params(self) -> dict_type:
+        return {"cat_model": self.cat_model,
+                "native_init_params": self.native_init_params,
+                "native_fit_params": self.native_fit_params}
+
+    def udf_set_params(self, params: dict_type):
+        self.cat_model = params["cat_model"]
+        self.native_init_params = params["native_init_params"]
+        self.native_fit_params = params["native_fit_params"]

@@ -116,6 +116,8 @@
 | 类名 | 说明 | 关键参数 |
 |------|------|---------|
 | LGBMClassification | LightGBM | y, use_faster_predictor, weight（样本权重，长度=y） |
+| XGBClassification | XGBoost（v0.2.21，sklearn API，objective 按类别数自动覆盖；实测 AUC 0.997） | y, native_init_params, native_fit_params |
+| CatBoostClassification | CatBoost（v0.2.21，sklearn API，loss 自动 MultiClass/Logloss；实测 AUC 1.000） | y, native_init_params, native_fit_params |
 | LogisticRegressionClassification | 逻辑回归 | label |
 | SVMClassification | SVM | label |
 | DecisionTreeClassification | 决策树 | label |
@@ -130,6 +132,8 @@
 | 类名 | 说明 | 关键参数 |
 |------|------|---------|
 | LGBMRegression | LightGBM | y, use_faster_predictor, weight（样本权重，长度=y） |
+| XGBRegression | XGBoost（v0.2.21，sklearn API） | y, native_init_params, native_fit_params |
+| CatBoostRegression | CatBoost（v0.2.21，sklearn API） | y, native_init_params, native_fit_params |
 | LogisticRegression | 逻辑回归 | label |
 | LinearRegression | 线性回归 | label |
 | RidgeRegression | 岭回归 | label |
