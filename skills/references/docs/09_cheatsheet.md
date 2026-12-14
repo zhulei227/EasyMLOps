@@ -499,7 +499,14 @@ TargetEncoding 新增：`smoothing_k`（标准平滑 (count*mean+k*global)/(coun
 | OllamaLLM | Ollama模型 |
 | SparkLLM | 讯飞Spark模型 |
 | ZhiPuLLM | 智谱模型 |
-| KimiLLM | 月之暗面模型 |
+| KimiLLM | 月之暗面模型（api_key 默认读 MOONSHOT_API_KEY 环境变量） |
+
+## 监控 (core)
+
+| 类名 | 说明 |
+|------|------|
+| Tracker | 训练监控：pipeline.fit(x, tracker=Tracker(...))，swanlab cloud/offline/disabled，未装自动 no-op |
+| DriftMonitor | 线上漂移监控（v0.2.21）：对抗验证 shift_auc + 列级 std 漂移 + 质量门禁 → tracker 记录 + 告警回调；check() 返回报告，watch() 一次调用完成 | reference_df, tracker, alert_callback, shift_auc_max(0.7), drift_std_ratio(0.5) |
 
 ## YOLO 视觉任务 (yolo)
 

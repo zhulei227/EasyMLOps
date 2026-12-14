@@ -312,6 +312,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | audit_leakage | `easymlops.table.validation`（v0.2.18，第五波挖掘） | 数据泄漏审计：目标泄漏/分布漂移(std 归一)/时间乱序/重复行四类检查；第五波语料最高热度（80 次/34 篇） |
 | WaveletFeaturePipe | `easymlops.ts.features`（v0.2.18，第五波挖掘，需 PyWavelets） | 滚动窗小波分解能量占比（approx + detail_1..L，和为 1），对突变/非平稳比 FFT 更敏感；批量/单条口径一致 |
 | TabularMLP early stopping | `easymlops.table.nn`（v0.2.19，第五波挖掘） | `early_stop_patience` 启用（划 eval_fraction 验证集，patience 轮无改善停止并恢复最佳权重），默认关闭；LGBM sample_weight 经 native_fit_params 透传 |
+| DriftMonitor | `easymlops.core.monitor`（v0.2.21） | 线上漂移监控闭环：参考数据 + 线上数据 → 对抗验证 shift_auc + 列级 std 漂移 + 质量门禁 → tracker 记录 + 告警回调；`watch()` 一次调用完成检查/记录/告警 |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）
