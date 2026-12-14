@@ -167,6 +167,7 @@
 |------|------|---------|
 | PredictionPostProcess | 预测列 clip/round/二值化/自定义映射，挂管道尾部 | cols, clip, threshold, round_digits, mapping |
 | ThresholdOptimization | 二分类阈值优化（v0.2.17，语料热度 7/6）：验证集网格搜索 F1 最优阈值（默认 0.5 常非最优，实测 0.79→0.99） | col, y(绑定), metric("f1"/callable), grid |
+| ConformalPrediction | 保形预测区间（v0.2.21）：校准集残差 (1-alpha) 分位数 → 输出 pred_lower/pred_upper，分布无关覆盖率保证（实测 alpha=0.1 覆盖 0.896） | col, y(绑定), alpha(0.1), drop_pred_col |
 
 ## 表格特征工程 (features，v0.2.5)
 

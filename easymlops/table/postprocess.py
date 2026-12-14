@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import math
+
 import pandas as pd
 
 from easymlops.table.core import *
@@ -170,3 +172,82 @@ class ThresholdOptimization(TablePipeObjectBase):
         self.drop_origin_cols = params["drop_origin_cols"]
         self.best_threshold_ = params["best_threshold"]
         self.best_score_ = params["best_score"]
+
+
+class ConformalPrediction(TablePipeObjectBase):
+    """
+    保形预测区间（v0.2.21 新增，split conformal）：在独立校准集上计算残差的
+    (1-alpha) 分位数 q，transform 时输出预测区间 `[pred - q, pred + q]`——
+    有限样本下提供分布无关的覆盖率保证（约 1-alpha 的真实值落入区间）。
+    与 ThresholdOptimization/TemperatureCalibrator 同属"可信输出"层。
+
+    Args:
+        col: 模型预测列名
+        y: 校准集真实标签（构造时绑定）
+        alpha: 失败率（默认 0.1 → 区间覆盖约 90%）
+        drop_pred_col: 是否保留原预测列（保留时可同时输出点估计）
+        **kwargs: 其他父类参数
+
+    Example:
+        >>> from easymlops.table.postprocess import ConformalPrediction
+        >>> cp = ConformalPrediction(col="pred", y=calib_labels, alpha=0.1)
+        >>> cp.fit(calib_df)                    # 拟合残差分位数
+        >>> out = cp.transform(test_pred_df)    # 追加 pred_lower/pred_upper
+    """
+
+    def __init__(self, col, y=None, alpha=0.1, drop_pred_col=False, **kwargs):
+        super().__init__(**kwargs)
+        self.col = col
+        self.y = None if y is None else pd.Series(y).reset_index(drop=True)
+        self.alpha = float(alpha)
+        if not 0.0 < self.alpha < 1.0:
+            raise Exception("alpha must be in (0, 1)")
+        self.drop_pred_col = bool(drop_pred_col)
+        self.q_ = None
+
+    def udf_fit(self, s: dataframe_type, **kwargs):
+        if self.y is None:
+            raise Exception("ConformalPrediction requires y (calibration labels) "
+                            "bound at construction")
+        pred = pd.to_numeric(s[self.col], errors="coerce").reset_index(drop=True)
+        y_true = np.asarray(self.y, dtype=float)[:len(pred)]
+        mask = pred.notna().values
+        residuals = np.abs(y_true[mask] - pred.values[mask])
+        # split conformal: ceil((n+1)(1-alpha))/n 分位数
+        n = len(residuals)
+        level = min(1.0, math.ceil((n + 1) * (1 - self.alpha)) / n)
+        self.q_ = float(np.quantile(residuals, level))
+        return self
+
+    def udf_transform(self, s: dataframe_type, **kwargs) -> dataframe_type:
+        if self.q_ is None:
+            raise Exception("ConformalPrediction is not fitted")
+        result = s.copy()
+        pred = pd.to_numeric(result[self.col], errors="coerce")
+        result["{}_lower".format(self.col)] = pred - self.q_
+        result["{}_upper".format(self.col)] = pred + self.q_
+        if self.drop_pred_col:
+            result = result.drop(columns=[self.col])
+        return result
+
+    def udf_transform_single(self, s: dict_type, **kwargs) -> dict_type:
+        result = dict(s)
+        try:
+            pred = float(s[self.col])
+        except (KeyError, TypeError, ValueError):
+            return result
+        result["{}_lower".format(self.col)] = pred - self.q_
+        result["{}_upper".format(self.col)] = pred + self.q_
+        if self.drop_pred_col:
+            result.pop(self.col, None)
+        return result
+
+    def udf_get_params(self) -> dict_type:
+        return {"col": self.col, "alpha": self.alpha,
+                "drop_pred_col": self.drop_pred_col, "q": self.q_}
+
+    def udf_set_params(self, params: dict_type):
+        self.col = params["col"]
+        self.alpha = params["alpha"]
+        self.drop_pred_col = params["drop_pred_col"]
+        self.q_ = params["q"]
