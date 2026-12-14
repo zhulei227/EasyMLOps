@@ -315,6 +315,11 @@ The Table Pipeline is the core module for tabular data processing.
 | **ThresholdOptimization** | Binary F1-optimal threshold search post-processing (v0.2.17) |
 | **audit_leakage** | Data leakage audit: target leakage / distribution drift / time order / duplicate rows (v0.2.18) |
 | **WaveletFeaturePipe** | Time-series rolling-window wavelet energy features (v0.2.18, requires PyWavelets) |
+| **ModelRegistry** | Model registry: auto-increment versions / production metric gate / one-click rollback (v0.2.21, `easymlops.core.registry`) |
+| **DriftMonitor** | Online drift monitoring loop: adversarial validation + column drift + quality gate → tracker alerts (v0.2.21, `easymlops.core.monitor`, complementary to the per-column PSI DriftMonitorPipe) |
+| **XGBClassification / XGBRegression** | XGBoost classification/regression (v0.2.21, sklearn API) |
+| **CatBoostClassification / CatBoostRegression** | CatBoost classification/regression (v0.2.21, sklearn API), three-engine stacking with LGBM |
+| **ConformalPrediction** | Conformal prediction intervals: distribution-free coverage guarantee (v0.2.21, alpha=0.1 measured coverage 0.896) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end

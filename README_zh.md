@@ -315,6 +315,11 @@ table.transform_single(x_test.to_dict("record")[0])
 | **ThresholdOptimization** | 二分类 F1 最优阈值搜索后处理（v0.2.17） |
 | **audit_leakage** | 数据泄漏审计：目标泄漏/分布漂移/时间乱序/重复行四类检查（v0.2.18） |
 | **WaveletFeaturePipe** | 时序滚动窗小波分解能量特征（v0.2.18，需 PyWavelets） |
+| **ModelRegistry** | 模型注册表：版本自增注册 / production 指标门禁 / 一键回滚（v0.2.21，`easymlops.core.registry`） |
+| **DriftMonitor** | 线上漂移监控闭环：对抗验证 + 列级漂移 + 质量门禁 → tracker 告警（v0.2.21，`easymlops.core.monitor`，与 DriftMonitorPipe 逐列 PSI 互补） |
+| **XGBClassification / XGBRegression** | XGBoost 分类回归（v0.2.21，sklearn API） |
+| **CatBoostClassification / CatBoostRegression** | CatBoost 分类回归（v0.2.21，sklearn API），与 LGBM 三引擎 stacking |
+| **ConformalPrediction** | 保形预测区间：分布无关覆盖率保证（v0.2.21，实测 alpha=0.1 覆盖 0.896） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
 > `docs/table_pipes_demo.ipynb`，验收测试见 `tests/test_*_pipes.py`。
