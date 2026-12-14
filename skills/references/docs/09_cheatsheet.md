@@ -507,6 +507,7 @@ TargetEncoding 新增：`smoothing_k`（标准平滑 (count*mean+k*global)/(coun
 |------|------|
 | Tracker | 训练监控：pipeline.fit(x, tracker=Tracker(...))，swanlab cloud/offline/disabled，未装自动 no-op |
 | DriftMonitor | 线上漂移监控（v0.2.21）：对抗验证 shift_auc + 列级 std 漂移 + 质量门禁 → tracker 记录 + 告警回调；check() 返回报告，watch() 一次调用完成 | reference_df, tracker, alert_callback, shift_auc_max(0.7), drift_std_ratio(0.5) |
+| ModelRegistry | 模型注册表（v0.2.21）：版本自增注册(完整 pickle 落盘)/production 指针+指标门禁(gate(metrics)->bool)/回滚/版本清单/production 保护删除 | registry_dir; register/set_production/load/rollback/list_versions |
 
 ## YOLO 视觉任务 (yolo)
 
