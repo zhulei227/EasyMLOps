@@ -55,6 +55,7 @@ class LoRAFineTuner(object):
         self.model_ = None
         self.tokenizer_ = None
         self.adapter_dir_ = None
+        self._agent = None
 
     # ---- 自动适配 ----
 
@@ -252,10 +253,8 @@ class LoRAFineTuner(object):
         if model_dir and os.path.exists(os.path.join(model_dir, "config.json")):
             with open(os.path.join(model_dir, "config.json"), encoding="utf-8") as f:
                 model_type = json.load(f).get("model_type", "unknown")
-        if model_type in ("modernbert", "bert", "mmbert"):
-            raise Exception("decision-model fine-tuning for '{}' requires the official "
-                            "training recipe (see laya fine-tuning notebooks); "
-                            "auto_adapt()+train_sft covers causal-LM backbones".format(model_type))
+        if model_type in ("modernbert", "bert", "mmbert", "laya"):
+            return self._train_laya_decision(samples, output_dir, **train_kwargs)
         # causal 系: 决策样本转 SFT 文本
         sft_samples = []
         for s in samples:
@@ -266,6 +265,137 @@ class LoRAFineTuner(object):
         return self.train_sft(sft_samples, output_dir=output_dir, **train_kwargs)
 
     # ---- 权重管理 ----
+
+    # ---- laya 系(modernbert 决策模型)真实 LoRA 训练 ----
+
+    def _laya_agent(self):
+        """加载 laya Agent（modernbert 决策模型本体）。
+
+        注意必须用 HF repo id——Agent 内部处理 encoder/tokenizer 子目录，
+        传本地缓存根目录会读到顶层 config.json(model_type='laya') 而失败。
+        """
+        if getattr(self, "_agent", None) is None:
+            from laya.agent import Agent
+            self._agent = Agent(self.model_id)
+        return self._agent
+
+    def _train_laya_decision(self, samples, output_dir, **train_kwargs):
+        """modernbert 决策模型真实 LoRA 微调（laya DecisionModel 5 输入契约）。
+
+        训练目标: 每个 question 的 marker 选项段 CE（answers[q].choice 为目标）。
+        样本格式(Jev 契约): [{"state", "questions", "answers"}]，
+        answers[q].choice 必须在 questions[q].criteria 的 keys 中。
+
+        Args:
+            samples: Jev 契约样本列表
+            output_dir: adapter 输出目录
+            **train_kwargs: epochs(默认 3), lr(默认 2e-4)
+
+        Returns:
+            dict: {"output_dir", "target_modules", "trainable_params",
+                   "total_params", "epoch_losses"}
+        """
+        import torch
+        import torch.nn as nn
+        import torch.nn.functional as F
+        from peft import LoraConfig, get_peft_model
+
+        agent = self._laya_agent()
+        laya_common = __import__("laya.common", fromlist=["build_sequence",
+                                                          "collate_items",
+                                                          "render_options",
+                                                          "QTYPES"])
+        device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        model = agent.model.to(device)
+
+        # LoRA 注入 encoder 的注意力线性层
+        target = []
+        for name, mod in model.named_modules():
+            if "encoder" in name and isinstance(mod, nn.Linear):
+                target.append(name.split(".")[-1])
+        target = sorted(set(target))
+        if not target:
+            raise Exception("no encoder Linear modules found for LoRA injection")
+        lcfg = LoraConfig(r=self.lora_rank, lora_alpha=self.lora_alpha,
+                          lora_dropout=self.lora_dropout,
+                          target_modules=target, bias="none")
+        pmodel = get_peft_model(model, lcfg)
+        trainable = sum(p.numel() for p in pmodel.parameters() if p.requires_grad)
+        total = sum(p.numel() for p in pmodel.parameters())
+
+        epochs = int(train_kwargs.get("epochs", 3))
+        lr = float(train_kwargs.get("lr", 2e-4))
+        max_len = agent.cfg.get("max_len", 512)
+        head_max_len = agent.cfg.get("head_max_len", 192)
+        opt = torch.optim.AdamW([p for p in pmodel.parameters()
+                                 if p.requires_grad], lr=lr)
+
+        epoch_losses = []
+        for ep in range(epochs):
+            pmodel.train()
+            ep_loss = 0.0
+            n_steps = 0
+            for s in samples:
+                items, targets = [], []
+                for qid in s["questions"].keys():
+                    q = agent._to_internal(s["questions"][qid])
+                    seq, markers = laya_common.build_sequence(agent.tok, s["state"], q,
+                                                  max_len, head_max_len)
+                    # render_options 产出 "key: desc" 字符串, 目标 index
+                    # 用 criteria keys 顺序(与 markers 顺序一致)
+                    opt_keys = list(q["crit"].keys())
+                    choice = (s["answers"].get(qid) or {}).get("choice")
+                    if choice not in opt_keys:
+                        raise Exception("sample answer choice '{}' not in "
+                                        "options for question '{}'".format(
+                                            choice, qid))
+                    items.append({"ids": seq, "markers": markers,
+                                  "qtype": laya_common.QTYPES[q["t"]]})
+                    targets.append(opt_keys.index(choice))
+                b = laya_common.collate_items([items], agent.tok.pad_token_id)
+                logits, _ = pmodel(
+                    b["input_ids"].to(device), b["attention_mask"].to(device),
+                    b["marker_pos"].to(device), b["marker_mask"].to(device),
+                    b["qtype"].to(device))
+                loss = 0.0
+                for r, (tgt, it) in enumerate(zip(targets, items)):
+                    n_opts = len(it["markers"])
+                    loss = loss + F.cross_entropy(
+                        logits[r:r + 1, :n_opts],
+                        torch.tensor([tgt], device=device))
+                loss = loss / max(1, len(items))
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                ep_loss += float(loss.detach())
+                n_steps += 1
+            epoch_losses.append(ep_loss / max(1, n_steps))
+            print("[laya-lora] epoch {}/{} loss={:.4f}".format(
+                ep + 1, epochs, epoch_losses[-1]))
+
+        os.makedirs(output_dir, exist_ok=True)
+        pmodel.save_pretrained(output_dir)
+        agent.tok.save_pretrained(os.path.join(output_dir, "tokenizer"))
+        self.adapter_dir_ = output_dir
+        self.model_ = pmodel
+        return {"output_dir": output_dir, "target_modules": target,
+                "trainable_params": trainable, "total_params": total,
+                "epoch_losses": epoch_losses}
+
+    def load_laya_adapter(self, adapter_dir):
+        """把保存的 LoRA adapter 装回 laya Agent（推理用）。
+
+        Returns:
+            laya Agent 实例（agent.model 已挂 adapter，可直接
+            agent.system_one(state, questions) 或经 DecisionModelPipe 使用）。
+        """
+        from peft import PeftModel
+        agent = self._laya_agent()
+        agent.model = PeftModel.from_pretrained(agent.model, adapter_dir)
+        agent.model.eval()
+        self.adapter_dir_ = adapter_dir
+        self.model_ = agent.model
+        return agent
 
     def load_adapter(self, adapter_dir):
         """加载已保存的 LoRA adapter（推理用）。"""
