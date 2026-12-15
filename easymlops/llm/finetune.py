@@ -342,8 +342,9 @@ class LoRAFineTuner(object):
                     seq, markers = laya_common.build_sequence(agent.tok, s["state"], q,
                                                   max_len, head_max_len)
                     # render_options 产出 "key: desc" 字符串, 目标 index
-                    # 用 criteria keys 顺序(与 markers 顺序一致)
-                    opt_keys = list(q["crit"].keys())
+                    # 用 criteria 顺序(与 markers 顺序一致);
+                    # choice 的 criteria 是 dict(取 keys), score 是 list
+                    opt_keys = list(q["crit"].keys())                         if isinstance(q["crit"], dict) else list(q["crit"])
                     choice = (s["answers"].get(qid) or {}).get("choice")
                     if choice not in opt_keys:
                         raise Exception("sample answer choice '{}' not in "
