@@ -71,7 +71,7 @@
 | LabelEncoding | 标签编码 | cols |
 | OneHotEncoding | 独热编码 | cols |
 | TargetEncoding | 目标编码 | cols, y |
-| WOEEncoding | WOE编码 | cols, y |
+| WOEEncoding | WOE编码（风控经典，语料热度 19/6）：`WOE = ln(good% / bad%)`（坏率高类别为负），woe_map_detail/show_detail 查明细；测试已补齐（second_pipes） | cols, y(绑定), drop_col, error_value |
 
 ## 降维 (decomposition)
 
