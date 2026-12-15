@@ -1,4 +1,4 @@
-__version__ = "0.2.24"
+__version__ = "0.2.25"
 
 from .table.core import TablePipeLine
 from .nlp.core import NLPPipeline
