@@ -92,6 +92,23 @@ check("mix_both_filled", mout["intent_pred"] in ("refund", "other") and
       "intent={} urgency={} lvl0={}".format(
           mout["intent_pred"], mout["urgency_pred"], mout["urgency_lvl0"]))
 
+# ============ 6. noul 题 ============
+print("=== 6. noul question ===")
+npipe = DecisionModelPipe(questions=[{"name": "is_angry", "type": "noul",
+                                      "instructions": "angry tone"}],
+                          backend="laya", state_col="state")
+npipe.fit(pd.DataFrame({"state": ["warmup"]}))
+nout = npipe.transform_single(
+    {"state": "This is UNACCEPTABLE, I want my money back NOW!!!"})
+ncalm = npipe.transform_single({"state": "hello, just a friendly question"})
+check("noul_filled", nout["is_angry_p"] is not None and
+      ncalm["is_angry_p"] is not None,
+      "angry={} calm={}".format(nout["is_angry_p"], ncalm["is_angry_p"]))
+if None not in (nout["is_angry_p"], ncalm["is_angry_p"]):
+    check("noul_semantic", nout["is_angry_p"] > ncalm["is_angry_p"],
+          "angry={:.3f} > calm={:.3f}".format(nout["is_angry_p"],
+                                              ncalm["is_angry_p"]))
+
 print("")
 print("================ SUMMARY ================")
 print("PASS: {}, FAIL: {}".format(len(PASS), len(FAIL)))

@@ -136,6 +136,10 @@ class DecisionModelPipe(OCRPipeObjectBase):
                 if not probabilities.get(qname) and \
                         isinstance(ans.get("probabilities"), dict):
                     probabilities[qname] = ans["probabilities"]
+            elif qtype == "noul" and isinstance(ans, dict):
+                # laya noul: {noul: p, confidence} → 补 p 键给 _expand
+                if "p" not in ans and isinstance(ans.get("noul"), (int, float)):
+                    ans["p"] = ans["noul"]
         return {"answers": answers, "probabilities": probabilities}
 
     def _call_service(self, state: str) -> dict:
