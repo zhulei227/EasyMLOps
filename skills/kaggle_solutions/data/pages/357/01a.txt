@@ -1,6 +1,6 @@
 url: https://www.kaggle.com/c/santa-2019-revenge-of-the-accountants/discussion/126380
 fetched: 2026-12-15
-chars: 11117
+chars: 11474
 
 menu
 Skip to
@@ -41,750 +41,77 @@ This is a (short?) description of what we did to find the best known solution fo
 
 Our basic solution approach is very similar to the original Santa challenge and the same that many teams used. We linearized the objective function and solved the resulting MIP using Gurobi (actually the incredible Christmas elves at Gurobi released the latest version just before the challenge started, this cannot be a coincidence … ;)). For completeness we show the full model.
 
-First, the assignment of each family to each day is pretty straightforward. For each family 
-𝑓
-∈
-𝐹
- and each day 
-𝑑
-∈
-𝐷
- we introduce a binary variable
+First, the assignment of each family to each day is pretty straightforward. For each family \(f \in F\) and each day \(d \in D\) we introduce a binary variable
 
-𝑥
-𝑓
-,
-𝑑
-∈
-{
-0
-,
-1
-}
-,
-𝑓
-∈
-𝐹
-,
-𝑑
-∈
-𝐷
+\[x_{f,d} \in \{0,1\}, f \in F, d \in D\]
 
-representing the assignment of family 
-𝑓
- to day 
-𝑑
-. Each family must be assigned exactly once
+representing the assignment of family \(f \) to day \(d\). Each family must be assigned exactly once
 
-∑
-𝑑
-∈
-𝐷
-𝑥
-𝑓
-,
-𝑑
-=
-1
-,
-𝑓
-∈
-𝐹
+\[\sum_{d \in D} x_{f,d} = 1, f \in F\]
 
 The matching objective simply depends on the day each family is assigned to:
 
-matching: 
-∑
-𝑓
-∈
-𝐹
-∑
-𝑑
-∈
-𝐷
-𝑥
-𝑓
-,
-𝑑
-⋅
-𝑐
-𝑓
-,
-𝑑
+\[\text{matching: } \sum_{f \in F} \sum_{d \in D} x_{f,d} \cdot c_{f,d} \]
 
-where 
-𝑐
-𝑓
-,
-𝑑
-, 
-𝑓
-∈
-𝐹
-, 
-𝑑
-∈
-𝐷
-, denotes the assignment cost for family 
-𝑓
-∈
-𝐹
- to day 
-𝑑
-∈
-𝐷
-.
+where \(c_{f,d}\), \(f \in F\), \(d \in D\), denotes the assignment cost for family \(f \in F\) to day \(d \in D\).
 
-Then we need the number of persons assigned to each day. Let 
-𝑝
-𝑓
-, 
-𝑓
-∈
-𝐹
-, denote the number of persons of family 
-𝑓
-∈
-𝐹
-, then the (integer) variable
+Then we need the number of persons assigned to each day. Let \(p_f\), \(f \in F\), denote the number of persons of family \(f \in F\), then the (integer) variable
 
-𝑛
-𝑑
-∈
-{
-125
-,
-…
-,
-300
-}
-,
-𝑑
-∈
-𝐷
+\[n_d \in \{125, \ldots, 300\}, d \in D\]
 
-denotes the number of persons assigned to day 
-𝑑
-∈
-𝐷
-. The correct number is found using the following constraints:
+denotes the number of persons assigned to day \(d \in D\). The correct number is found using the following constraints:
 
-𝑛
-𝑑
-=
-∑
-𝑓
-∈
-𝐹
-𝑝
-𝑓
-⋅
-𝑥
-𝑓
-,
-𝑑
-,
-𝑑
-∈
-𝐷
+\[n_d = \sum_{f \in F} p_f \cdot x_{f,d}, d \in D\]
 
-This was the easy part. Now we need to model the non-linear penalty. The basic observation is that each term of the penalty objective depends only on two values: 
-𝑁
-𝑑
- and 
-𝑁
-𝑑
-+
-𝑖
- for 
-𝑖
-=
-1
-,
-…
-,
-5
- (the original Santa challenge had only the terms for 
-𝑖
-=
-1
-) and each 
-𝑁
-𝑑
- can only take the values 
-𝑉
-:=
-{
-125
-,
-…
-,
-300
-}
-. As many had realized, this can be linearized as follows:
+This was the easy part. Now we need to model the non-linear penalty. The basic observation is that each term of the penalty objective depends only on two values: \(N_d\) and \(N_{d+i}\) for \(i=1, \ldots, 5\) (the original Santa challenge had only the terms for \(i=1\)) and each \(N_d\) can only take the values \(V := \{125, \ldots, 300\}\). As many had realized, this can be linearized as follows:
 
-First we introduce binary variables 
-𝑛
-𝑑
-,
-𝑣
-, 
-𝑑
-∈
-𝐷
-, 
-𝑣
-∈
-𝑉
- with 
-𝑛
-𝑑
-,
-𝑣
-=
-1
- if and only if 
-𝑛
-𝑑
-=
-𝑣
- (if exactly 
-𝑣
- persons have been assigned to day 
-𝑑
-). Because 
-𝑛
-𝑑
- has exactly one value we add the constraints
+First we introduce binary variables \(n_{d,v}\), \(d \in D\), \(v \in V\) with \(n_{d,v} = 1\) if and only if \(n_d = v\) (if exactly \(v\) persons have been assigned to day \(d\)). Because \(n_d\) has exactly one value we add the constraints
 
-∑
-𝑣
-∈
-𝑉
-𝑛
-𝑑
-,
-𝑣
-=
-1
-,
-𝑑
-∈
-𝐷
-.
+\[\sum_{v \in V} n_{d,v} = 1, d \in D.\]
 
-The 
-𝑛
-𝑑
-,
-𝑣
- and the 
-𝑛
-𝑑
- variables are then connected using
+The \(n_{d,v}\) and the \(n_d\) variables are then connected using
 
-𝑛
-𝑑
-=
-∑
-𝑣
-∈
-𝑉
-𝑣
-⋅
-𝑛
-𝑑
-,
-𝑣
-,
-𝑑
-∈
-𝐷
+\[n_d = \sum_{v \in V} v \cdot n_{d,v}, d \in D\]
 
-As said before, each term of the penalty objective depends only on the value of two variables 
-𝑛
-𝑑
- and 
-𝑛
-𝑑
-+
-𝑖
- or, equivalently, on 
-𝑛
-𝑑
-,
-𝑣
- and 
-𝑛
-𝑑
-+
-𝑖
-,
-𝑣
-′
-. Let 
-𝑐
-𝑚
-,
-𝑚
-′
-,
-𝑖
- be the value of one penalty term if 
-𝑛
-𝑑
-=
-𝑚
- and 
-𝑛
-𝑑
-+
-𝑖
-=
-𝑚
-′
- for some 
-𝑑
-∈
-𝐷
-. Then the penalty objective is
+As said before, each term of the penalty objective depends only on the value of two variables \(n_d\) and \(n_{d+i}\) or, equivalently, on \(n_{d,v}\) and \(n_{d+i,v'}\). Let \(c_{m,m',i}\) be the value of one penalty term if \(n_d = m\) and \(n_{d+i} = m'\) for some \(d \in D\). Then the penalty objective is
 
-∑
-𝑑
-∈
-𝐷
-∑
-𝑖
-=
-1
-5
-∑
-𝑚
-∈
-𝑉
-∑
-𝑚
-′
-∈
-𝑉
-𝑛
-𝑑
-,
-𝑚
-⋅
-𝑛
-𝑑
-+
-𝑖
-,
-𝑚
-′
-⋅
-𝑐
-𝑚
-,
-𝑚
-′
-,
-𝑖
+\[\sum_{d \in D} \sum_{i=1}^5 \sum_{m \in V} \sum_{m' \in V} n_{d,m} \cdot n_{d+i,m'} \cdot c_{m,m',i}\]
 
-(In the original problem only the terms for i=1 appeared). Of course, this is not a linear objective yet (because of 
-𝑛
-𝑑
-,
-𝑚
-⋅
-𝑛
-𝑑
-+
-𝑖
-,
-𝑚
-′
-. The standard approach is to introduce a new binary variable representing each product
+(In the original problem only the terms for i=1 appeared). Of course, this is not a linear objective yet (because of \(n_{d,m} \cdot n_{d+i,m'}\). The standard approach is to introduce a new binary variable representing each product
 
-𝑦
-𝑑
-,
-𝑖
-,
-𝑚
-,
-𝑚
-′
-=
-𝑛
-𝑑
-,
-𝑚
-⋅
-𝑛
-𝑑
-+
-𝑖
-,
-𝑚
-′
-,
-𝑑
-∈
-𝐷
-,
-𝑖
-=
-1
-,
-…
-,
-5
-,
-𝑚
-,
-𝑚
-′
-∈
-𝑉
+\[y_{d,i,m,m'} = n_{d,m} \cdot n_{d+i,m'}, d \in D, i=1, \ldots, 5, m,m' \in V\]
 
-This is still a non-linear constraint, but because exactly one of the 
-𝑛
-𝑑
-,
-⋅
- and one of the 
-𝑛
-𝑑
-+
-𝑖
-,
-⋅
- is one, these constraints can be replaced by
+This is still a non-linear constraint, but because exactly one of the \(n_{d,\cdot}\) and one of the \(n_{d+i,\cdot}\) is one, these constraints can be replaced by
 
-𝑛
-𝑑
-,
-𝑚
-=
-∑
-𝑚
-′
-∈
-𝑉
-𝑦
-𝑑
-,
-𝑖
-,
-𝑚
-,
-𝑚
-′
-,
-𝑑
-∈
-𝐷
-,
-𝑚
-∈
-𝑉
-,
-𝑖
-=
-1
-,
-…
-,
-5
+\[n_{d,m} = \sum_{m' \in V} y_{d,i,m,m'}, d \in D, m \in V, i=1, \ldots, 5\]
 
 and
 
-𝑛
-𝑑
-+
-𝑖
-,
-𝑚
-′
-=
-∑
-𝑚
-∈
-𝑉
-𝑦
-𝑑
-,
-𝑖
-,
-𝑚
-,
-𝑚
-′
-,
-𝑑
-∈
-𝐷
-,
-𝑚
-′
-∈
-𝑉
-,
-𝑖
-=
-1
-,
-…
-,
-5
+\[n_{d+i,m'} = \sum_{m \in V} y_{d,i,m,m'}, d \in D, m' \in V, i=1, \ldots, 5\]
 
-These constraints say that 
-𝑛
-𝑑
-,
-𝑚
- is one if and only if one of the "product-variables" 
-𝑦
-𝑑
-,
-𝑖
-,
-𝑚
-,
-𝑚
-′
- is one (and similar for 
-𝑛
-𝑑
-+
-𝑖
-,
-𝑚
-′
-). The "true" penalty objective is now
+These constraints say that \(n_{d,m}\) is one if and only if one of the "product-variables" \(y_{d,i,m,m'}\) is one (and similar for \(n_{d+i,m'}\)). The "true" penalty objective is now
 
-penalty: 
-∑
-𝑑
-∈
-𝐷
-∑
-𝑖
-=
-1
-5
-∑
-𝑚
-∈
-𝑉
-∑
-𝑚
-′
-∈
-𝑉
-𝑦
-𝑑
-,
-𝑖
-,
-𝑚
-,
-𝑚
-′
-⋅
-𝑐
-𝑚
-,
-𝑚
-′
-,
-𝑖
+\[\text{penalty: } \sum_{d \in D} \sum_{i=1}^5 \sum_{m \in V} \sum_{m' \in V} y_{d,i,m,m'} \cdot c_{m,m',i}\]
 
-That's basically all. For 
-𝑖
- restricted to 1 the model solves the original problem in reasonable time. There are a few tricks to speed up the computation, but they seem to be required only for the revenge challenge (see below).
+That's basically all. For \(i\) restricted to 1 the model solves the original problem in reasonable time. There are a few tricks to speed up the computation, but they seem to be required only for the revenge challenge (see below).
 
-The main difficulty for the second challenge was that the model gets much bigger (because of 
-𝑖
-=
-1
-,
-…
-,
-5
- and not only 
-𝑖
-=
-1
- we need much more variables for the linearized objective). Furthermore, IP solvers work by solving the LP relaxation of the model first and the larger model seems to be pretty challenging. In fact, Gurobi (and also Cplex) have big numerical trouble with solving the LP relaxation: the barrier algorithm stops with numerical problems, the simplex method takes forever.
+The main difficulty for the second challenge was that the model gets much bigger (because of \(i=1, \ldots, 5\) and not only \(i=1\) we need much more variables for the linearized objective). Furthermore, IP solvers work by solving the LP relaxation of the model first and the larger model seems to be pretty challenging. In fact, Gurobi (and also Cplex) have big numerical trouble with solving the LP relaxation: the barrier algorithm stops with numerical problems, the simplex method takes forever.
 
-This seems to make the problem more difficult. However, looking at the changed objective this is not true, at least from a practical perspective: it seems to be much easier to find good solutions for the second challenge (finding an optimal one and proving that it is optimal is hard). As far as I can tell, the reason why the second challenge seems to be easier is as follows. In the original challenge the penalty objective had a "combinatorial" property. Typically you do not want to have "big jumps" in the number of persons assigned to successive days because a big difference between 
-𝑁
-𝑑
- and 
-𝑁
-𝑑
-+
-1
- causes large penalty costs. However, if 
-𝑁
-𝑑
- and 
-𝑁
-𝑑
-+
-1
- are close, then the penalty costs are very small. (This motivates a simple heuristic: forget about the penalty objective in the MIP and add constraints 
-−
-30
-≤
-𝑁
-𝑑
-−
-𝑁
-𝑑
-+
-1
-≤
-30
- for all d -- this gives you a quite good solution for the original challenge). There is one exception to this "rule": if 
-𝑁
-𝑑
-=
-125
- for some 
-𝑑
-∈
-𝐷
-, then the penalty objective for the term for 
-𝑁
-𝑑
- and 
-𝑁
-𝑑
-+
-1
- is zero, no matter what the value of 
-𝑁
-𝑑
-+
-1
- is. In fact, if you look at the optimal solution of the original problem you will see that the number of persons assigned to successive days typically decreases from 300 to 125 over a few days in relatively small steps and then immediately jumps to 300. In order to find a good (or optimal) solution it is therefore crucial to identify the days which have exactly 125 persons (indeed, these days can be identified quite accurately by just looking at the number of persons that prefer a certain day).
+This seems to make the problem more difficult. However, looking at the changed objective this is not true, at least from a practical perspective: it seems to be much easier to find good solutions for the second challenge (finding an optimal one and proving that it is optimal is hard). As far as I can tell, the reason why the second challenge seems to be easier is as follows. In the original challenge the penalty objective had a "combinatorial" property. Typically you do not want to have "big jumps" in the number of persons assigned to successive days because a big difference between \(N_d\) and \(N_{d+1}\) causes large penalty costs. However, if \(N_d\) and \(N_{d+1}\) are close, then the penalty costs are very small. (This motivates a simple heuristic: forget about the penalty objective in the MIP and add constraints \(-30 \le N_d - N_{d+1} \le 30\) for all d -- this gives you a quite good solution for the original challenge). There is one exception to this "rule": if \(N_d = 125\) for some \(d \in D\), then the penalty objective for the term for \(N_d\) and \(N_{d+1}\) is zero, no matter what the value of \(N_{d+1}\) is. In fact, if you look at the optimal solution of the original problem you will see that the number of persons assigned to successive days typically decreases from 300 to 125 over a few days in relatively small steps and then immediately jumps to 300. In order to find a good (or optimal) solution it is therefore crucial to identify the days which have exactly 125 persons (indeed, these days can be identified quite accurately by just looking at the number of persons that prefer a certain day).
 
-The difference in the new challenge is that because not only 2 days but 6 days in a row are considered, having a single day down to 125 does not make the penalty cost to vanish. In fact, even if 
-𝑁
-𝑑
-=
-125
- and 
-𝑁
-𝑑
-+
-1
-=
-300
- (which would cause zero penalty in the original problem), each possible value for 
-𝑁
-𝑑
-−
-1
- except 
-𝑁
-𝑑
-−
-1
-=
-125
- will cause large penalty costs for either 
-𝑁
-𝑑
-−
-1
- and 
-𝑁
-𝑑
- or 
-𝑁
-𝑑
-−
-1
- and 
-𝑁
-𝑑
-+
-1
-. One would need to have several days with 125 persons in a row in order to get the zero penalty, but given the large number of persons (there are even more than in the original challenge) this is very unlikely. In other words, the "combinatorial" property of the original problem has been wiped out by the new objective.
+The difference in the new challenge is that because not only 2 days but 6 days in a row are considered, having a single day down to 125 does not make the penalty cost to vanish. In fact, even if \(N_d = 125\) and \(N_{d+1} = 300\) (which would cause zero penalty in the original problem), each possible value for \(N_{d-1}\) except \(N_{d-1} = 125\) will cause large penalty costs for either \(N_{d-1}\) and \(N_d\) or \(N_{d-1}\) and \(N_{d+1}\). One would need to have several days with 125 persons in a row in order to get the zero penalty, but given the large number of persons (there are even more than in the original challenge) this is very unlikely. In other words, the "combinatorial" property of the original problem has been wiped out by the new objective.
 
 Knowing this, how do we find a good solution? The key idea is to reduce the model size (by fixing many variables to 0). We did the following:
 
-find a reasonable solution by ignoring the penalty objective and restricting 
-|
-𝑁
-𝑑
-−
-𝑁
-𝑑
-+
-1
-|
- as illustrated above. Because the penalty costs are larger we forced the 
-𝑁
-𝑑
- to be even closer (we used a difference of 10 if I remember correctly).
+find a reasonable solution by ignoring the penalty objective and restricting \(|N_d - N_{d+1}|\) as illustrated above. Because the penalty costs are larger we forced the \(N_d\) to be even closer (we used a difference of 10 if I remember correctly).
 
-Given a solution with assigned number of persons 
-𝑁
-𝑑
-∗
- to each day 
-𝑑
-∈
-𝐷
-, look for a solution where the number of persons for each day does not deviate too much from the given solution. In particular, we added the constraints
+Given a solution with assigned number of persons \(N_d^*\) to each day \(d \in D\), look for a solution where the number of persons for each day does not deviate too much from the given solution. In particular, we added the constraints
 
-𝑛
-𝑑
-,
-𝑣
-=
-0
- for all 
-𝑑
-∈
-𝐷
-,
-𝑣
-∈
-𝑉
- with 
-|
-𝑣
-−
-𝑁
-𝑑
-∗
-|
->
-20
+\[n_{d,v} = 0 \text{ for all } d \in D, v \in V \text{ with } |v - N_d^*| > 20\]
 
 and
 
-𝑁
-𝑑
-∗
-−
-20
-≤
-𝑛
-𝑑
-≤
-𝑁
-𝑑
-∗
-+
-20
-,
-𝑑
-∈
-𝐷
+\[N_d^* - 20 \le n_d \le N_d^* + 20, d \in D\]
 
 Note that you do not have to actually remove variables or so, the preprocessor of your solver will eliminate them for you.
 
