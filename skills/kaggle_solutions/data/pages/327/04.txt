@@ -1,0 +1,279 @@
+url: https://www.kaggle.com/c/freesound-audio-tagging-2019/discussion/96440
+fetched: 2026-12-15
+chars: 9210
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th solution: Multitask Learning, Semi-supervised Learning and Ensemble — Freesound Audio Tagging 2019
+4th solution: Multitask Learning, Semi-supervised Learning and Ensemble
+
+Freesound Audio Tagging 2019
+
+Solution Writeup · 4th place · Jul 12, 2019
+
+We wrote up a technical report of our solution, so you can check our solution in detail when it's published. Here I'd like to describe a brief summary of our solution. Our score is public 0.752 (3rd)/private 0.75787 (4th before pending).
+For this competition, we used 3 strategies mainly.
+
+Multitask learning with noisy labels.
+Semi-supervised learning (SSL) with noisy data.
+Averaging models trained with different time windows. 
+Models
+ResNet34 with log-mel
+EnvNet-v2 with waveform.
+Preprocessing
+128 mels
+128 Hz (347 STFT hop size)
+
+Log-mel is converted from power to dB after all augmentations applied. Thereafter, it is normalized by the mean and standard deviation of each data.
+
+Augmentations
+Log-mel
+Slicing
+MixUp
+Frequency masking
+Gain augmentation
+
+We tried 2, 4 and 8 seconds (256, 512 and 1024 dimensions) as a slicing-length and 4 seconds scores the best. Resizing, warping, time masking and white noise don't work.
+
+Additional slicing
+
+Expecting more strong augmentation effect, after basic slicing, we shorten data samples in a range of 25 - 100% of the basic slicing-length by additional slicing and extend to the basic slicing-length by zero paddings.
+
+Waveform
+Slicing
+MixUp
+Gain augmentaion
+Scaling augmentation
+
+We tried 1.51, 3.02 and 4.54 seconds (66,650, 133,300 and 200,000 dimensions) as a slicing length and 4.54 seconds scores the best.
+
+Training
+ResNet
+Adam
+Cyclic cosine annealing (1e-3 -> 1e-6)
+sigmoid and binary crossentropy
+EnvNet
+SGD
+Cyclic cosine annealing (1e-1 -> 1e-6)
+(sigmoid and binary crossentropy) or (SoftMax and KL-divergence)
+Postprocessing
+
+Prediction using the full length of audio input scores better than prediction using slicing TTA. This may be because important components for classification is concentrated on the beginning part of audio samples. Actually, prediction with slices of the beginning part scores better than prediction with slices of the latter part. We found padding augmentation is effective TTA. This is an augmentation method that applies zero paddings to both sides of audio samples with various length and averages prediction results. We think this method has an effect to emphasize the start and the end part of audio samples.
+
+Multitask learning
+
+In this task, the curated data and noisy data are labeled in a different manner, therefore treating them as the same one makes the model performance worse. To tackle this problem, we used a multitask learning (MTL) approach. The aim of MTL is to get synergy between 2 tasks without reducing the performance of each task. MTL learns features shared between 2 tasks and can be expected to achieve higher performance than learning independently. In our proposal, an encoder architecture learns the features shared between curated and noisy data, and the two separated FC layers learn the difference between the two data. In this way, we can get the advantages of feature learning from noisy data and avoid the disadvantages of noisy label perturbation.
+Multitask module's components:
+FC(1024)-ReLU-DropOut(0.2)-FC(1024)-ReLU-DropOut(0.1)-FC(80)-sigmoid
+we used BCE as a loss function. The loss weight ratio of curated and noisy is set as 1:1. By this method, CV lwlrap improved from 0.829 to 0.849 and score on the public LB increased + 0.021.
+
+Semi-supervised learning
+
+Applying SSL for this competition is difficult because of 2 reasons.
+
+Difference of data distribution between labeled data and unlabeled data.
+Multi-label classification task.
+
+In particular, the method that generates labels online like Mean teacher or MixMatch tends to collapse. We tried pseudo label, Mean Teacher and MixMatch and all of them are not successful.
+Therefore, we propose an SSL method that is robust to data distribution difference and can handle multi-label data. For each noisy data sample, we guess the label using the trained model. The guessed label is sharpened by sharpening function proposed by MixMatch (soft pseudo label). As the temperature of sharpening function, we tried a value of 1, 1.5 or 2 and 2 was the best. Predictions of the trained model are obtained using snapshot ensemble with all the folds and cycle snapshots of 5-fold CV. We used MSE as a loss function. we set loss weight of semi-supervised learning as 20.
+By soft pseudo labeling, The CV lwlrap improved from 0.849 to 0.870. On the other hand, on the public LB, improvement in score was slight (+0.001). We used predictions of all fold models to generate soft pseudo label so that high CV may be because of indirect label leak. However, even if we use labels generated by only the same fold model which has no label leak, CV was improved as compared to one without SSL. The model trained with the soft pseudo label is useful as a component of model averaging (+0.003 on the public LB).
+
+Ensemble
+
+For model averaging, we prepared models trained with various conditions. Especially, we found that averaging with models trained with different time window is effective. We used models below. In order to reduce prediction time, the cycles and padding lengths used for the final submissions and averaging weights were chosen based on CV.
+
+ResNet34 slice=512, MTL
+ResNet34 slice=512, MTL, SSL
+ResNet34 slice=1024, MTL
+EnvNet-v2 slice=133,300, MTL, sigmoid
+EnvNet-v2 slice=133,300, MTL, SoftMax
+EnvNet-v2 slice=200,000, MTL, SoftMax
+Comparison
+
+condition/CV lwlrap
+model #1 / 0.868
+model #2 / 0.886
+model #3 / 0.862
+model #4 / 0.815
+model #5 / 0.818
+model #6 / 0.820
+#1 + #3 / 0.876
+#1 + #2 + #3 / 0.890
+#4 + #5 + #6 / 0.836
+submission 1 (#1 + #2 + #3 + #4 + #5 + #6) / 0.896
+submission 2 (no pad TTA) / 0.895
+
+Code
+
+I did all model training on kaggle kernels. So I can share all of them. Please note that code readability is low. For example, DataLoader class is named "MFCCDataset" but it actually loads log-mel. link to the summary of codes
+The GitHub repository is available at here.
+
+Public LB history log
+
+model / CV / Public LB
+ResNet18, MixUp, freq masking, slice=256 / 0.819 / 0.669
+ResNet34, MixUp, freq masking, slice=256 / 0.819 / 0.676
+ResNet18, MixUp, freq masking, slice=256, MTL / 0.824 / 0.690
+ResNet34, MixUp, freq masking, slice=256, MTL, snapshot ensemble cycle 1-4 / 0.853 / 0.715
+ResNet34, MixUp, freq masking, gain, slice=256, MTL, snapshot ensemble cycle 1-8 / 0.862 / 0.718
+ResNet34 + EnvNet / 0.867 / 0.720
+ResNet34, MixUp, freq masking, gain, slice=512, MTL, snapshot ensemble cycle 1-8 (#1)/ 0.860 / 0.731
+ResNet34 #1 + EnvNet / 0.866 / 0.735
+ResNet34 #1 + EnvNet, padding / 0.874 / 0.737
+ResNet34 #1 + ResNet34 (SSL, #2) + EnvNet #4 + #5 + #6 / 0.887 / 0.743
+ResNet34 #1, #2 + EnvNet #4 + #5 + #6, padding TTA / 0.893 / 0.746
+ResNet34 #1, #2 + ResNet34(slice=1024, #3) + EnvNet #4 + #5 + #6, padding TTA / 0.896 / 0.752
+
+Authors
+OsciiArt
+
+osciiart
+
+Jsato
+
+junyasato
+
+arrow_drop_up
+60
+Share
+more_horiz
+Project Files
+table_chart
+Fig1_3.png
+get_app
+Download All
+Citation
+
+OsciiArt, Jsato. 4th solution: Multitask Learning, Semi-supervised Learning and Ensemble. https://www.kaggle.com/competitions/freesound-audio-tagging-2019/writeups/kaggler-ja-aims-oumed-4th-solution-multitask-learn. 2019. Kaggle
+
+comment
+7 Comments
+Hotness
+Hugo Lerogeron
+
+Posted 7 years ago
+
+· 157th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great work, lot of interesting ideas, thanks for sharing!
+
+reply
+Reply
+Paul Dadzie
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Nice write up!
+
+reply
+Reply
+Neuron Engineer
+
+Posted 7 years ago
+
+· 104th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks @osciiart -san for this great art of work! (please let me slowly digest your masterpieces)
+
+BTW, in the summary link, https://www.kaggle.com/osciiart/resnet34-mel-ver3-log-multi-hardaug seems not available.
+
+reply
+Reply
+OsciiArt
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for letting me know. I made it public.
+
+reply
+Reply
+yumo
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+what a great work! Thank you for sharing!
+
+reply
+Reply
+Darkate
+
+Posted 7 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+So a modified version of MixMatch works? Just quick glance, in your model #2, you sharpenened the output and you used softmax to get the multi-class posterior probabilities in the mse part. Thanks for sharing and congrats!
+
+Edit: I see. So the difference is that you used a trained model to generate pseudo-labels.
+
+reply
+Reply
+OsciiArt
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+In MixMatch, guessed labels are made by TTA (slicing and flip) of a training model (not a trained model). This is not suit for this competition data because TTA is not so effective like image data.
+
+reply
+Reply

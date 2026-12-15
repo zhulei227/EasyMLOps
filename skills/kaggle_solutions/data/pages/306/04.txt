@@ -1,0 +1,367 @@
+url: https://www.kaggle.com/c/humpback-whale-identification/discussion/82356#latest-496460
+fetched: 2026-12-15
+chars: 11188
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution: SIFT + Siamese — Humpback Whale Identification
+4th Place Solution: SIFT + Siamese
+
+Humpback Whale Identification
+
+Solution Writeup · 4th place
+
+My goal in this competition was to learn more about low-shot learning problems and to try to get to GM, so I’ll share what I learned. I find it useful to try to think like the sponsor and ask why they would host the competition and if I were them what would want to get out of it. There was already a playground competition, so why release it again? My thoughts were that 1. maybe Kaggle wanted to show the difference in quality of solutions for a free playground vs a prize value based solution competition, or 2. the sponsor wanted to get more out of the really challenging part of the problem, namely how to identify new_whale (N=0) and N=1 samples. So my focus was on the latter and specifically how to identify as many N=1 samples as possible. There are three main components to my pipeline:
+
+Keypoint matching – old school approach with a few new school tricks
+Siamese network – like many, Martin’s previous work formed the basis here
+Post-processing – to give low sample classes a fair shake
+
+Keypoint matching This accounted for >80% of my final predictions, and was classic keypoint matching, one of the original low-shot methods. I tried SIFT, ROOTSIFT, and a host of binary descriptors and matchers, there wasn’t a lot of difference between the different techniques. The dataset here was in the sweet spot where brute force keypoint matching came into play. 7960 test images vs 15,697 train images is within the realm of reason. I chose the pure brute-force method at full image resolution, all test images vs all train images, no bag-of-words or knn clustering of the keypoints. There were a couple big challenges I had to overcome:
+
+Speed. Keypoint descriptors/matching can take up to 1-2s per image depending on your HW setup, but I used several tricks like indexing all keypoints to a hdf5 file, storing all keypoints into RAM during matching, and use of the great faiss library. Across two systems I could finish a brute force run of the full dataset in ~12 hours.
+False positives. The main issue with kp matching on this dataset was the false positives which had two sources: the background ocean and many of the bright points on the whale flukes. I addressed this by using a unet to segment only the whale tail, and a custom xgboost model of the homography matrix to classify the final homography between image pairs as valid or not. Final kp matching pipeline:
+Extract all kps from train and test (raw images, full scale) into hdf5 files, restricting keypoints to unet predicted mask area of whale fluke. Extracting from CLAHE preprocessed images worked best.
+Matching: a. Loop through all test/train pairs b. Match keypoints using faiss c. Double homography filtering of keypoints (LMEDS followed by RANSAC) c. xgboost prediction to validate homography matrix d. if # of matches > threshold, then use prediction Siamese network This is the weakest part of my pipeline, there are other posts indicating much stronger networks than what I used. I just adapted Martin’s code a bit, and used an ensemble of InceptionResNetV2, InceptionV3, and ResNet50. I didn’t add in any augmentations and stuck with grayscale images, nothing fancy. To help training move on a little quicker, I did a fair amount of pretraining of the backbone network before feeding it in the Siamese network, which seemed to help. My pretraining pipeline was:
+train classification on top 200 classes
+fine-tune on all classes where N>8 (~576 classes)
+fine-tune on all classes
+fine-tune on all classes + mixup + image size 384x384 Post processing I found some similarities in the data between this competition and the Statoil Iceberg challenge, so I was able to use some of the same tricks from Weimin and my winning solution there, mainly that there were insights from test predictions that could be used to further enhance the test predictions. When analyzing the resulting prediction matrix from the Siamese network, I noticed that there was always a handful of the same train images that disproportionately dominated the top-5 positions. This got me thinking that I needed to find a way to either suppress the dominate predictions or figure out how to get the N=1 classes a more fair chance to rise to the top of the prediction pool. The idea I came up was pretty simple: instead of looking at the prediction matrix in the traditional way of “which train image is closest to my test image”, I transposed the matrix to now look at “which test image is closest to my train images”. When I limited the transposed matrix to the N=1 samples, I found that I could use a new threshold along the train axis for the N=1 train samples. This was highly effective at generating many more of the correct N=1 samples in my top-1 prediction. I’m sure there are better ways of accomplishing the same goal. I was surprised by the number of mislabels other competitors found, and thanks to Alex Mokin and the contributors to this post I took advantage of making sure the redundant classes were accounted for appropriately. Pipleline weaknesses: Again, thinking like the sponsor, they may not love my solution for a couple of reasons: 1. very computationally expensive, especially the keypoint matching pipeline, and 2. the difficulty to convert the pipleine into an easy way to do single image inference due to the post processing. I would probably take someone else’s solution who has a strong siamese network and drop it into my pipeline as a pure replacement. This would require retuning of the post processing pipeline but it’s possible. Pipleline strengths: I think the keypoint pipeline is pretty strong, without a lot of opportunity to squeeze more if using traditional keypoint algorithms. The unet and xgb model incorporation into the pipeline really helps cut the false positives to be negligible.
+Author
+David Austin
+
+tivfrvqhs5
+
+arrow_drop_up
+70
+Share
+more_horiz
+Citation
+
+David Austin. 4th Place Solution: SIFT + Siamese. https://www.kaggle.com/competitions/humpback-whale-identification/writeups/david-4th-place-solution-sift-siamese. 2019. Kaggle
+
+comment
+23 Comments
+Hotness
+old-ufo
+
+Posted 8 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Wow, respect for old school matching. Feeding homography to classifier is new way of validating it for me
+
+reply
+Reply
+Artem.Sanakoev
+
+Posted 8 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+SIFT matching on hi-res images is a really neat idea! Congrats!
+
+reply
+Reply
+Giba
+
+Posted 8 years ago
+
+· 366th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Great approach, congrats!
+
+reply
+Reply
+huiqin
+
+Posted 8 years ago
+
+· 36th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulation! May I know your single model scores ?
+
+reply
+Reply
+Miha Skalic
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+I'm happy to see you become a Grand Master, David!
+
+Couple of questions:
+
+Did you try any other features besides SIFT (e.g. DL feature extractors)?
+How does keypoint matching performance compare to siamese networks, was it better?
+reply
+Reply
+David Austin
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Thanks Miha! I didn't really explore keypoints outside of the traditional descriptors provided in OpenCV. I did a single run using DELF descriptors but the results were a bit worse so I just stuck to the basics.
+
+Overall keypoint matching provided me better top-1 performance than siamese networks, for the images they classified. The problem with keypoints was on the lower resolution images where not many keypoints are detected. I definitely needed the siamese networks to complement keypoint detection.
+
+reply
+Reply
+noone
+
+Posted 8 years ago
+
+· 157th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing the solution. Could you share your code?I want to learn your solution.
+
+reply
+Reply
+David Austin
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Posted: https://github.com/daustingm1/humpback-whale-4th-place
+
+reply
+Reply
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+@tivfrvqhs5 I see you use mask_predictions_test_4.zip and mask_predictions_train_known_4.zip in your repo, but I can't find where mentioned in this repo. Can you explain it (what is it, how to construct it?). Thanks!
+
+reply
+Reply
+Shinji Matsumoto
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you very much for the sharing code!
+
+If you don't mind, I'm glad if you show us how to train/create xgboost prediction model (final_model_gb.pkl)
+
+I was really surprised that keypoint matching approach is such powerful approach.
+
+reply
+Reply
+yu4u
+
+Posted 8 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats!
+
+Achieving this rank with this approach is unbelievable! You can use this pipeline for upcoming Google Landmark Recognition Challenge =D
+
+By the way, what SIFT implementation did you use? (is the detector also SIFT?)
+
+reply
+Reply
+David Austin
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+SIFT detector and RootSIFT extractor
+
+reply
+Reply
+yu4u
+
+Posted 8 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your reply!
+
+reply
+Reply
+gengshi
+
+Posted 8 years ago
+
+· 194th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The core idea of key point matching is that samples from the same whale is just two photos taken from two perspective, great!
+I wonder if the prediction of kp matching dominate (only) top 1 position of your prediction whenever # of matches > threshold? And siamese is just a way to complement the rest top 2~5, (if kp fails, top 1~5) , right? Congratulations on becoming competitions GrandMaster : )
+
+reply
+Reply
+David Austin
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+yes, you have the idea right. kp matching was used for top1 replacement only, and complemented a full prediction matrix from a siamese network.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Vladimir Savinov
+
+Posted 8 years ago
+
+· 1242nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Very cool! Great job!
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 8 years ago
+
+· 241st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats @tivfrvqhs5 and thanks for sharing your solution overview.
+
+reply
+Reply
+Karthik Chowdary Tsaliki
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on becoming competitions grandmaster and for getting gold in this competition. @tivfrvqhs5
+
+reply
+Reply
+Vishy
+
+Posted 8 years ago
+
+· 532nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing the solution…
+
+reply
+Reply
+WithLi
+
+Posted 8 years ago
+
+· 181st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+congratulations become a GM
+
+reply
+Reply

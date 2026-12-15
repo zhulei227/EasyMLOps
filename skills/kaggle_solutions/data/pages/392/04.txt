@@ -1,0 +1,342 @@
+url: https://www.kaggle.com/c/prostate-cancer-grade-assessment/discussion/169113
+fetched: 2026-12-15
+chars: 10448
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution [NS Pathology] — Prostate cANcer graDe Assessment (PANDA) Challenge
+4th place solution [NS Pathology]
+
+Prostate cANcer graDe Assessment (PANDA) Challenge
+
+Solution Writeup · 4th place · Jul 23, 2020
+
+First of all Thank you very much to organizers and thanks to @sinpcw for fighting with me! Our solution is simple. We ended up with the following models in our final ensemble submission.
+
+efficientnet_b5 x 4 seresnext101-64x4d x2 seresnext101-32x4d x2 resnest101e x2 gem+efficientnet-b3 x 1
+
+We used hard voting for the ensemble method, not soft voting. This definitely improved our score! We also used the average if the one getting the most votes in our hard voting did not get more than 1/3 of the total votes. But this method only worked on publicLB.
+
+In training, We use the technique of tiling the images in the following links. This allows us to ensure that the tissues are evenly distributed across all tiles.It is also able to perform Data Augmentation by changing the scaling factor. We use 512x512x16 from middle layer. We've also tried using 1024x1024x16 from highest resolution layer, but there was no improvement. https://www.kaggle.com/hirune924/image-loader-test
+
+We also use syncBN. This was important when training the larger models. blue line is normal BN, brown line is syncBN. 
+
+O2U-Net
+
+(This method seemed to work in the privateLB, but we didn't use it in the end because we couldn't see the effect in the publicLB) We also tried using O2U-Net to remove the data noise, but didn't work in publicLB. But data cleansing of radboud only seemed to work for privateLB. seresnext50 trained on noise removed dataset for only radboud achieves 0.933 in privateLB.(if without data cleansing privateLB 0.915) https://openaccess.thecvf.com/content_ICCV_2019/papers/Huang_O2U-Net_A_Simple_Noisy_Label_Detection_Approach_for_Deep_Neural_ICCV_2019_paper.pdf
+
+I share a notebook that calculates the noise level based on the recorded loss by O2UNet. https://www.kaggle.com/hirune924/o2unet-loss-aggregate The effect of data cleansing on private LB is also described in the 1st place solution. https://www.kaggle.com/c/prostate-cancer-grade-assessment/discussion/169143
+
+Usefull tools
+
+PyTorch Lightning https://github.com/PyTorchLightning/pytorch-lightning Hydra https://hydra.cc/ Neptune ai https://neptune.ai/ KAMONOHASHI https://github.com/KAMONOHASHI
+
+Authors
+hirune924
+
+hirune924
+
+SiNpcw
+
+sinpcw
+
+arrow_drop_up
+39
+Share
+more_horiz
+Citation
+
+hirune924, SiNpcw. 4th place solution [NS Pathology]. https://www.kaggle.com/competitions/prostate-cancer-grade-assessment/writeups/ns-pathology-4th-place-solution-ns-pathology. 2020. Kaggle
+
+comment
+14 Comments
+Hotness
+SiNpcw
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I'm very happy to be in 4th place. I am deeply grateful to my teammate @hirune924 . I share list some other topic than the above.
+
+segmentation mask It was known that the radboud data has some kind of noise. And our model was overfitting against noise, so we tried to improve using segmentation. we actually learned lightGBM using radboud mask and got validation score 0.94 as in the public kernel. However, we suspected radboud used the Gleason score to change the mask and thought this was a leak.
+
+hard-vote Since there was no improvement due to the avg ensemble, we spent most of the last week investigating the methods of ensembles. Both hard-vote and the predicted average seemed to have good points, so in the ensemble model uses both methods with threshold switching.
+
+model archtecture We also tried other models, but the one in the list written by @hirune924 was good.
+
+pair-coding This competition the test data was invisible and it was difficult to debug. Therefore, we implemented code with the same purpose for each other and checked each other to prevent bug mixing.
+
+Not effective TIPS
+
+smoothL1 etc. MSE was enough for our training.
+subtile augmentation we made an augments for each tile, but there was not much difference. However, it may have affected robustness.
+mixtile we made an augment that mixed some tiles that expected an effect like mixup, but it was not effective.
+classification Prediction by classification, it din't work.
+use gleason score
+train/multi-head for each data provider
+512 pixels or more per tile
+reply
+Reply
+Benjamin Dubreu
+
+Posted 6 years ago
+
+· 58th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+So when you say hard voting, it's like [5,5,5,3,3] will give 5, while soft-voting is just an average hence 21/5, right ?
+
+"However, we suspected radboud used the Gleason score to change the mask and thought this was a leak." : I strongly suspect you are right with this, I changed Iafoss' approach to tile selection to use the masks for selecting the tiles, and I got a huge boost on CV, but not at all on LB (where I had to use a segmentation model to get then mask and then only pick the tiles)
+
+reply
+Reply
+SiNpcw
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yes, that's right. We are observing that some models prediction has outlier in same data, such as a very different inference value (e.g. pred 0 / label 5). It was assumed that these effects would result in poor results if we used the mean value.
+
+reply
+Reply
+hirune924
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+Robustness strategy for shake
+
+We were afraid to shake in this competition from the beginning. So we were very careful in our choice of methods. First of all, we worked hard to create a good validation, but no matter what we did, we couldn't create a validation that would work with LB. We were able to get our local CV score up to over 0.95. We figured this was due to the fact that there are many similar images in the train data. And there are so many of them that I've given up on removing them. So we decided to trust publicLB. It's easy to create an over-fitted submission to the publicLB by submitting a similar approach over and over again, but that's not the true ability of that approach. We have tried many techniques such as tiling methods, data cleansing, use of masks, per-provider learning, loss, custom architectures, etc., but none of them clearly improved the publicLB. However, I noticed that using a model larger than seresnext50, I was able to consistently exceed 0.90 at publicLB. So we finally thought that we could achieve consistently high scores in public and private LB by using multiple large models. I also noticed that using hardvoting instead of avg at the end can improve the stability of publicLB. This simple idea seemed to be correct. We also took the lessons learned from the APTOS shake down and made sure that the tiles are distributed evenly without tissues being cut off.
+
+reply
+Reply
+fam_taro
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing your solution! How did you do the Train/Val split?
+
+reply
+Reply
+hirune924
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+This is code snipet for Train Val spilit
+
+kf = sklearn.model_selection.StratifiedKFold(n_splits=10, shuffle=true, random_state=2020)
+
+for fold, (train_index, val_index) in enumerate(kf.split(df.values, df["isup_grade"].astype(str) + df["data_provider"],)):
+　　df.loc[val_index, "fold"] = int(fold)
+df["fold"] = df["fold"].astype(int)
+
+train_df = df[df["fold"] != 1]
+valid_df = df[df["fold"] == 1]
+
+
+We also calculated many types of validations by trimming the validation dataset, which helped us to estimate the performance of the model.
+
+avg_val_loss (simple val loss)
+val_acc (simple val accuracy)
+val_qwk (simple val qwk)
+karolinska_qwk (val qwk using only karolinska)
+radboud_qwk (val qwk using only radboud)
+sample_qwk (val qwk using only isup>1 )
+val_qwk_o (observed of simple val qwk)
+val_qwk_e (expected of simple val qwk)
+public_sim_qwk (val qwk using only ((data_provider == 'karolinska') &amp; (isup > 2.5)) | ((data_provider == 'radboud') &amp; (isup < 2.5)))
+private_sim_qwk (val qwk using only ((data_provider == 'radboud') &amp; (isup > 2.5)) | ((data_provider == 'karolinska') &amp; (isup < 2.5)))
+
+reply
+Reply
+fam_taro
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@hirune924 thx! It's very helpful.
+
+reply
+Reply
+arutema47
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Interesting that you used hard voting for ensamble! That will greatly reduce variances. How much did LB/PB change with that technique?
+
+reply
+Reply
+hirune924
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Using hardvoting improved pubLB about 0.004. The effect on privateLB seems to be a bit less, but at least it didn't have a negative effect. I think this is probably because using hardvoting is less susceptible to the negative effects of lower-performing models than using avg.
+
+reply
+Reply
+Vladimir Groza
+
+Posted 6 years ago
+
+· 425th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Hard voting also worked quite good for me on public, and equally stable or a bit less on private.
+
+reply
+Reply
+yuvaramsingh
+
+Posted 6 years ago
+
+· 574th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+congrats for sharing your solution approach. can you discuss more about O2U net performance. how many noisy labels were you able to detect and remove using it.
+
+reply
+Reply
+hirune924
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I added about O2UNet details.
+
+reply
+Reply
+Camaro
+
+Posted 6 years ago
+
+· 451st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing! Do you have any insights about why syncBN is so important?
+
+reply
+Reply
+hirune924
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We trained with mini batch size=2x4 using 4 GPUs. In this case, it seems that normal BN can not accurately estimate the statistics of the batches
+
+reply
+Reply
+Nishi yasu
+
+Posted 6 years ago
+
+· 53rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great solutions! Thanks for sharing. I am looking forward your O2Unet.
+
+reply
+Reply

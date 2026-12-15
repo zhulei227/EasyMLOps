@@ -1,0 +1,261 @@
+url: https://www.kaggle.com/c/nfl-impact-detection/discussion/208947
+fetched: 2026-12-15
+chars: 7564
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — NFL 1st and Future - Impact Detection
+4th place solution
+
+NFL 1st and Future - Impact Detection
+
+Solution Writeup · 4th place
+
+When I started solving this competition, a solution based on a two-class detector and post-processing was already published on the forum. At first I wanted to use this approach, but after looking at the data carefully, I realized that in order to achieve a high score, it is necessary to use a temporal context. Therefore, I chose a two-stage approach: helmet detection and ROI classification using a 3D convolutional network.
+
+Data preparation
+
+For convenience, I extracted all video frames into separate files. There weren't very many frames, so I saved them to the SSD without any problems. Then I split all the data into training and validation (20%) randomly by game_id.
+
+Helmet detector
+
+It was the easiest part. I trained Faster-RCNN with ResNet-50 FPN backbone using detectron2. I made the following changes to the standard config:
+
+reduced the minimum anchor size from 32 to 16, since there are many small helmets in the dataset
+used single class (helmet only)
+used both frames and images for training
+used SyncBN
+
+The first trained model achieved a fairly good detection accuracy. On validation, the AP50 is 93.607 (the recall of ground truth boxes with definite impact label is 84%). I did not do more experiments with the detector, but perhaps a more accurate detector would give a better final result.
+
+ROI classifier
+
+I used FAIR's SlowFast library to train the ROI classifier. With this library, I have implemented two alternative approaches:
+
+Action detection
+
+The approach is as follows: a sequence of full frames is fed to the 3D CNN input, a feature map is calculated, and using the ROIAlign operation, features for the ROIs are extracted and classified. I used the SlowFast model with the ResNet50 backbone with the following modifications:
+
+used a sequence of 20 frames
+removed stage5 from the backbone and added 3 upscale deconvolutions to make the feature map large enough
+for each ground truth impact added additional ground truths to +-2 adjacent frames
+increased the number of frames that have an impact to 25% of the total number of frames using oversampling
+from augmentations used multiscale, random crop, random flip and color augmentation
+to remove duplicates on inference, I used an IOU tracker. The tracker combines impact boxes from adjacent frames and then the most confident prediction is selected from each track.
+
+The result of this model is 0.3915 on the private leaderboard.
+
+Action classification
+
+The approach is as follows: the sequence of frames cropped around the target box, then the sequence of crops is fed to the 3D CNN input, and then the impact probability is calculated directly. Again I used the SlowFast model with the ResNet50 backbone with the following modifications:
+
+used a sequence of 20 frames
+used 128 x 128 input size
+used 5 input channels instead of 3 RGB channels. The first additional channel is the heatmap of the center of the helmet of interest. The second additional channel is the heatmap of the centers of all helmets (see picture below).
+for each ground truth impact added additional ground truths to +-2 adjacent frames
+increased the number of definite impact crops to 10% of the total number of crops using oversampling
+from augmentations used multiscale, random crop, random flip and color augmentation
+to remove duplicates on inference, I used an IOU tracker. The tracker combines impact boxes from adjacent frames and then the most confident prediction is selected from each track.
+
+The result of this model is 0.6037 on the private leaderboard. Then I added horizontal flips as a TTA and increased the score to 0.6341. Finally, I added the action detector described above to the ensemble and got a minor improvement: 0.6355 on the private leaderboard.
+
+Author
+Azat Davletshin
+
+davletag
+
+arrow_drop_up
+52
+Share
+more_horiz
+Citation
+
+Azat Davletshin. 4th place solution. https://www.kaggle.com/competitions/nfl-impact-detection/writeups/azat-davletshin-4th-place-solution. 2021. Kaggle
+
+comment
+10 Comments
+Hotness
+Rob Mulla
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Great solution write-up and congrats on your strong solo finish! It's amazing how many similar you has as our team. I had tried something similar with the 5 channels. The only difference being that channels were split by team - we couldn't get it to boost our CV score much. Do you happen to know how much improvement the 5 channels added?
+
+Here is what ours looked like: 
+
+reply
+Reply
+Azat Davletshin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you! Congratulations to your team for a well-deserved place! Unfortunately, I didn't have time to do the experiment without 5 channels. As you can see, I've made large ROI around the helmet to capture more context. There may be other helmets in the ROI, so it seems to me that additional channels should help a lot. Without these channels, it will be difficult for the neural network to figure out which helmet to make predictions for. I think that in the near future I will do an experiment without additional channels and write the result here.
+
+reply
+Reply
+Azat Davletshin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@robikscube I just did an experiment with 3 channels instead of 5. On validation, the result is slightly worse than with 5 channels (0.569 vs 0.594)
+
+reply
+Reply
+Rob Mulla
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for running that experiment @davletag. I think the main difference that probably made your approach work better than ours was that I separated channels by teams in preprocessing. The way I understand it, your 4th channel is only the player of interest's helmet. Also we only used 9 frames surrounding the impact. Maybe the masks helped more with 20 frames like you had used.
+
+Anyways - great work and congrats again!
+
+reply
+Reply
+Heroseo
+
+Posted 6 years ago
+
+· 178th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing and great write-up!
+
+Your solution deserves 4th place and congrats on your solo gold medal! @davletag
+
+reply
+Reply
+hujianxin
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Wow,slowfast is an useful approach for this competition,thanks for sharing.
+
+reply
+Reply
+Bilgee
+
+Posted 6 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations to you!
+
+Is your notebook publicly available?
+
+reply
+Reply
+Azat Davletshin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @mlubbilgee My notebook is not publicly available, but I plan to upload the code to GitHub soon.
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats on the amazing solo gold! Lots to learn here for me. I'll need to read it again…
+
+What do you mean by:
+
+used both frames and images for training
+
+reply
+Reply
+Azat Davletshin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @cpmpml I mean, I used the data from the images folder (image_labels.csv) and extracted frames from video files.
+
+reply
+Reply

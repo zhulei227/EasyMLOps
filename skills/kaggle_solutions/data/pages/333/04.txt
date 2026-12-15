@@ -1,0 +1,135 @@
+url: https://www.kaggle.com/c/recognizing-faces-in-the-wild/discussion/104288#latest-603422
+fetched: 2026-12-15
+chars: 5011
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution - what's your best single model? — Northeastern SMILE Lab - Recognizing Faces in the Wild
+4th place solution - what's your best single model?
+
+Northeastern SMILE Lab - Recognizing Faces in the Wild
+
+Solution Writeup · 4th place · Aug 25, 2019
+
+I used an excellent VGGFace Baseline kernel https://www.kaggle.com/hsinwenchang/vggface-baseline-197x197 by @hsinwenchang based on the code from @CVxTz with some improvements, which I will describe below:
+
+I discovered that concatenating (x1-x2)^2, x1^2-x2^2, and x1*x2 gives the best results.
+I did not setup an independent validation due to limited time I could devote to this competition so to avoid overfitting to the LB I averaged together 10 runs for each model, using different validation family (F00 … F09) for each run.
+Contrary to the discussions I saw on this forum I got best results for the original image size of 224x224 and not for 197x197.
+My best single model (averaged over 10 runs each having different validation family) gave LB score of >0.91 (it turns out that I did not make a separate submission for the best single model so I do not know exactly how good it was), where adding x1*x2 to (x1-x2)^2, x1^2-x2^2 gave me a boost of ~0.01. I wonder if anyone was able to get a better single model score?
+I have also run two additional cases of 197x197 and 251x251 image sizes and for each image size built another model, where I added an extra Dense layer (with the size of either 500 or 2000) before the last Dense layer, which did not really improve my best single model, but helped to improve the ensemble.
+Averaging of the 2 models with and without the extra Dense layer for the 224x224 image size, gave me the public LB score of 0.914 and private LB of 0.917.
+For the final ensemble, I averaged the 6 models (each averaged over 10 runs) and got a public score of 0.916 and a private score of 0.918.
+It turned out later that adding a model based on 336x336 image size to the ensemble would boost my private score to 0.920, but I did not see any improvement on the public LB when I tried it during the competition (the LB score remained at 0.916) and since the accuracy of the 336x336 model was pretty low, I decided to play it safe and did not use it in the final submission.
+Lastly, I agree with @mattemilio that adding more uncorrelated models, e.g. FaceNet, to the ensemble is likely to further boost the result, but unfortunately I did not have time to do this.
+
+Thanks for sharing ideas and good luck in the future competitions!
+
+Author
+AlexeyK
+
+akuritsyn
+
+arrow_drop_up
+8
+Share
+more_horiz
+Citation
+
+AlexeyK. 4th place solution - what's your best single model?. https://www.kaggle.com/competitions/recognizing-faces-in-the-wild/writeups/alexeyk-4th-place-solution-what-s-your-best-single. 2019. Kaggle
+
+comment
+4 Comments
+Hotness
+Partha
+
+Posted 7 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@akuritsyn yup! concur with most of the stuff you mentioned. I think in my case the score I got on LB can be termed as single model score as I only used VGGFace2 kernel with 224*224 with minor modifications in the loss functions and all (and like you, I too averaged over F00 to F09 -- I think I got around 0.892 on private LB as the best score for the cross validation)
+
+I wasn't able to train SENet (as i mentioned in my write-up), and didn't include facenet - I would probably try to include facenet and several other image sizes to see how the score looks.
+
+And congratulations, man!
+
+reply
+Reply
+AlexeyK
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, @partham - congrats to you as well! By the way, when are you going to finish your post and tell us what worked for you? BTW, I am quite impressed that you got to 0.917 public LB with base models of 0.892 - this certainly was not the case for me until I got above 0.91.
+
+reply
+Reply
+Partha
+
+Posted 7 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@akuritsyn
+
+Yeah! I planned to finish it last week, but, got busy in travelling. Will try to pick it up this weekend.
+
+Btw, quick clarification on my earlier comment : I had 0.892 on a model validated on F09. I think I mixed it with 2 more models that were validated on F08 and F02 - which gave 0.910. And ultimately I used all 10, with different loss functions, different optimizers and so on - and arrived at my final score.
+
+reply
+Reply
+Beans
+
+Posted 7 years ago
+
+· 190th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations to @akuritsyn for 4th place in this competition! And I truly appreciate you acknowledging my kernel and writing down your thoughts, experiences in this competition and share in this post allow me to learn from your thoughts!
+
+reply
+Reply

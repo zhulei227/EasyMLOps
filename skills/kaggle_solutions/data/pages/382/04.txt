@@ -1,0 +1,123 @@
+url: https://www.kaggle.com/c/plant-pathology-2020-fgvc7/discussion/154045
+fetched: 2026-12-15
+chars: 3761
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Plant Pathology 2020 - FGVC7
+4th place solution
+
+Plant Pathology 2020 - FGVC7
+
+Solution Writeup · 4th place · Jan 10, 2021
+
+Congrats to everyone. I learned a lot and had fun. Thank you so much to Kaggle and the competition organizers for a really interesting and relevant problem. I attempted this Kaggle competition after titanic and mnist (though I read a lot of code from Flowers TPU).
+
+I think my solution is simple, much of the interesting stuff I tried didn't work sadly.
+
+Also would like to mention some Kagglers for helping me, my success is their success: @anyexiezouqu for efficientnet b7 and incepresnetv2 ensemble at 800 image size. @ateplyuk for efficientnet b7 on TPU. @mgornergoogle for multiple TPU tutorials and TPU troubleshooting posts I found during debugging.
+
+Submission 1: private score .978, public score .982 (placed 4th) Submission 2: private score .980, public score .978 (hypothetically ~20th)
+
+I'll focus on the first submission here. model1 = b7 model2 = (b6+incepresnetv2)/2 Final model = (model1 + model2) / 2
+
+What worked:
+Increasing the image size (I used 896 or 800 before memory limitations). If you use 896 you need to drop the batch size.
+Using noisystudent weights instead of imagenet
+drop val to train on more data (fairly standard practice)
+random flip LR augmentation
+random flip up/down augmentation
+No change or slight improvement:
+Use b6 instead of b7. With (b7 + incepresnetv2)/2 I got .975 LB, and also many LB scores lower than that. With (b6 + incepresnetv2)/2 I got .975 LB on the first try. So needs more data but maybe it improves. Though CV was not representative of LB for me, It was clear from model's confidence I was still overfitting. Also others used b5 and b6 successfully on LB so these 3 factors contributed to me bumping down to b6. I also wanted to try a b5 but not enough time.
+No change or slightly worse:
+Random cropping size 896 down to size 800. Not sure why this didn't improve the score, it's possible the pretrained networks are already quite translationally invariant.
+random rotation
+TTA with same, flip lr, flip down, flip lr flip down.
+Saturation (I might have done too much, but it didn't help)
+Implementation did not work:
+Gaussian blur on images (too slow), though I suspect it might have been useful if done carefully because of blurry/out of focus images.
+L2 regularization (seemed to make CV better but LB worse). After discovering this I found a paper saying, for transfer learning, to make weights approach imagenet initialization versus 1 (L2) or 0 (L1). Didn't try this yet.
+
+I think the theme of this competition for me was trying many techniques I thought would help, a few did but many didn't. So my model was quite simple in the end.
+
+Thanks, hope to see you all on Kaggle in future.
+
+Author
+tangm7
+
+tangm7
+
+arrow_drop_up
+9
+Share
+more_horiz
+Citation
+
+tangm7. 4th place solution. https://www.kaggle.com/competitions/plant-pathology-2020-fgvc7/writeups/mack-tang-4th-place-solution. 2020. Kaggle
+
+comment
+3 Comments
+1 appreciation comment
+Hotness
+Martin Görner
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the shoutout. You're welcome!
+
+reply
+Reply
+lixiangyang
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi，I noticed that the second person used multiple accounts, and they admitted thatthis .So kaggle will do what for them?
+
+reply
+Reply
+Appreciation (1)
+Heroseo
+
+Posted 7 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great! Thanks for sharing it! :)

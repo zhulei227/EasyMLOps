@@ -1,0 +1,205 @@
+url: https://www.kaggle.com/c/quora-insincere-questions-classification/discussion/81632
+fetched: 2026-12-15
+chars: 4554
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution (with github) — Quora Insincere Questions Classification
+4th place solution (with github)
+
+Quora Insincere Questions Classification
+
+Solution Writeup · 4th place · Feb 27, 2019
+
+Hi guys,
+It is a little bit late, but I published my solution as below:
+https://github.com/k-fujikawa/Kaggle-Quora-Insincere-Questions-Classification
+https://www.kaggle.com/kfujikawa/4th-place
+Here I will try to summarize some of the main points of my solution.
+
+Summary
+
+The key factors of my solution are:
+
+Word2Vec fine-tuning
+400dim random sampling from 600dim word embedding per CV
+Simple 2layer BiLSTM model with maxpooling
+5-fold CV and averaging model outputs
+
+Details
+Preprocessing
+
+I refered to the public kernel (https://www.kaggle.com/hengzheng/pytorch-starter ) for the most part, and I made slight modifications as below:
+
+Exclude filter of punctuations that Keras Tokenizer has by default
+Apply misspell corrections before punctuation spacing
+Insert spaces around characters except alphabets and numbers
+Embedding
+
+In order to improve the word embeddings which are frequent in Quora dataset but not included in pretrained vectors (Glove and Paragram), I fine-tuned the word embeddings on the competition dataset (train+test) with Word2Vec (CBOW). I show the results of preliminary experiments to confirm whether these word embeddings are improved or not.
+https://www.kaggle.com/kfujikawa/word2vec-fine-tuning
+
+I attempted to use word vectors obtained by concatenating before and after fine-tuning, but it was difficult due to the problem of calculation cost. Therefore, I decided to obtain word embeddings from 600 to 400 dimensions randomly for each CV. This approach was effective not only to reduce computational cost but also to increase model diversity among CVs, so contributed to improve the score of the Public LB, although the score of the local CV has decreased.
+
+Model architecture
+
+I adopted simple 2layer BiLSTM model with maxpooling. Model details are shown as below:
+
+BinaryClassifier(
+  (embedding): Embedding(
+    (module): Embedding(212418, 402)
+    (dropout1d): Dropout(p=0.2)
+  )
+  (encoder): Encoder(
+    (module): LSTMEncoder(
+      (rnns): ModuleList(
+        (0): LSTM(402, 128, batch_first=True, bidirectional=True)
+        (1): LSTM(256, 128, batch_first=True, bidirectional=True)
+      )
+    )
+  )
+  (aggregator): Aggregator(
+    (module): MaxPoolingAggregator()
+  )
+  (mlp): MLP(
+    (layers): Sequential(
+      (0): Linear(in_features=262, out_features=128, bias=True)
+      (1): ReLU(inplace)
+      (2): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
+      (3): Linear(in_features=128, out_features=128, bias=True)
+      (4): ReLU(inplace)
+      (5): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
+    )
+  )
+  (out): Linear(in_features=128, out_features=1, bias=True)
+  (lossfunc): BCEWithLogitsLoss()
+)
+
+Statistical features for words
+Whether or not the word is included in pretrained embedding
+IDF score
+Statistical features for sentences
+the number of characters
+the number of upper characters
+the rate of upper characters
+the number of words
+the number of unique words
+the rate of unique words
+Author
+KF
+
+kfujikawa
+
+arrow_drop_up
+65
+Share
+more_horiz
+Citation
+
+KF. 4th place solution (with github). https://www.kaggle.com/competitions/quora-insincere-questions-classification/writeups/kf-4th-place-solution-with-github. 2019. Kaggle
+
+comment
+7 Comments
+2 appreciation comments
+Hotness
+KhanhVD
+
+Posted 8 years ago
+
+arrow_drop_up
+2
+more_vert
+
+What do you think about adding Attention to your model ?
+
+reply
+Reply
+KF
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+In my case, it didn't improve my score, but I think it might work depending on the task or implementation of the attention module.
+
+reply
+Reply
+KhanhVD
+
+Posted 8 years ago
+
+arrow_drop_up
+2
+more_vert
+
+right! I also tried but did not improve the score. Not Free Lunch Theorem ^ ^
+
+reply
+Reply
+zhusleep
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Good job!
+
+reply
+Reply
+
+This comment has been deleted.
+
+Appreciation (2)
+Fikhri
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+NIce. Thank KF
+
+RaviT
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great explanation. Thanks KF.

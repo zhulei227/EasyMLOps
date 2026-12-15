@@ -1,0 +1,649 @@
+url: https://www.kaggle.com/c/riiid-test-answer-prediction/discussion/210171
+fetched: 2026-12-15
+chars: 16348
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution : Single Transformer Model — Riiid Answer Correctness Prediction
+4th place solution : Single Transformer Model
+
+Riiid Answer Correctness Prediction
+
+Solution Writeup · 4th place · Oct 30, 2021
+
+Hi everyone, It has been a real pleasure competing in this wonderful challenge. Thank you Kaggle and the Competition Host for making it possible.
+
+I'm happy to share here my solution which got me to the 4th place. It is a single transformer model inspired from previous works (like SAINT, SAKT) very much discussed in this competition.
+
+The model
+
+ I hope my figure is straightforward. Below are key features of the model I'd like to explain more:
+
+Input sequences
+
+I tried to include all data available from the train table and metadata tables. I also add time lag, which is the delta time from the previous interaction (questions in the same container have the same timestamp so they share the same time lag). Also, on the question table, I added 2 features : difficulty level (correct response rate of each questions), popularity (number of appearances), which are computed from the whole training data.
+
+Input embeddings
+
+Same size of embeddings for all inputs, the embeddings are then concatenated and go through linear transform to feed to the first encoder and decoder of the transformer.
+
+Embeddings of continuous features (time lag, question elapsed time, question difficulty, question popularity) are computed using a ContinuousEmbedding layer. The idea of ContinuousEmbedding is to sum up (weighted sum) a number of consecutive embedding vectors (from the embedding weight matrix).  This way we have a "smooth" version for the embeddings of the continuous variable: 2 values very close together should have similar embeddings.
+
+The transformer
+
+Input of the encoder are embeddings of all input elements. Input of the decoder doesn't not contain user answer related elements. Encoder and decoder layers are almost the same as in the original paper (Attention is all you need). One key difference is of course the causal masks to prevent the current position from seeing the future. The other is a feature that I add to improve the performance and convergence speed : a kind of time aware weighted attention. The idea is to decay the attention coefficient by a factor of 
+𝑑
+𝑡
+−
+𝑤
+ where 
+𝑑
+𝑡
+ is the difference in timestamp of a position and the position it attends to and 
+𝑤
+ is a trainable parameter constrained to be non-negative (one parameter per attention head). This is pretty easy to implement: compute the timestamp difference matrix in log scale, multiply it with the parameters 
+𝑤
+ and subtract it from the attention logits (scaled dot product output of the attention layer).
+
+Training
+
+I use the cv method https://www.kaggle.com/its7171/cv-strategy (thanks @its7171). The model was implemented in Tensorflow and trained on TPU with Colab Pro. Sequences are randomly cut and padded to have the same length and all parts are kept for training. The final version of my model has embeddings size of 128, model size of 512, 4 encoder layers and 4 decoder layers. It was trained with the sequence length of 1024 for about 36000 steps (warmup 4000 steps then cosine decay) and with batch size 64. Training took about 4-5 hours. On the submission kernel I had to reduce sequence length to 512 due to resource limit.
+
+Some observations
+Input embeddings: concatenation is better than sum
+Longer sequence (for both training and inference) improves the performance
+Model size also matters: bigger model size generally improves the performance but going beyond size of 512 and 4 layers does not improve much.
+Why not ensemble
+
+I didn't have much time toward the end of the competition. When I still made improvement on my single model I made the choice of staying on that rather than spending time on making ensemble of smaller models. I'm not sure it was a good choice, but it got me this far so I'm still happy.
+
+Code
+
+Here is the submission kernel that I made public. You should find all my code source training log in the kernel. As you can see it scores 0.8180 on valid set, 0.815 on public LB and 0.817 on private LB. My top scored submission has the same model and training configuration but was trained on the whole training set, which did not improve much.
+
+Here is the source code on github including all steps to reproduce the solution.
+
+Best regards to all
+Author
+Duc-Kinh Le Tran
+
+letranduckinh
+
+arrow_drop_up
+123
+Share
+more_horiz
+Citation
+
+Duc-Kinh Le Tran. 4th place solution : Single Transformer Model. https://www.kaggle.com/competitions/riiid-test-answer-prediction/writeups/emmy-4th-place-solution-single-transformer-model. 2021. Kaggle
+
+comment
+39 Comments
+1 appreciation comment
+Hotness
+mamas
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congrats 4th place! I was very surprised that your model is trained using only Colab TPU. The idea of time-weighted multihead attention is great! I tried similar idea, but I gave up it because of too long training time.
+
+reply
+Reply
+Yih-Dar SHIEH
+
+Posted 6 years ago
+
+· 70th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@mamasinkgs , why you are surprised training using only Colab TPU. 😄
+
+It is very powerful, in my case, 1M sequences of length 128 takes 5 minutes. A model is trained will be finished in 4-5 hours.
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 146th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+From Viet nam, big congratulations to you on 4th place @letranduckinh, amazing solution. Thanks for sharing!
+
+reply
+Reply
+Allohvk
+
+Posted 6 years ago
+
+· 302nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Creating a difficult model is easy. Creating an easy model is difficult! Creating an easy model that breaks into top 5 is most difficult. Hearty congratulations! These are the kind of solutions that have strong potential for the hosts..
+
+reply
+Reply
+Philip Dhingra
+
+Posted 6 years ago
+
+· 931st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the share! Sorry if this is a newb question, but is it possible to make the TF Records dataset public or provide a link to the one you used?
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Here is the github link of my solution: https://github.com/dkletran/riiid-challenge-4th-place. You should find all scripts and instruction to regenerate all files you need to train & submit the model. Sorry for the late response.
+
+reply
+Reply
+Philip Dhingra
+
+Posted 6 years ago
+
+· 931st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you so much, Duc-Kinh, this is a life-saver.
+
+reply
+Reply
+Philip Dhingra
+
+Posted 6 years ago
+
+· 931st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I noticed that the submission notebook linked to in the GitHub README doesn't work with the weights file generated from the training. The notebook gives a dimension-mismatch error. However, the weights work with your second notebook:
+
+https://www.kaggle.com/letranduckinh/riiid-model-submission-4th-solution
+
+I've made a "Late Submission" with this notebook, and it matches your 0.817 private. Thanks again.
+
+reply
+Reply
+_CA℟L_
+
+Posted 6 years ago
+
+· 297th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats ! and its a great solution.. Question: How did you sample the dataset? I see that you have a batch size of 64 and only 2048 steps per epoch.. is that just 64*2048 samples per epoch ?
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+2048 is not the number of steps for a full traversal of the train dataset. Really sorry the naming in my code is a little misleading. Go through the whole dataset needs around 5000-6000 steps so the model was trained for around 6-7 epochs in the good sense of this word.
+
+reply
+Reply
+_CA℟L_
+
+Posted 6 years ago
+
+· 297th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Ahh got it! So the training set has approx 6000*64 = 380K samples (I'm guessing one per user). Why not train the model on each point in the training data (100 Mi) …. use the lookback from that point backwards as input?
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Basically one sample per user except for users having more than sequence_length (1024) interactions. Training the model on each point in the training data would need a lot more time because in this case the gradient is propagated from only one position of a long sequence. I did try partial label masking as a kind of regularization (compute loss function only for some final positions of the sequence) but the model converges slowly without any improvement on performance.
+
+reply
+Reply
+Yih-Dar SHIEH
+
+Posted 6 years ago
+
+· 70th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@letranduckinh Congratulations! I have a question about your inputs: It seems to me that put the content and lag time into both encoder / decoder, and user answer/ user correctness / had_explanation into the encoder only.
+
+Could you explain a bit your choice? Usually, the content is put in the encoder, and the properties of the answering questions are put into the decoder. Of course, in your case, it works. But I am still wondering the reason behind your design.
+
+Maybe you use questions as query, and the historical answer correctness as the key?
+
+reply
+Reply
+Javier Martín
+
+Posted 6 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I'm also looking forward to @letranduckinh's answer. We did it the same way and that was exactly our intuition.
+
+By putting Q+A in the encoder and Q in the decoder you make the transformer's encoder-decoder attention ask itself the following question:
+
+"Hey, I'm a question about grammar (query), let's match other grammar questions in history (key) and let me know how the user did, ie. answers (value)"
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Rafi Hai
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+4th place with a single Transformer, amazing job @letranduckinh and thanks for sharing the code! Regarding this sentence:
+
+Input of the encoder are embeddings of all input elements. Input of the decoder doesn't not contain user answer related elements
+
+Could you give insights on how you made the decision? Did it work better for CV to include features in both encoder & decoder?
+
+reply
+Reply
+Andrés Miguel Torrubia Sáez
+
+Posted 6 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on your solution and very clean code.
+
+Is ContinuousEmbedding similar to https://pytorch.org/docs/stable/generated/torch.nn.EmbeddingBag.html where you want to compute the sum or average of multiple embeddings but you are not interested in each one individually? (We used the latter for question tags)
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I added a schema to explain this, hope it helps.
+
+reply
+Reply
+CoreyJamesLevinson
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+What's the difference between a Continuous Embedding and a Linear layer? Ty, and congratulations.
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I updated my post with with a schema to explain this.
+
+reply
+Reply
+cswwp
+
+Posted 6 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+In saint paper, continuous is just a linear layer without bias @returnofsputnik
+
+reply
+Reply
+Old Monk
+
+Posted 6 years ago
+
+· 585th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Amazing, awesome and very clean solution! Thanks for sharing!
+
+reply
+Reply
+Philip Dhingra
+
+Posted 6 years ago
+
+· 931st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm also having trouble understanding what data_map_512.pickle is. I'm able to see it being loaded, and we have the file, but I don't know how it's generated.
+
+reply
+Reply
+Nya 🚀
+
+Posted 6 years ago
+
+· 830th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@letranduckinh Amongst all the notebooks I've seen in this competition, I think that yours was the most well-organized and readable. Thank you for sharing your solution 🙂
+
+A question: Do you have a comparison of the importance of each feature used by your model?
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your kind words. Unfortunately I don't have a quantitative analysis of feature importance of my model. All I can say is that I already tried to remove some features from the model, it performed worse or sometimes no significant changes on valid set. In the early stage of the competition, when I added time lag it gave an important boost, answered correctly, user answer are also important.
+
+reply
+Reply
+fortune cookie
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations ! I have spent some time reading all the codes of your great solution. But I'm confused why there is a first_token_embedding before each sequence for the encoder. Thanks !
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks. Here's the deal with first_token_embedding: because of the causal mask of the encoder - decoder attention (a position only attends to future position, excluding positions with the same timestamp), no position (of the encoder output) attends to the first position of the decoder. In the multi-head attention layer, attention masks are achieved by subtracting 1e9 from the attention logits; which doesn't work when no position attends to a position (because in that case, all attentions logits at the target position are subtracted by 1e9; these subtracted terms are canceled out when computing the softmax and as a result the mask has no effect) . To avoid this situation the encoder output is pre-padded with a first_token_embedding which attends to all positions of the decoder.
+
+reply
+Reply
+cswwp
+
+Posted 6 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Nice solution, i also find increase the sequence length will give big boost, and also the model training time will increase by O(N^2)
+
+reply
+Reply
+Philip Le
+
+Posted 6 years ago
+
+· 2314th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing the code, @letranduckinh. Congrats on your gold & 4th position.
+
+How was your experience with TPU in Google Colab Pro, compared to its GPU, and other Cloud platforms?
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks. I didn't have much experience with TPU, only started using Colab TPU recently for Kaggle competitions because it is cheaper than cloud GPU.
+
+reply
+Reply
+Theo Viel
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+4th with a single model is impressive ! Congratz !
+
+reply
+Reply
+Minh Tri Phan
+
+Posted 6 years ago
+
+· 136th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The amazing solution, I love the way it is relatively straightforward to understand, also a single model and especially, trainable on the Google Colab TPU, which is totally approachable to everyone. Congratulations on your winning!
+
+reply
+Reply
+Duc-Kinh Le Tran
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Just added a new figure to explain the embeddings of continuous variables.
+
+reply
+Reply
+Javier Martín
+
+Posted 6 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+This is a very clean code an straight forward solution, thanks for sharing
+
+reply
+Reply
+MPWARE
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations, another single model solution!
+
+reply
+Reply
+u++
+
+Posted 6 years ago
+
+· 2845th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for sharing and congrats on your solo gold & 4th place🎉
+
+reply
+Reply
+Appreciation (1)
+TroubleJ
+
+Posted 6 years ago
+
+· 107th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Thank you for sharing!

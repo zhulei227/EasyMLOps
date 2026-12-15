@@ -1,0 +1,494 @@
+url: https://www.kaggle.com/c/rock-paper-scissors/discussion/217046
+fetched: 2026-12-15
+chars: 23078
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution - Taaha Khan — Rock, Paper, Scissors
+4th Place Solution - Taaha Khan
+
+Rock, Paper, Scissors
+
+Solution Writeup · 4th place · Nov 21, 2023
+
+4th Place Solution: "HydraRPS: Dynamically Weighted Multi-Armed-Bandit Action Selection for Algorithmic Rock-Paper-Scissors Gameplay"
+
+Hello everyone!
+
+This competition has been an amazing experience for me. I learned a lot throughout these past few months, and I hope that others enjoyed it as much as I did. This is my third simulation competition on Kaggle, as I competed in ConnectX and GRF. I really like this simulation format and am looking forward to the next simulation competition!
+
+Here, I put together a general write-up of my approach to the game of rock-paper-scissors. It is ranked 4th with a score of 1021.0. I probably should post this later, but I just couldn’t wait to discuss strategies with others.
+
+I used a large ensemble of strong agents and generated a distribution of values to pick the next action from. I called this approach the “Hydra” after the Greek and Roman myth of a beast where if one head was cut off, two more would grow back in its place. This symbolizes a bandit, where if one of the agents gets exploited, two more will jump in and continue.
+
+The core base that I used was built off a heavily adapted model of the public MAB Notebook by @ilialar.
+
+Ensemble Population:
+
+Here are the agents that I included in my ensemble. They consist of strong public bots, as well as old archived bots from previous competitions. I had to edit all of them to fit my format, so they would be implemented as a class with a step(obs, config) method. Links and credit are listed here:
+
+Decision Tree by @alexandersamarin
+Decision Tree 2 by @jamesmcgugian
+Memory Patterns V7 by @yegorbiryukov
+Simple Rfind by @riccardosanson
+RPS Geometry by @superant
+Greenberg by Andrzej Nagorko
+Iocaine Powder by Dan Egnor
+IO2_fightinguuu by sdfsdf
+Testing Please Ignore by @purplepuppy (Daniel Lawrence)
+Dllu1 by Daniel Lawrence
+Centrifugal Bumblepuppy 1001 by Daniel Lawrence
+Centrifugal Bumblepuppy 13 by Daniel Lawrence
+RPS_Meta_Fix by TeleZ
+Are you a lucker? by sdfsdf
+
+The inverse version of each of these agents was also included in the ensemble. This means that I would flip the obs.lastOpponentAction to my last action instead, and give them the inverted observation. Their output would be the action that this agent would have played in the opponent’s shoes, so I would take the action that beats that. Also, a random agent was included in the ensemble as a fallback if all others are failing.
+
+Forcing Actions
+
+The action that each agent takes might not be the real action that the overall hydra agent made. Due to this, each agent needs a method that will force the last action into their personal memory so the predictions will stay accurate. I implemented this as a custom method in each class that takes the last action and places it in the proper spot of history for that specific agent. For example:
+
+def set_last_action(self, action):
+    self.history[-1] = action
+
+Randomness
+
+It is a bit of a paranoid addition, but one that I implemented nevertheless. During the beginning of the competition, I published a notebook detailing some ways of trying to outsmart pure random agents. This ended up failing, but I still used some methods to try and fight against attacks like this using stronger randomness. The random and np.random modules are predictable as they use the solved Mersenne Twister algorithm to generate their values. Instead, I used the secrets.SystemRandom() module to generate my randomness, which is cryptographically secure.
+
+import secrets
+
+# Same usability as normal random
+random = secrets.SystemRandom()
+
+Agent Weighting:
+
+One of the most important aspects of ensemble methods is picking which agent should be used. Nailing this down will allow the agent to be extremely powerful, as there is bound to be at least one agent in the group that is able to predict the opponent. Here are the meta-strategy selectors in my agent:
+
+Meta Strategy	Description
+Beta Dist	A beta distribution for the decaying wins and losses of an agent
+Score-Beta	Similar to beta distribution, but without decay in alpha/beta values
+Win Percent	Simply getting the win percentage of the agent’s actions
+Loss Percent	Getting the negative loss percentage of an agent’s actions
+Win-Loss	Simple gain scoring, +1 for a win, -1 for a loss
+Dirichlet	Suggested by @georgstreich, a Dirichlet distribution of scores
+Non-beta	A decaying score value based on historical wins and losses
+Epsilon-greedy	Classic epsilon-greedy algorithm for the MAB problem
+UCB Decay	An upper confidence bound selector with 0.98 history decay
+Thompson Sampling	Using Gaussian Thompson Sampling scoring
+
+Using only one of these individually works alright, but to really get the overall best scoring agent, I combined the weighted inputs of all of these meta strategies.
+
+Each meta-strategy would give each agent a score ranging from 0 to 1. If this was the best agent that the strategy thinks, then it would get a 1, if it was the worst, then it would get a 0. All other agents would be scored in that range based on their meta-score. The meta selector would then return a list of scores for each agent, with scores ranging from 0 to 10 (max of 1 point from each meta-selector).
+
+Action Selection
+
+For every agent, their selected action would receive a vote from the agent scores, meaning that if an agent with a score of 7.34 picked R, then dist = [1, 1, 8.34] (the losing action of the returned action is used to develop a distribution of the probabilities that the opponent plays a certain move). This logic is taken directly from the From Prediction to Action thread by @tonyrobinson.
+
+This array would be normalized, then the expected gains would be taken:
+
+gains[action] = dist[CEDE(action)] - dist[BEAT(action)] e.g. gains[R] = dist[S] - dist[P].
+
+This should give an array gains = [0.048, 0.171, -0.219]. The argmax value of the gains is used to return a result, other than the simple argmax of the distribution, which was observed to not be optimal. Other methods like a Sharpe ratio could also be used in this situation.
+
+Perhaps another version like this from the parallel MAB Competition could be ported and used in this RPS ensemble setting to even more improve our algorithms.
+
+Local Evaluation
+
+I used a custom leaderboard ranking system to locally evaluate my agent. This used a pool of strong public and archived agents from RPSContest and ran them all against each other N times. The agents were then ranked by either win percent or n_wins - n_losses (whichever I need). This should give me a good idea of where my newest approach stands in the pool, as well as how strong new public notebooks are when I add them into the pool.
+
+Near the end of the competition, this became less useful as my agent was consistently scoring above 80% in win rate no matter what changes I made, so I simply started submitting the agents and let the leaderboard score them.
+
+What didn’t work
+
+Some things that I tried, but either didn’t perform as well or did not work at all:
+
+Defensive noise: Every now and then playing a random move. This just increased noise in games
+Agent selection: Picking the best agent to use for a move. This gave one agent too much power and allowed it to be exploited, so instead, I used weighted agent voting
+Strategy selection: Scoring each strategy by overall score, then selecting which strategy is best, and using that strategy's best agent’s move. This overcomplicated things a lot and just wasn’t as good performance-wise
+Drop-switch: Using a drop-switch meta-strategy. This doesn’t show the true best agent, and only shows the most recent streak of an agent, which doesn’t show performance that well.
+Capping losses: Playing randomly if the agent has a score of < -15, not ideal as it decreases the chance of a late-game comeback.
+Agent Randomness: Allowing bandit agents to return a random action sometimes. This drastically increased noise, so I made a variable AGENT_RANDOMNESS to toggle if agents can return a random action if they didn’t know what to do.
+Shift Agents: Including all shifted variations of agents. This just made too many agents to choose from, and the distribution just became noisy with a ton of irrelevant data.
+Code
+
+This project consisted of some of the messiest code that I have ever written, but I guess it got the job done. My final agent consisted of over 2000 lines with a file size of about 70 KB. I programmed this project entirely locally instead of using notebooks.
+
+Full Repository: https://github.com/taaha-khan/rock-paper-scissors
+Agent Code: https://github.com/taaha-khan/rock-paper-scissors/blob/main/RockPaperScissors/hydra.py
+
+(The code in the Repo isn’t an exact copy of the top approach, but is a slightly adapted version which I evaluated to be the best. This is also currently gold in the leaderboard.)
+
+Final Thoughts
+
+This competition has been a ton of fun for me to work on, and the forums have been very helpful and supportive throughout. There were so many great discussions in this competition, making it more of a community feeling other than simply completing a problem. I’m looking forward to hearing other top approaches soon!
+
+Special thanks to @tonyrobinson @nikhiljohnk @superant and all others who contributed for driving these discussions forward. Also thanks to the Kaggle team for organizing these great competitions! Hope to see you all in Hungry Geese!
+
+Questions, comments, suggestions are welcome!
+
+Taaha Khan
+
+Author
+Taaha Khan
+
+taahakhan
+
+arrow_drop_up
+31
+Share
+more_horiz
+Citation
+
+Taaha Khan. 4th Place Solution - Taaha Khan. https://www.kaggle.com/competitions/rock-paper-scissors/writeups/taaha-khan-4th-place-solution-taaha-khan. 2021. Kaggle
+
+comment
+23 Comments
+Hotness
+Dongkyun Kim
+
+Posted 6 years ago
+
+· 125th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+It is really interesting to see your solution @taahakhan!
+
+Our team also used an ensemble of agents, but the number of agents and the weighting/selecting process is much less sophisticated compared to yours. (We used an ensemble of RPS Dojo black belt agents with the best Win-Loss selection). It is exciting to see the ideas you introduced here and how they positively impacted performance.
+
+Also, did you try switching to random agents when clearly winning? (like +30 reward). I thought this approach helps the agent consolidate its win and used it in our agent, but I would love to hear some of your insight.
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@dongkyunkim Thanks! I did try to add the +35 reward cap to an older model once (submission), but this didn't seem to improve the agent when every point you can get counts. I'd assume a more fine-tuned agent along these lines would perform well, but personally, I didn't take too much time looking into this.
+
+reply
+Reply
+Chan Kha Vu
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congratulations with a gold medal! You totally deserved it 🎉🎉🎉 And thanks for your active participation in discussions. The Top player's strats thread that you initiated helped most of the top teams.
+
+I was pleasantly surprised when I saw that you're a school student! Just take a look around the leaderboard - there's a lot of seasoned professionals, software/AI engineers in well-known companies with many years of experience (including @tonyrobinson, one of the earliest PhD theses with RNNs). And you came up on top while still being in school.
+
+Two more silver medals is not that hard to get 😄 Will be cool if you become a Master before finishing school 😁
+
+reply
+Reply
+Seouk Jun Kim
+
+Posted 6 years ago
+
+· 32nd in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Really excellent post. I feel like you really deserve to be up there in the LB.
+
+It was surprised by how similar our ensemble methods are, with a few key differences that explain why my agent is struggling. I can agree with the "What didn't work out" section cuz I also noticed similar things haha. I'm glad I was not mistaken.
+
+Thanks for all the helpful comments on the discussion throughout the competition. This being my first Kaggle competition, and also having never implemented any ensemble methods before, I gained huge help from reading through the discussion, especially through your comments. Thumbs up.
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+UPDATE: The GitHub Repo is now public, please have mercy when reading through the messy code lol
+
+reply
+Reply
+Chan Kha Vu
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+The ASCII "Hydra" header gives it a 90s hacker-ish vibe 😄 
+
+reply
+Reply
+Nikhil John
+
+Posted 6 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Beautiful post @taahakhan
+
+This definitely motivates me to take some effort and write up my approach sometime (although I've dropped in the ranks for now, so not sure if I should).
+
+Like many mentioned, the first half of your approach is very similar to mine, except that the agents used in your ensemble and mine are quite different.
+
+I think your major USP which clearly defines your position on the LB is the scoring method. Gotta say I've used almost all the scoring functions in your list, except maybe a couple, but what follows is what really intrigued me. I love how you weighted each output from a scorer and then sampled from the gain. I actually am both kicking myself for not thinking of that, as well as greatly admire how you've incorporated it.
+
+I think two differences which I now realised were quite hurtful (but a great learning for me too) is that firstly I used random moves quite often to distract the opponent, especially when losing, but I realised that it hurts me too. The second is that sampling from the gain is better than directly doing so from the distribution. I think this is one of the key takeaways for me from this competition.
+
+Thank you for taking the time to write this up. Kudos to your performance. You deserve it 100%. Was a pleasure having all the discussions with you across the past 2 months. Looking forward to working on more competitions together.
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@nikhiljohnk Thanks for all the discussions throughout this Nikhil! A lot of these ideas were inspired by some of the chats I've seen from you and others, so you also greatly impacted my position in a good way.
+
+It did take me a while to figure out this whole scoring system, and I was tuning it right up until the last day. I'm somewhat glad this competition is over, so I can go do some other things, but I'm still curious about how much improvement I could have still made even if we had, say, one more week.
+
+Definitely would love to see a write-up from you and Tony, and will be glad to see you in other competitions!
+
+P.S. not sure what you mean by "dropped in the ranks", you seem like a strong contender for gold at the moment! :)
+
+reply
+Reply
+Lucas Schnack
+
+Posted 6 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Excellent writeup! Our strategies seem to be really similar, apart from a few differences. I don't use the exact same agents and my scoring simply consists of selecting the strategy with the highest score after applying a decay determined by a meta-meta-selector. I find your "What didn't work out"-section quite funny as I tried the same things and it didn't work out for me either apart from one thing: I started the competition using agent voting, but switched to combining the probabilities of the top 3 policies later on as this approach completely outperformed the former.
+
+Congratulations on creating an excellent bot and best of lucks for the remaining weeks!
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@luji01 Interesting, I never thought of using that approach. I suspect that my weighting will also only care for the top ~3-5 performing agents as the others will likely be weighted minimally in my system. Congrats on first place, and good luck to you too!
+
+reply
+Reply
+Chan Kha Vu
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Lol, our ensembles are almost identical. The only differences in my ensemble is:
+
+I don't have Memory Patterns v7 (I found it to be easier to exploit for other opponents in the LB)
+I use Centrifugal Bumblepuppy 16h and 4 instead of 13 and 1000. I used the 4th one because it was in RPS Dojo and I thought people will tend to add it to their ensembles 😄 Funny thing is, 13 beats 4 and 1000 beats 16h consistently 😁
+I don't have RFind because centrifugal bumblepuppies kind of have it inside them.
+
+But the biggest difference is actually in the scoring approach, which you seem to have nailed! I stick with the idea of having scoring functions, and a selector to select them, instead of having a vote of all selectors. I have a few short-term scoring strats (that drops significantly when my agent loses), mid-term (kind of averages in a window of 10/20/50 moves with some decay), and long-term (just sum with some low decay).
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@chankhavu I read your repo and also saw how similar our ensembles were! I left V7 in there, but it started rarely was being used, so I probably could have left it out. 1001 and 4 were simply arbitrary, as they were the first 2 I saw, so I grabbed them. Turned out to be a good idea I suppose!
+
+RFind is a tricky one. On its own, it doesn't really bring anything extraordinary to the table, but what I found to be surprising, was that the inverted version of RFind is very powerful against almost all RPSContest agents. Inverse-rfind can almost always beat Bumblepuppies, Lucker, IO2, Iocaine, Greenberg, etc. which blew my mind. I assume that it is because it is a very stripped down generalized version of a historical data approach, so it is able to defeat all these other history searches. Inverse-rfind was easily one of the most powerful agents in my ensemble because of its consistently good performance against most opponents.
+
+reply
+Reply
+5 more replies
+arrow_drop_down
+Boooooooooow
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Great work!!! Thank you so much for your sharing!!
+
+Using only one of these individually works alright, but to really get the overall best scoring agent, I combined the weighted inputs of all of these meta strategies.
+
+I am really impressed by your agent weighting strategy and I wonder how much improvement have you gained by combining them? Some of my combinations were even worse than the single Beta or Dirichlet weighting strategy, maybe it is caused by my broken action selection part.
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@booooooow Thanks! I tried using a singular selector, but it resulted in a lot lower scores, so I stopped submitted them a while ago. My highest pure Dirichlet is at a score of 996.7 and lowest at 918.7 (granted, I only submitted 3 copies, it simply wasn't outperforming my other strategies at the time).
+
+I stopped using pure Beta, and I just checked on the score of the agent from about a month ago, and it's at 1028.4. It has only recently started performing well, so I doubt that it will show lots of score jumps in the coming days. Other than those, the rest of my top agents are using the weighting strategy (or a variation of it) to get high scores. My thoughts are that a singular selector would probably be decent if it is heavily parameter tuned with carefully selected agents.
+
+Great job in the competition so far! Your agents are truly formidable opponents, and if you'd like, it'd be great if we could hear your ideas as well
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+The leaderboard has finalized, so congrats to everyone for their placements! Special congratulations to @booooooow @georgstreich @stassl for creating stellar agents and achieving a podium score! My code will be posted shortly, and I am looking forward to reading more writeups as they get uploaded. Thanks for such a great competition experience throughout these past few months, and I hope to see you soon!
+
+reply
+Reply
+JQ
+
+Posted 6 years ago
+
+· 198th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Excellent work, congratulations, and thanks for sharing! You have 14 agents + their counter agents + 10 strategies for agent weighting. I wonder… how many lines have your python script? I have tried to build also a team of agents but at the very least you need to adapt the model signature and implement the counterbot for each agent. With just an ensemble of three agents, my script started to be too long and it was becoming more and more probable to introduce little bugs. Personally, I did not find a good way to debug the code further than just adding some strategic prints and running the environment with debug=True. Since there is no way to set breakpoints in the code or run the code line by line the task was too tedious and "dirty". What is your advice to debug your code and make sure you do not introduce bugs? Is there any trick to not submit python files that contain thousands of lines?
+
+Best of luck in the remaining days of the competition!
+
+reply
+Reply
+Taaha Khan
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@joelqv Yeah, the agent turned out to be really long. I foolishly chose to jam all the agents and logic into one file, and it ended up being ~2100 lines (including comments and spacing). I think it probably would have been better to submit a .tar.gz archive instead, but I wanted all my dependencies in one place.
+
+Debugging was a nightmare with this, and agreed, even setting debug = True let some large bugs slip by me at times. What I usually did was I had a variable called LOCAL_MODE which is true when I'm running a test on my local machine (getpass.getuser() == 'taaha'). If this was true, then I would print tons of info to stdout, then raise an error, just to stop the game for a bit and analyze the outputs to make sure everything is working.
+
+Also, a lot of the time I would simply delete my work so-far if it got too complicated, and revert back to an earlier version of the agent, and try implementing it all again in a different way.
+
+reply
+Reply
+RIYADH HAITHAM
+
+Posted 6 years ago
+
+· 243rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+great work Congratulations 🎉
+
+reply
+Reply

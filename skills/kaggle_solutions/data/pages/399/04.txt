@@ -1,0 +1,269 @@
+url: https://www.kaggle.com/c/birdsong-recognition/discussion/183339
+fetched: 2026-12-15
+chars: 6253
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4-th place solution — Cornell Birdcall Identification
+4-th place solution
+
+Cornell Birdcall Identification
+
+Solution Writeup · 4th place · Sep 17, 2020
+
+Hi ,Kagglers!
+
+It was an amazing competition! And I am happy to share training tips that helped us reach 4-th LB position
+
+Data Preparation
+
+We used resampled into 32 000 sample rate and normalized audio
+
+As most competitors, we used spectral features - Logmels
+
+For most of my models we have added external xeno-canto datasets: https://www.kaggle.com/rohanrao/xeno-canto-bird-recordings-extended-a-m https://www.kaggle.com/rohanrao/xeno-canto-bird-recordings-extended-n-z Great thanks to @rohanrao
+
+Also we used RMS trimming, in order to get clips with bird calls. More details you can find in our notebook
+
+Feature Extraction
+
+As we were using pretrained CNNs, we have to support it with 3-channel input (or inplace first Conv)
+
+Worked:
+
+Repeat of Logmel 3 times - good baseline option
+Use deltas - We have used concatenation of Logmel, 1-st order delta and 2-nd order delta. It worked the best
+Adding secondary_labels for training
+
+Not Worked great:
+
+Time and Frequency encoding - originally used by @ddanevskyi in Freesound. But it does not work well here
+Adding some more features, like Loudness and Spectral Centroid
+Validation Scheme
+
+All our models were trained in cross-validation mode. So we had one fold for validation. Also we used example_audio as one more validation set. All in all we tracked such metrics:
+
+loss
+MaP score by one validation fold - map_score
+Original competition F1 metric with threshold 0.5 on test set - f1_test_median
+Original competition F1 metric with best threshold on test set
+Original competition F1 metric with threshold 0.5 on validation fold (if we use secondary_labels)
+Original competition F1 metric with threshold best threshold on validation fold (if we use secondary_labels)
+
+We made early stopping and scheduling by MaP score, as it has converged the last one from all metrics
+
+Then we took 3 best checkpoints by f1_test_median and averaged weights matrices for each fold - some kind of SWA. Then blend 5 models (5 folds) and evaluate on test_set (example audio). This score correlates well with LB till 0.607 point. After this point test_set was nearly useless :)
+
+Model
+
+We used different EfficientNets (B3, B4, B5) pretrained on noisy student.
+
+We tried some classifier heads. But 2 Layer Dropout->Liner->Relu works the best. Also Multi-Sample Dropout slightly boosts the performance and give some more stability
+
+We tried SeResnexts but they did not work at all for us. Also we tried model proposed by @ddanevskyi here but it worked worse.
+
+Training process
+
+We used Adam optimizer and ReduceLROnPlateau scheduler and BCEwithLogits loss
+
+Augmentations really boosted performance (~2%). We listened to example audio and tried to choose such augmentations, that can shift our train set to example audio:
+
+Gain (to make bird call less loud)
+Background noise - very and less loud. We have taken some background from here and some 5 second clips directly from example audio. Finally we created such background dataset
+LowFrequancy CutOff - we found out, that example audio has no lower frequency
+
+Also we used MixUp - we add audios and take max from two one-hot targets. As it was done by @ddanevskyi in Freesound
+
+Choose Final Blend
+
+First we tried simply to Blend all our good models - 14 experiments (70 models) and it gave us 0.623 Public score and 0.669 Private score. But then we have taken 4 best experiments with external data and 3 best without external data, which gave us 0.624 Public and 0.67 Private scores
+
+All Training details and inference of best Blend you can find in our inference notebook
+
+Framework
+
+For training and experiment monitoring was used Pytorch and Catalyst frameworks. Great thanks to @scitator and catalyst team!
+
+P.S
+
+Great thanks to my teammate - @khapilins Also thanks to all DS community, especially to @ddanevskyi, @yaroshevskiy and @frednavruzov. They have taught me a lot and give inspiration to take part in Kaggle competitions. Also thanks to all Kaggle team and community. And happy Kaggling!
+
+Authors
+Alexander Khapilin
+
+khapilins
+
+Volodymyr
+
+vladimirsydor
+
+arrow_drop_up
+40
+Share
+more_horiz
+Citation
+
+Volodymyr, Alexander Khapilin. 4-th place solution. https://www.kaggle.com/competitions/birdsong-recognition/writeups/dimabert-ususani-4-th-place-solution. 2020. Kaggle
+
+comment
+10 Comments
+Hotness
+Elvin Aghammadzada
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congrats for that
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on the solution and result! I didn't know about deltas, looks very interesting.
+
+reply
+Reply
+Salaryman
+
+Posted 6 years ago
+
+· 46th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations
+
+reply
+Reply
+Varun Yadav
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great insights!
+
+reply
+Reply
+zeintiz
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+hi . tankx for sharring solution.🙏
+
+reply
+Reply
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great 😍 And Congratulations on your first GOLD and becoming Master 👍
+
+reply
+Reply
+daisukelab
+
+Posted 6 years ago
+
+· 51st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@vladimirsydor Congratulations! and thanks for sharing solution, I have one simple question - what is your duration for training samples? Some top scorers show that they use 30 sec to gain chance to capture bird-singing part. Then I'm wondering if it is also your case. Anyway your notebook looks great.
+
+reply
+Reply
+Volodymyr
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+5 seconds for all models
+
+reply
+Reply
+daisukelab
+
+Posted 6 years ago
+
+· 51st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for quick answer.
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats on 4th place and thanks for the writeup @vladimirsydor
+
+reply
+Reply

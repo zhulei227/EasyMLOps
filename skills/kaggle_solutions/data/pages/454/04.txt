@@ -1,0 +1,702 @@
+url: https://www.kaggle.com/c/g2net-gravitational-wave-detection/discussion/275331
+fetched: 2026-12-15
+chars: 13417
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution Brief Summary : Magic of 1D CNN — G2Net Gravitational Wave Detection
+4th Place Solution Brief Summary : Magic of 1D CNN
+
+G2Net Gravitational Wave Detection
+
+Solution Writeup · 4th place · Sep 30, 2021
+
+Hi all , First of all I want to thank the organisers and kaggle team for organising such a wonderful and interesting competition , we learned a lot . I would like to thank JarvisLabs.ai (a GPU cloud based platform offering modern and extremely easy to launch GPU instances) for helping us during the competition by providing modern GPU cards. The platform enabled us to do multiple experiments rapidly with instant GPU instances. All our models were trained on cloud.jarvislabs.ai GPU instances and this could not have been achieved without them.
+
+It was really a tough fight , we would have liked to have finished in the money but nevertheless we are really happy with our finish. It was lovely to once again team up with @nischaydnk @benihime91 @pheadrus and @proletheus
+
+Similar to other teams we also started with constant Q Transforms and 2D CNN architectures , we did a lot of experiments with different preprocessing techniques (bandpass, whitening , denoising AE's , CWT ,etc details to be shared later) , this allowed us to reach top 15x .
+
+Thanks to heng and other kaggler's experimentation we realized how well conv1d and sequence models are working on this data and it also intuitively made sense to us , so we started working on that and a custom 1d cnn architecture forms the main backbone of our solution
+
+1D/Sequence Model Magic
+
+We are really happy to announce that our single custom 1d architecture model scores 0.8838 public LB / 0.8823 private LB and is in the gold zone alone . (Hoping to write a paper around it)
+
+We started with a rather simple Conv1d architecture with just 8 conv1d layers along with a normal 2x linear head , to our surprise it scored really well cv 0.8766 Lb 0.8788 . This encouraged us to experiment more with sequence models , we tried a mix of LSTM's , GRU's , transformers ,etc but were not able to beat the normal conv1d model .
+
+Finally we decided to train deep conv1d model with residuals (similar to resnet) and it worked like a charm , we then changed the head from linear to LSTM and got further boost . Our final model architecture has the following flow :
+
+GW waves numpy array --> horizontal stacking all three to get (1,4096*3) array --> band pass filtering ---> Deep conv1d backbone with residuals --->LSTM head ---> Prediction
+
+We tried GRU , transformer and bert like heads but LSTM worked best
+
+2D Model
+
+Most of our strong 2d models came from @proletheus who was at 15th position back then when we merged . He used a mix of augmentations and good normalization technique that gave us a good amount of boost in 2d models . We used both CQT and CWT based models in our final ensemble .
+
+We mainly used nnAudio CQT1992v2 and CQT2010 during the preprocessing with config.
+
+qtransform_params={"sr": 2048, "fmin": 30, "fmax": 400, "hop_length": 4, 
+"bins_per_octave": 12, "filter_scale" : 0.3}
+
+
+Sequence of Preprocessing is as follows: Numpy ---> signal tukey ---> band pass filter ---> normalized by norm_by =[7.729773e-21,8.228142e-21, 8.750003e-21] --->CQT--> Augmentations[coloredNoise and shift]
+
+Torch audiomentations were used to apply augmentations. Colored noise augmentation was done channel wise while shift was applied sample wise.
+
+Please note that this is a small gist of our solution/journey . @benihime91 will be publishing a detailed solution/explanation with code by tomorrow
+
+Thanks for reading
+
+Authors
+Phaedrus
+
+pheadrus
+
+Mr_KnowNothing
+
+tanulsingh077
+
+Proletheus
+
+proletheus
+
+Ayushman Buragohain
+
+benihime91
+
+Nischay Dhankhar
+
+nischaydnk
+
+arrow_drop_up
+66
+Share
+more_horiz
+Citation
+
+Ayushman Buragohain, Mr_KnowNothing, Nischay Dhankhar, Phaedrus, Proletheus. 4th Place Solution Brief Summary : Magic of 1D CNN. https://www.kaggle.com/competitions/g2net-gravitational-wave-detection/writeups/ogogog-jarvislabs-ai-4th-place-solution-brief-summ. 2021. Kaggle
+
+comment
+47 Comments
+1 appreciation comment
+Hotness
+Iafoss
+
+Posted 5 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Big congratulations on getting a gold medal! We were neighbors at the LB almost all the time during the last week or two.
+
+reply
+Reply
+Ayushman Buragohain
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+You beat us right at the end 😂.
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+It was an honour for us to have competed with you this close and also fun .
+
+reply
+Reply
+datasaurus
+
+Posted 5 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Huge congrats to you guys! It was really fun exchanging positions over the last few weeks. Looking forward to more of it in the future! 🍻
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Haha ,congrats to you as well , it was fun to see GOGOGO and OGOGOG together @anjum48 😋
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Heroseo
+
+Posted 5 years ago
+
+arrow_drop_up
+3
+more_vert
+
+Huge congratulations on a successful finish and 4th place in this competition!! :) @tanulsingh077 @nischaydnk @pheadrus @benihime91 @proletheus
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thankyou @piantic
+
+reply
+Reply
+yukiya
+
+Posted 5 years ago
+
+· 77th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations on the strong finish, especially the custom 1Dcnn. Looking forward to the paper or code if you ever publish it 👍
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We will share the code and full solution very soon @nyleve
+
+reply
+Reply
+عثمان
+
+Posted 5 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats @tanulsingh077 + team!
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks my friend
+
+reply
+Reply
+ONODERA
+
+Posted 5 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats! I was rooting you guys @pheadrus @tanulsingh077
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thankyou @onodera . This is very kind of you! :)
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Haha that's very sweet of you also loved your zebra augs 🔥
+
+reply
+Reply
+Theo Viel
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congratz ! Great to see you in 4th place @pheadrus @tanulsingh077 !
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thankyou @theoviel ; your dedication in the last comp rubbed off on us! :)
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @theoviel ❤️
+
+reply
+Reply
+CoreyJamesLevinson
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congrats, interested in seeing the architecture of your conv1d network. Do you plan to upload to github/publish a kernel?
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We might once we've consolidated and clean codes. Might take a few days.
+
+reply
+Reply
+zhangeng
+
+Posted 5 years ago
+
+· 94th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I once thought about using 1DCNN, which is similar to RESNET model, but I think it is unlikely to surpass my existing score, so I didn't put it into practice. As a result, I only got a bronze medal.This result tells me to try all the ideas in the discussion more
+
+reply
+Reply
+Iafoss
+
+Posted 5 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I'm curious what is the boost you got from the LSTM head vs a regular one (pooling+several layers)? I tried to put a transformer layer before pooling in 1D model but didn't get any improvement with that(
+
+reply
+Reply
+Nischay Dhankhar
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@iafoss I just calculated fold 0 results with multiple linear layers head and jumped onto Lstm, so couldn't compare LB results. There wasn't a significant boost with LSTM (around 0.0003) in cv compared to a linear head.
+
+reply
+Reply
+Iafoss
+
+Posted 5 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks
+
+reply
+Reply
+Jaideep
+
+Posted 5 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+i wonder when does skip connections work well. I tried on the top of 1dcnn skip connections across the layers but dint work. This was only modification i thought of making. to 1dcnn..
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The skip connection idea came from MoA competition , there @nischaydnk has used skip connections with DNNS to get good boost when we tried it here as well
+
+reply
+Reply
+Jaideep
+
+Posted 5 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+at one time.. i even thought of mixing Squeeze net and 1dcnn.. but dint spend time and efforts :)… good your guys did perfect modelling that worked well together with 2dcnns . Norm was offcourse one trick that worked well to bring people in silver zone there after these differentiated congrats @benihime91 @nischaydnk @pheadrus @tanulsingh077
+
+reply
+Reply
+Nischay Dhankhar
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@jaideepvalani Yeah, it was indeed painful for us as well in terms of finding the right architecture. We struggled to improve 1D above 0.878x until the very last week but continued to do experiments as it was giving good results at ensemble.
+
+reply
+Reply
+wyn2168
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi, Thanks for the explanation! It is a great work! I am looking forward to see the codes. Is it public now? Thank you so much.
+
+reply
+Reply
+ChristopherZerafa
+
+Competition Host
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hey All,
+
+Thank you all for taking part in our competition. The participation has been overwhelmingly positive. We are currently conducting a survey to gauge the demographic and outreach achieved. Kindly spare 2min and fill in this survey https://forms.gle/QP9L16niPexozyhu5.
+
+Thank you all,
+
+Regards, Chris
+
+reply
+Reply
+OH SEOK KIM
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+1D CNN is all you need!👍 Congratulations!
+
+reply
+Reply
+nathennguyen
+
+Posted 5 years ago
+
+· 1048th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! When I first started this competition I jumped right into modeling and the first thing I did was try to create a conv1D model as intuitively it made the most sense to me but I achieved poor results. It goes to show that properly understanding the data and utilizing good processing/bandwidth filters will lead to the best results.
+
+Congratulations again.
+
+reply
+Reply
+Mr_KnowNothing
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @nanthennguyen , I think being persistent was the key here haha
+
+reply
+Reply
+imori
+
+Posted 5 years ago
+
+· 72nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats!
+
+I tried 1d-cnn, but cv is up to around 0.873 0.867.
+
+How did you set kernel size ? I found kernel size 65 is more effective than stacking many small size conv1d. And, did you implement using tensorflow?
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks. We computed multi scale outputs using varying kernel sizes. (1,2,4,8 and so on).
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Jaideep
+
+Posted 5 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@tanulsingh077 how u guys computed stats.
+
+reply
+Reply
+Phaedrus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Which stats? Normalization stats were calculated based on entire dataset properties, while params were found via experimentation.
+
+reply
+Reply
+Nischay Dhankhar
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Are you talking about normalization values?? We simply took the maximum values of each channel after applying preprocessing until the bandpass filter.
+
+reply
+Reply
+Jason Huang
+
+Posted 5 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Learned a lot from the way you think in the development of Conv1d model. About the 2D Model, I wonder how you guys figure out the norm_by=[7.729773e-21,8.228142e-21, 8.750003e-21]? I can only come up with trial & error search.
+
+reply
+Reply
+Proletheus
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+just run all the images through the bandpass once, then store the highest values.
+
+reply
+Reply
+Jaideep
+
+Posted 5 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+for bandpass you did butter worth filter or passed min and max to cqt
+
+reply
+Reply
+Appreciation (1)
+Saleesh
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing.

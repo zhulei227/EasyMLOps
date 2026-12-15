@@ -1,0 +1,580 @@
+url: https://www.kaggle.com/c/jigsaw-multilingual-toxic-comment-classification/discussion/160980
+fetched: 2026-12-15
+chars: 18479
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Jigsaw Multilingual Toxic Comment Classification
+4th place solution
+
+Jigsaw Multilingual Toxic Comment Classification
+
+Solution Writeup · 4th place
+
+Thanks to kaggle for hosting such an interesting and challenging competition! Multilingual NLP is something very interesting yet difficult. In hindsight I (Dieter) wish I’d spend less time on the tweet sentiment extraction competition and more on this one.
+
+Brief Summary
+
+Our solution is a simple blend of several transformer models (mainly xlm-roberta-large) paired with some post-processing. The architecture was the same as in public available kernels with the classification head taking either max+mean pooling of hidden states or the hidden state of the CLS token. We used a 3-step approach for training our models, where starting from 7 languages we fine-tuned to 3 languages and finished at a single language. As this 3-step approach results in distortion of global predictions we shifted languages individually by a factor as a post-processing step.
+
+Detailed Summary
+
+We are still astonished by the great result in such a short time. While @aerdem4 worked a bit longer on this competition and already had a good understanding of specific challenges @cpmpml and @christofhenkel joined right after the tweet sentiment competition a few hours before team merger deadline. Two days ago we were still at a 100+ spot and were hoping for a silver medal at best. But with persistence and the right amount of intuition what ideas to proceed with, and of course some luck we managed to climb right to the upper gold position.
+
+Preprocessing
+
+None. That's NLP in 2020 :D
+
+Speeding up training
+
+We did two things. One was to downsample negative samples to get a more balanced dataset and a smaller dataset at the same time. If you only use as many negative as positive then dataset is reduced 5x roughly, same for time to run one epoch. Some of our models were trained that way.
+
+Another speedup came from padding by batch. The main idea is to limit the amount of padding to what is necessary for the current batch. Inputs are padded to the length of the longest input in the batch rather than a fixed length, say 512. This is now a well known technique, and it has been used in previous competitions. It accelerates training significantly.
+We refined the idea by sorting the samples by their length so that the samples in a given batch have similar length. This reduces even further the need for padding. If all inputs in the batch have the same length then there is no padding at all.
+
+Given samples are sorted, we cannot shuffle them in training mode. We rather shuffled batches. This yields an extra 2x speedup compared to the original padding by batch. Training one epoch for xlm-roberta-large on the first train set takes about 17 minutes on a V100 GPU.
+
+Cross-validation
+
+As time was short and hence we did not have many submissions to spare for getting LB feedback we worked on getting a reliable cross-validation. We used a mix of Group-3fold per language and simple 3fold of the validation data to represent the unknown languages ru,pt,fr as well as the known languages it, es and tr. which results in a 6fold scheme. So do for example fold1 represent what if es would not be in valid.csv which should behave the same as pt is not in valid. Taking the mean AUC of all folds was a very good proxy for Public and Private LB.
+
+Architectures
+
+As most teams we used xlm-roberta large as the main backbone with a simple classification head that either uses max+mean pooling or the hidden states of the CLS token. In total we used the following backbones with their approximate weighting in our final ensemble in brackets.
+
+5x xlm-roberta-large (85%)
+1x xlm-roberta-base (5%)
+1x mBart-large (10%)
+Training strategy
+
+One main ingredient for our good result is a stepwise finetuning towards single language models for tr, it and es. Let us illustrate the whole approach before explaining:
+
+As input data we used the english jigsaw-toxic-comment-train.csv and its six translations available as public datasets which combined are roughly 1.4M comments. I realized that training a model directly on the combined dataset is not optimal, as each comment appears 7x in each epoch (although in different languages) and the model overfits on that. So I divided the combined dataset into 7 stratified parts, where each part contains a comment only once. For each fold we then finetuned a transformer in a 3step manner:
+
+Step 1: finetune to all 7 languages for 2 epochs
+Step 2: finetune only to the full valid.csv which only has tr, it and es
+Step 3: 3x finetune to each language in valid resulting in 3 models
+
+We then use the step1 model for predicting ru, the step2 model for predicting pt and fr and the respective step3 models for tr, it and es. Using the step2 model for pt and fr gave a significant boost compared to using step1 model for those due. Most likely due to the language similarity between it, es, fr and pt.
+
+We used mainly a batchsize of 32 using gradient accumulation and a learning rate of 3e-6 with linear decay with AdamW optimizer. One thing worth mentioning is that we train on a max sequence length of 512 due to the dataloader mentioned above which sorts the data by length and then randomly serves batches of same length comments. Only the huge speed-up paired with the non padding of shorter comments made using a 512 max length reasonable.
+
+Apart from one model which was built on top of a public kernel, all models were trained using pytorch and GPU.
+
+Ensembling
+
+As for ensembling we did team member individual ensembling and then combined the models of the team members and public kernels by weighted sum of rank percentile
+
+Post-processing
+
+Another key ingredient, which we luckily found on the last day is post processing of the final predictions. Although languages are derived from individual models, the competition metric is sensitive to the global rank of all predictions and not language specific. So we took care of the languages having a correct relation to each other, by shifting the predictions of each language individually. In our final submission for example we used the following factors
+
+test_df.loc[test_df["lang"] == "es", "toxic"] *= 1.06
+test_df.loc[test_df["lang"] == "fr", "toxic"] *= 1.04
+test_df.loc[test_df["lang"] == "it", "toxic"] *= 0.97
+test_df.loc[test_df["lang"] == "pt", "toxic"] *= 0.96
+test_df.loc[test_df["lang"] == "tr", "toxic"] *= 0.98
+
+
+We derived the factors by matching the test prediction mean with the public LB mean for each language individually. We had already made 6 submissions for probing the test set by setting one language to 1 and the rest to 0. Then we made sure that means are aligned to give similar experimental AUC. That posprocessing moved us from 14th place to 4th place on public LB!
+
+While this postprocessing might also help other teams, we think it specifically fixes the divergence of global prediction distributions introduced by having 5 models to predict 6 languages, and might not help much if a team used a single model approach.
+
+Thanks for reading. Questions welcome.
+
+Tagged
+NLP
+Authors
+CPMP
+
+cpmpml
+
+Ahmet Erdem
+
+aerdem4
+
+Dieter
+
+christofhenkel
+
+arrow_drop_up
+106
+Share
+more_horiz
+Citation
+
+CPMP, Dieter, Ahmet Erdem. 4th place solution. https://www.kaggle.com/competitions/jigsaw-multilingual-toxic-comment-classification/writeups/rapids-nlp-4th-place-solution. 2020. Kaggle
+
+comment
+38 Comments
+1 appreciation comment
+Hotness
+pixyz0130
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+日本語訳です Brief Summary 私たちのソリューションは、いくつかの後処理と組み合わせたいくつかのトランスモデル（主にxlm-roberta-large）の単純なブレンドです。 アーキテクチャは公開されているカーネルと同じで、分類ヘッドは非表示状態の最大+平均プーリングまたはCLSトークンの非表示状態のいずれかを取ります。 モデルのトレーニングには3段階のアプローチを使用しました。ここでは、7つの言語から始めて、3つの言語に微調整し、1つの言語で終了しました。 この3ステップのアプローチではグローバル予測が歪むため、後処理ステップとして言語を1つの要因で個別にシフトしました。
+
+Detailed Summary こんなに短い時間で素晴らしい結果が得られたことに、私たちは今でも驚いています。 @ aerdem4はこのコンテストでもう少し長く働き、特定の課題をすでによく理解していましたが、@ cpmpmlと@christofhenkelは、チームの合併期限の数時間前のツイート感情コンテストの直後に参加しました。 2日前、私たちはまだ100以上の場所にいて、せいぜい銀メダルを望んでいました。 しかし、粘り強さと適切な量の直感で、どのアイデアを進めるか、そしてもちろん運が良ければ、私たちは金の上位に登ることができました。
+
+Preprocessing None. That's NLP in 2020 :D
+
+Speeding up training 私たちは2つのことをしました。 1つは、ネガティブサンプルをダウンサンプリングして、よりバランスの取れたデータセットとより小さなデータセットを同時に取得することでした。 ポジティブとネガティブの数だけを使用する場合、データセットは約5分の1に削減されます。これは、1つのエポックを実行する時間と同じです。 私たちのモデルのいくつかはそのように訓練されました。
+
+もう1つのスピードアップは、バッチによるパディングによるものです。 主なアイデアは、パディングの量を現在のバッチに必要な量に制限することです。 入力は、固定長（512など）ではなく、バッチ内の最長入力の長さにパディングされます。これは現在よく知られている手法であり、以前のコンテストで使用されています。 トレーニングを大幅に加速します。 特定のバッチのサンプルの長さが同じになるように、サンプルを長さで並べ替えることでアイデアを洗練しました。 これにより、パディングの必要性がさらに減少します。 バッチ内のすべての入力の長さが同じである場合、パディングはまったくありません。
+
+サンプルがソートされている場合、トレーニングモードでそれらをシャッフルすることはできません。 むしろバッチをシャッフルしました。 これにより、バッチによる元のパディングと比較して、さらに2倍のスピードアップが得られます。 最初のトレインセットでxlm-roberta-largeの1つのエポックをトレーニングするには、V100GPUで約17分かかります。
+
+Cross-validation 時間が短く、LBフィードバックを取得するための提出物があまりなかったため、信頼性の高い相互検証の取得に取り組みました。 未知の言語ru、pt、fr、および既知の言語it、es、trを表すために、言語ごとに3倍のグループと検証データの単純な3倍の組み合わせを使用しました。 その結果、6倍のスキームになります。 したがって、たとえばfold1は、esがvalid.csvにない場合、ptが無効であるのと同じように動作するはずです。 すべてのフォールドの平均AUCを取ることは、パブリックおよびプライベートLBの非常に優れたプロキシでした。
+
+Architectures ほとんどのチームとして、max + meanプーリングまたはCLSトークンの非表示状態のいずれかを使用する単純な分類ヘッドを備えたメインバックボーンとしてxlm-robertalargeを使用しました。合計で、次のバックボーンを使用し、括弧内の最終的なアンサンブルでおおよその重みを付けました。
+
+5x xlm-roberta-large（85％） 1x xlm-roberta-base（5％） 1x mBart-large（10％） トレーニング戦略 私たちの良い結果の主な要素の1つは、tr、it、およびesの単一言語モデルに向けた段階的な微調整です。説明する前に、アプローチ全体を説明しましょう。
+
+入力データとして、英語のjigsaw-toxic-comment-train.csvを使用し、公開データセットとして利用可能な6つの翻訳を組み合わせると、約140万件のコメントになります。結合されたデータセットでモデルを直接トレーニングすることは最適ではないことに気付きました。各コメントは各エポックで7倍に表示され（言語は異なりますが）、モデルはそれに適合しすぎます。そこで、結合したデータセットを7つの階層化された部分に分割しました。各部分には、コメントが1回だけ含まれています。次に、折り畳みごとに、トランスフォーマーを3段階で微調整しました。
+
+ステップ1：2つのエポックで7つの言語すべてに微調整する ステップ2：tr、it、esのみを含む完全なvalid.csvにのみ微調整します ステップ3：有効な各言語への3倍の微調整により、3つのモデルが作成されます 次に、ruを予測するためのstep1モデル、ptとfrを予測するためのstep2モデル、およびtr、it、esのそれぞれのstep3モデルを使用します。 ptとfrにstep2モデルを使用すると、期限のあるものにstep1モデルを使用する場合に比べて大幅に向上しました。おそらく、es、fr、ptの間の言語の類似性が原因です。
+
+勾配累積を使用した32のバッチサイズと、AdamWオプティマイザーによる線形減衰を伴う3e-6の学習率を主に使用しました。言及する価値のあることの1つは、データを長さでソートし、同じ長さのコメントのバッチをランダムに提供する上記のデータローダーのために、最大シーケンス長512でトレーニングすることです。最大512の長さを使用して作成された短いコメントの非パディングと組み合わせた大幅なスピードアップのみが妥当です。
+
+パブリックカーネル上に構築された1つのモデルを除いて、すべてのモデルはpytorchとGPUを使用してトレーニングされました。
+
+Ensembling アンサンブルについては、チームメンバーの個別アンサンブルを行い、ランクパーセンタイルの加重和でチームメンバーとパブリックカーネルのモデルを組み合わせました。
+
+Post-processing 最終日に幸運にも見つけたもう1つの重要な要素は、最終予測の後処理です。言語は個々のモデルから派生していますが、競合指標はすべての予測のグローバルランクに敏感であり、言語固有ではありません。そこで、各言語の予測を個別にシフトすることで、相互に正しい関係を持つ言語を処理しました。たとえば、最終的な提出では、次の要素を使用しました
+
+test_df.loc [test_df ["lang"] == "es"、 "toxic"] * = 1.06 test_df.loc [test_df ["lang"] == "fr"、 "toxic"] * = 1.04 test_df.loc [test_df ["lang"] == "it"、 "toxic"] * = 0.97 test_df.loc [test_df ["lang"] == "pt"、 "toxic"] * = 0.96 test_df.loc [test_df ["lang"] == "tr"、 "toxic"] * = 0.98 テスト予測平均を各言語の公開LB平均と個別に照合することにより、因子を導き出しました。 1つの言語を1に設定し、残りを0に設定して、テストセットを調査するために、すでに6つの提出を行いました。次に、同様の実験的なAUCが得られるように平均が調整されていることを確認しました。そのposprocessingは私達を公共LBの14位から4位に動かしました！
+
+この後処理は他のチームにも役立つ可能性がありますが、6つの言語を予測するために5つのモデルを持つことによって導入されたグローバル予測分布の相違を具体的に修正し、チームが単一のモデルアプローチを使用した場合はあまり役に立たない可能性があります。
+
+Thanks for reading. Questions welcome.
+
+reply
+Reply
+Patrick Chan
+
+Posted 6 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Dieter and team, very discipline and intelligent move indeed. Watching you and your team come after us from behind is akin watching a horror movie. What a great chase. Thanks very much for sharing the insights. Dr.
+
+reply
+Reply
+Chris Deotte
+
+Posted 6 years ago
+
+· 61st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Great model, congrats on building such a great model in a short time.
+
+Wow, nice post post processing trick. I just applied it to my final model. It increased both public and private LB by 0.008 and increased my private rank from 61st to 24th. Wow.
+
+reply
+Reply
+Psi
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I am sure if you would optimize it further on public part you could get even higher. The optimal scaling factors can differ quite a bit depending on how your predictions look like.
+
+reply
+Reply
+9 more replies
+arrow_drop_down
++2
+zr
+
+Posted 6 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats for one week journey and anther gold medal! We also find each language need calibration in the last day, but we have got no idea about the coef in only 5 submissions, we just try some lucky coef and get a small boost on post processing. Amazing work and thanks for detailed writeup!
+
+reply
+Reply
+Yu Kang
+
+Posted 6 years ago
+
+· 130th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! And sorry for late asking. I'm still confused about the way from 6 single language submissions to pp factors, could you sharing more details?
+
+reply
+Reply
+Seba
+
+Posted 6 years ago
+
+· 99th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+So many brilliant ideas! Thanks for sharing.
+
+On the ensembling, is the weighted sum of rank percentile the method of choice to try first, from experience, or just one from a toolbox ?
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+You shoudl try many methods and see their effect. But when roc-auc is the metric, only rank matter, hence using rank makes sense.
+
+reply
+Reply
+Phiratath N.
+
+Posted 6 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+The post-processing is real magic! My model got +0.006 and +0.011 improvement when I just multiple Spanish by 1.2 .
+
+reply
+Reply
+Fumihiro Kaneko
+
+Posted 6 years ago
+
+· 52nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing your great approach! I used the normal 1 model to predict 6 languages approach with xlmr-large models. I got +0.008 improvement with your post processing.
+
+	public score	private score
+xlmr-large my blending	0.9487	0.9471
+xlmr-large my blending + your post processing	0.9494	0.9479
+reply
+Reply
+Yassine Alouini
+
+Posted 6 years ago
+
+· 374th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Question: so, how was the architecture graph done? 👀 More seriously: what hardware have you used, i.e. your own or cloud? Also, have you tried TPU (I guess not since you only mention V100)? Great achievement and a lot to learn from!
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Ahmet used TPU, Dieter and I used GPU (V100). The former used Keras/TF while the latter used Pytorch. There may be a correlation there ;)
+
+reply
+Reply
+Yassine Alouini
+
+Posted 6 years ago
+
+· 374th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Makes sense. :)
+
+reply
+Reply
+Shahules
+
+Posted 6 years ago
+
+· 75th in this Competition
+
+arrow_drop_up
+-1
+more_vert
+
+Congratulations sir.
+
+reply
+Reply
+Shubhesh Swain
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Is your BERT model able to detect negation and sarcasm?
+
+reply
+Reply
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulation! Super solid solution and really loved it, may I ask you how you implemented the padding by batch trick in detail? It would be great if you can share any links for refs, sort of new to NLP and BERT so need some help. By the way around the last 2 days, we were at 14th and then you guys jumped up over us, it makes losing a gold medal not that suffering if it was you guys who outplayed our team LOL, thanks for sharing your cool ideas.
+
+reply
+Reply
+Serigne
+
+Posted 6 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I got 0.9499 on private LB by just applying the PP trick to my (not chosen) best model ( from 0.9478 to 0.9499 )
+
+reply
+Reply
+Dieter
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+yeah, its a good pp trick :D
+
+reply
+Reply
+ChristophXJ
+
+Posted 6 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing! All of the methods you've shared are so cool and effective, which have opened my eyes!  I also tried to apply your post-processing to my final model. It increased my private rank from 23rd to 13th！I'd never thought of such a fast but effective trick to improve score before. That's really awesome! There's so much more I need to learn.
+
+reply
+Reply
+Ashraf Mahdhi
+
+Posted 6 years ago
+
+· 70th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great Post-processing Guys !
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 6 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats @christofhenkel, @cpmpml, @aerdem4 and thanks for sharing a very good solution writeup.
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+You forget @aerdem4 ;)
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 6 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@cpmpml, amended :-)
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 6 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@cpmpml, it must be the Tweet and Jigsaw exhaustion. @aerdem4 may agree :-)
+
+reply
+Reply
+toxu
+
+Posted 6 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Amazing work…I never thought your team would boost from 9500 to 9522 in the last day😜 . Can you share some details about how your team found this post-processing trick?
+
+reply
+Reply
+Dieter
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+To me it made sense that global ranking matters, and especially the 'ru' prediction should be off as the only thing the step1 model has seen were translations from en, which I think are weaker in terms of toxicity as original russian comments. Hence we expected those predictions to be in average too low. Then we checked shifting the predictions on the validation set, and it gave a significant improvement in score. So we worked on a method to shift test predictions too…
+
+reply
+Reply
+toxu
+
+Posted 6 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your explanation!!! Hope to learn more from you
+
+reply
+Reply
+Alex Abramov
+
+Posted 6 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Post Proc … Genius! Thank you for your exp!
+
+reply
+Reply
+Appreciation (1)
+Fuco
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing!! very helpful

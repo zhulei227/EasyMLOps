@@ -1,0 +1,117 @@
+url: https://www.kaggle.com/c/hungry-geese/discussion/263690
+fetched: 2026-12-15
+chars: 3739
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Hungry Geese
+4th place solution
+
+Hungry Geese
+
+Solution Writeup · 4th place
+
+First of all, I would like to thank the hosts for organizing such a fun and wonderful competition. I would also like to thank the HandyRL team for releasing the wonderful library HandyRL. Thanks to them, I was able to enjoy this competition.
+
+The following is an overview of my team's solution. For more details, please refer to my blog post, which is in Japanese.
+
+Input for Network
+head position: 4 channel
+tail position: 4
+body positions: 4
+body positions (reduce gradually from the tail): 4
+starting with the tail: 1.0, 0.95, 0.9, 0.85…
+previous head position: 4
+A board that represents the certainty or possibility of losing a body on the next step: 4
+1.0 for the tail and the part before the tail that will definitely disappear in the next step, and 0.5 for the part that may or may not disappear.
+This takes into account the possibility of eating food and the fact that the body will be one step shorter after 40 steps.
+A board showing the difference between the Agent's head position and its own Agent: 1
+A board where take the difference between the length of my agent's body and the length of opponent's agent's body, and enter the difference in the opponent's head position.
+I created it with the intention that if my agent's body is longer than opponent's, my agent should stand strong, and if own is shorter, should stand safe!
+Training
+
+Almost using the initial parameters of HandyRL.
+
+For the evaluation Agent, I set up an Agent (rating of about 1090 at the end of the competition) that was additionally trained from the weights shared by HandyRL.
+The learning curve is as follows (200 new replays are created per epoch)
+
+Inference
+Horizontal Flip, Vertical Flip、Horizontal Flip + Vertical Flip, and no augmentation
+This augmentation will improve my LB score by about 40.
+In addition, we randomly set n and m, and move the board n squares to the left and right and m squares up and down to perform the above augmentation.
+This augmentation is done for about 0.8 seconds, and the direction to go is determined by simply averaging the output predictions of about 40 solid values and taking argmax.
+Compared to no augmentation, the score gain from this augmentation is probably only about 50, so increasing the number of augmentations won't make stronger.
+Not worked
+Monte Carlo tree search and other explorations are worked on (mainly by teammates), but without improving the score. So, no exploration for the top solution of my team.
+Authors
+currypurin
+
+currypurin
+
+Ryuichi
+
+ryuichigt
+
+Shun_PI
+
+shunrcn
+
+Yoshio Sugiyama
+
+imokuri
+
+arrow_drop_up
+21
+Share
+more_horiz
+Citation
+
+Shun_PI, Yoshio Sugiyama, Ryuichi, currypurin. 4th place solution. https://www.kaggle.com/competitions/hungry-geese/writeups/goose-luck-4th-place-solution. 2021. Kaggle
+
+comment
+1 Comment
+Hotness
+Guillermo Barbadillo
+
+Posted 5 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing, If I understand correctly your model since you are using HandyRL your model is learning a policy.
+
+On my approach I learned the Q* value function instead of the policy. On the last month I could not make any progress and my hypothesis was that the Q* value function had become so complex at that level of play.
+
+Now I know that by learning a policy I could have improved from 1207 to 1237, and it seems that Monte Carlo Tree Search is needed to go further to ~1300
+
+reply
+Reply

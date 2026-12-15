@@ -1,0 +1,572 @@
+url: https://www.kaggle.com/c/santa-2020/discussion/216536
+fetched: 2026-12-15
+chars: 23847
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+​
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Kaggle · Featured Simulation Competition · 6 years ago
+Late Submission
+more_horiz
+Santa 2020 - The Candy Cane Contest
+
+May your workdays be merry and bright
+
+Overview
+Data
+Code
+Models
+Discussion
+Leaderboard
+Rules
+Dmitriy Guller · 4th in this Competition · Posted 6 years ago
+arrow_drop_up
+59
+more_vert
+My approach to the Santa 2020 challenge
+
+This has been a very interesting challenge. Originally I was disappointed that it wasn't an optimization challenge, but I think this one turned out to be more interesting than any optimization challenge could've been. The more I worked on this challenge, the more I appreciated how deep this game turned out to be. The multiplayer aspect, as well as the decay aspect, seemed to reward first-principles thinking, which always makes me obsessively motivated.
+
+General Thoughts
+My gut feeling is that this game has just one equilibrium optimum solution. I think that if you find that optimum solution, then your opponent wouldn't be able to counter it, even if they knew exactly what it was. I can't prove it, it's just a gut feeling. I don't think we have a rock-paper-scissors dynamic here, I think this game is more like poker.
+I don't think that exploration/exploitation dilemma is all that relevant here. I think both the presence of the opponent and the decay mechanic make this game mostly about immediate exploitation of any good bandit you come across.
+Our objective in this game is to make perfect use of what we learned from our own bandit pulls, infer what our opponent knows from his own bandit pulls, and make it difficult for our opponent to deduce what we know about bandits from our pulls.
+The key challenge is finding the balance between making best use of our information, and being deceptive about our own knowledge. Deception by definition requires us to make suboptimal decisions in order to avoid being predictable, so the challenge is to find the right level of deception such that you give up less than what your opponent loses from being unable to read you effectively.
+Performance analysis is a crucial part here as well. Given the level of noise present in outcomes, you need to be able to measure whether you're going in the right direction or the wrong direction with your agent development. I think there is a lot of advantage to be gained from knowing how to do that effectively.
+Agent Components
+Exact calculation of discrete posterior distribution based on results of our bandit pulls.
+LSTM model to estimate opponent's posterior distribution based on our observation of their actions.
+Deception tactics to avoid tipping our hand as to what we know about the bandits.
+Exact calculation of posterior distribution
+
+In my opinion, a lot of competitors here made their life unnecessarily hard in this part. Using Bayes Theorem, we can calculate the posterior distribution of initial thresholds based on results of our pulls, without any approximation or modeling involved. The initial thresholds follow a discrete uniform distribution between 0 and 100, inclusively, so we know that a priori, each threshold is 1/101 likely. All we need to update our 101-long vector of posterior probabilities is the prior 101-long vector of probabilities, knowing how many times the bandit was pulled previously, and the result of our pull.
+
+For the bandit pulled, ignoring the normalization of probabilities,
+𝑃
+1
+(
+𝑡
+ℎ
+𝑟
+)
+=
+⌈
+𝑡
+ℎ
+𝑟
+∗
+0.97
+𝑝
+𝑢
+𝑙
+𝑙
+𝑠
+⌉
+101
+𝑃
+𝑝
+𝑜
+𝑠
+𝑡
+𝑒
+𝑟
+𝑖
+𝑜
+𝑟
+(
+𝑡
+ℎ
+𝑟
+)
+∝
+𝑃
+𝑝
+𝑟
+𝑖
+𝑜
+𝑟
+(
+𝑡
+ℎ
+𝑟
+)
+∗
+[
+𝑃
+1
+(
+𝑡
+ℎ
+𝑟
+)
+∗
+𝑟
+𝑒
+𝑤
+𝑎
+𝑟
+𝑑
++
+(
+1
+−
+𝑃
+1
+(
+𝑡
+ℎ
+𝑟
+)
+)
+∗
+(
+1
+−
+𝑟
+𝑒
+𝑤
+𝑎
+𝑟
+𝑑
+)
+]
+
+LSTM model
+
+The next piece of the puzzle is figuring out what the opponent knows about the bandits, based on which bandits they decide to pull. For this purpose, I decided to build an LSTM model with 1999 time steps. Each bandit would have its own 1999-long sequence. The target variable for this model is the opponent's posterior distribution at each time step, and the loss function is the KL Divergence.
+
+For this LSTM model, there are fundamentally only two pieces of knowledge required: did the opponent pull the bandit at step x, and did you yourself pull the bandit at step x? Apart from these two basic binary predictors, I didn't use any other features, I let the model figure out the rest. Apparently it did a good job figuring out the rest, because based on my analysis of matches, many of the top opponents like nagiss were essentially face up to me, my final estimates of the threshold probabilities were close to the theoretically optimal estimates that could be achieved.
+
+Incorporating the model output into my final estimate of threshold probabilities was straightforward:
+𝑃
+𝑓
+𝑖
+𝑛
+𝑎
+𝑙
+∝
+𝑃
+𝑜
+𝑤
+𝑛
+∗
+𝑃
+𝑚
+𝑜
+𝑑
+𝑒
+𝑙
+
+Deception
+
+It seems like all of the top players converged to the strategy of trying out new bandits, and then continuing to hit them if the previous outcomes indicated a high enough posterior probability of reward. The one problem with that approach is that it leaks information to your opponent. Here are a couple of obvious patterns that will telegraph exactly what you know:
+
+If you hit a fresh bandit once and move on, you probably got a 0 reward.
+If you hit a fresh bandit twice and move on, you probably got 1 the first time, and 0 the second time, at which point hitting another fresh bandit is a better bet.
+If you hit a fresh bandit four times and move on, you probably got 1-1-0-0.
+
+In all these cases, you pretty much telegraphed exactly the outcomes that you got. That information is very valuable to your opponent, because in Bayesian statistics, the first few updates are the most informative.
+
+My first strategy to conceal these patterns was to hit a fresh bandit four times before moving on, unless my opponent joined before I finished the first four hits. If I hit every fresh bandit four times, my opponent won't know with certainty as to how many rewards I got out of it. I probably didn't get more than two, or I would keep hitting it, but he won't know whether it was zero, one, or two.
+
+My second strategy was to use my LSTM model against myself. If I have a model to figure out what my opponent was up to, then I assume that my opponent has some kind of model to figure out what I'm up to. Assuming that his model works more or less the same way, I can figure out what information I'm broadcasting, and I can also project ahead and figure out what further information I would be broadcasting with each of my 200 potential move-outcome combinations.
+
+If my next move would make my image converge towards my actual posterior probabilities, then I would be less likely to make that move. If my next move would reveal very little or even increase the divergence, then I would be more likely to make that move. Ultimately it was a matter of empirically finding the right penalty for the reduction in KL Divergence of my actual posterior distribution and my "image" posterior distribution.
+
+Performance Analysis
+
+Many posters noted how difficult it was to measure performance of different agents, partly due to high variance of game outcomes. My approach to extracting the most information from game outcomes was to calculate the expected candy outcomes. If you pull a bandit with 0.30 probability, for example, you will get either 0 or 1 candy, but on expectation basis you will get 0.30 candies. One further step is to translate the EV difference to the chance of winning. Empirically, the standard deviation of the difference between actual score differential and the EV score differential was 26.5. Therefore, your chance of winning the game is
+𝑃
+(
+𝑤
+𝑖
+𝑛
+)
+=
+Φ
+(
+𝐸
+𝑉
+𝑜
+𝑤
+𝑛
+−
+𝐸
+𝑉
+𝑜
+𝑝
+𝑝
+𝑜
+𝑛
+𝑒
+𝑛
+𝑡
+26.5
+)
+. For example, if your expected count of candies is 10.5 higher than your opponent's expected count, then you should expect to win the game 65.4% of the time. When you tabulate game outcomes from local testing or from analysis of your own games, you should tabulate this expected number of games won rather than actual numbers of games won.
+
+According to this kind of analysis, I'm actually in a good position for this competition, as long as some of the 10 copies of my best agent make it near the top of the leaderboard. Frustratingly, my current leaderboard position is held up by agents who appear to be clearly inferior to my best agent. My best agent can beat the opponents in the 1250+ range with 63% probability, which I imagine is very high, but they need to overcome incredibly bad early luck first. If they do, I really like my chances.
+
+Please sign in to reply to this topic.
+
+comment
+19 Comments
+Hotness
+Tom Van de Wiele
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+That's an amazing effort, congrats on creating very strong agents and the very clear explanation! Especially the deception part is very cool.
+
+We analysed your expected cumulative score difference over the course of a game along with all other top teams and our various approaches before the sigma reset. In the attached analysis, we looked at your submissions [19248927, 19314490, 19328804] against opponents of different ELO levels and noticed that you do particularly well against opponents in the 1100-1200 range. Please inform us which you consider to be your best submission ids and we will happily modify the analysis!
+
+Analysis: https://filebin.net/fvjfhlzhy5tv2ih5
+
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Here are the 10 submission IDs from the agent which I think is by far the best against highly-rated opponents:
+
+19365845 19365781 19365654 19365569 19365504 19348024 19347960 19347866 19347821 19347765
+
+The three IDs you listed come from three different agents. Two of these agents are only moderately deceptive, and the third agent was intended to be highly deceptive, except that his creator made a very stupid mistake that made him behave in wildly unintended ways. Ironically it was the bugged agent that has been representing me on the leaderboard for a while.
+
+Tom Van de Wiele
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Your agents are extremely impressive - I hope you get the deserved high ranking finish: https://filebin.net/xevj2ovr688fs71d
+
+Jason
+
+Posted 6 years ago
+
+· 57th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@dmitriyguller Very nice writeup! Thanks, hope you stay in first place :D
+
+Just one question: for your LSTM model, you mentioned that "the target variable for this model is the opponent's posterior distribution at each time step". How do you get these values for training?
+
+I imagine your opponent's posterior is something that is unobservable and only estimable, how do you calculate these values for training?
+
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@jastan Thanks!
+
+For training after the game, your opponent's posterior distribution is observable. When you're looking at the replay, you know whether you opponent got the reward or not for each pull, so you can do the exact Bayesian math from their POV. Your opponent's posterior is not observable only during the game itself, since the results of their pulls are kept secret from you.
+
+The product of your own posterior and their posterior is the best information possible to have; it's also exactly the posterior that you would have had you known whether your opponent got the candy or not at each step during the game itself.
+
+Tom Van de Wiele
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Did you ever try to use information from the outcomes of your own actions to decide how much weight to give to the opponent posteriors? This could be used to either (soft) switch between different opponent models or ignore the inferred opponent posterior altogether if it does not align with the outcomes you observed.
+
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I did have such a mechanic for the prior version of the agent that had two models: one for strong players, and one for weaker players. I was calculating on the fly the weights that would maximize the likelihood of my own observed outcomes, given the competing predictions. In hindsight, I should've also weighted a third option of not using any posterior model at all, in case my opponent was completely throwing me for a loop.
+
+This is definitely one of the areas that I would've kept developing, had I not run out of time. In theory, you could have as many models as your 0.25 second time limit allowed, and dynamically weighted for the one that fit your opponent best as the game was progressing. In practice, I found my model weights to be a little volatile, and not always tracking what the post-game analysis indicated they should've been given the ground truth. I'm sure I could've developed that idea further and worked out the kinks, but I thought other items were a bigger priority.
+
+Isaiah Pressman
+
+Posted 6 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+This is an excellent and descriptive breakdown of your approach - thank you for sharing! I have a few thoughts and further questions:
+
+Regarding there existing an equilibrium optimal solution, your gut feeling is correct. All finite, non-cooperative games of two or more players have at least one (potentially mixed) Nash Equilibrium. (proof)
+In training the LSTM model, did you use replays from the top agents, replays from all agents, self-play, or some combination of these? What was your rationale for selecting the training data you did?
+You mentioned that your final strategy used the LSTM image of itself in order to make decisions regarding deception, and that: "If my next move would make my image converge towards my actual posterior probabilities, then I would be less likely to make that move. If my next move would reveal very little or even increase the divergence, then I would be more likely to make that move." Were these probabilities dependent upon your pre-existing estimate of the posterior? For example, if you've pulled some bandit three times and received no reward, your expected reward of a 4th pull would be quite low, but the deception value of continuing to pull the arm would be quite high. Would you mind sharing the details of how you more precisely quantified this tradeoff?
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I actually gave a lot of thought as to what I wanted to train my LSTM model on. Earlier, with the less refined iterations of LSTM model, I trained two different sets of weights: one trained on the top agents, and another one trained on mediocre agents, and some dynamic weighting scheme to weight the two model outputs on the fly as the game progressed. With the final iteration of the model structure, I just trained on the top agents: I used 5000 randomly sampled episodes played by agents rated 1200 or higher.
+
+Ultimately, there were several reasons why I went with that. I was running out of time, so I had a lot more ideas than I had time and submissions for. I figured that if I wanted to win this thing, beating the top agents was an absolute necessity, whereas beating weaker agents more decisively was a luxury. If that meant that my edge against the weaker agents would be blunted due to assuming them to be more sophisticated than they were, then so be it. I would still be a heavy favorite to win over them, just not as heavy as I could be.
+
+Another reason I trained on the top agents is that they were a lot more predictable. There are a lot of ways to play the game badly, but only a few ways to play the game well. One thing I could've done was to have some manual checks for common strategies from mediocre agents, and with more time maybe I would've done that, but I figured that I had bigger fish to fry with the limited amount of time I had.
+
+As far as how I quantified the tradeoff, it was just a penalty to my bandit value calculation. One thing I didn't mention in my OP is that my starting criteria for choosing which bandit to hit was to hit the one with the highest 60th percentile probability of reward, according to the best estimate of posterior distribution of each bandit at decision step. Empirically, 60th percentile worked better than the posterior median or posterior mean, for whatever reason.
+
+To calculate the penalty, I simulated each of 200 possible states after the next move: 100 for each of the bandits I could pull, and then 2 states each for whether I would get the reward or not. The image would be the same whether I got the reward or not, but my own future estimated posterior would be different depending on the outcome. I would calculate delta in aggregate KLD(own posterior, image posterior) for each of 200 possible states. Within each bandit, the delta for 0 reward and 1 reward would be weighted by the posterior estimate of the probability of reward.
+
+The last part was finding the multiplier for the penalty, which I did empirically. Too small a penalty would not make the deception powerful enough, but too high a penalty would make you too deceptive for your own good. The final decision value for each bandit was
+𝑣
+𝑎
+𝑙
+𝑢
+𝑒
+=
+𝑃
+60
++
+(
+𝐾
+𝐿
+𝐷
+𝑀
+𝑢
+𝑙
+𝑡
+)
+∗
+(
+Δ
+∑
+𝑏
+=
+0
+99
+𝐾
+𝐿
+𝐷
+(
+𝑝
+𝑜
+𝑠
+𝑡
+𝑒
+𝑟
+𝑖
+𝑜
+𝑟
+,
+𝑖
+𝑚
+𝑎
+𝑔
+𝑒
+)
+)
+
+toshi_k
+
+Posted 6 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for sharing ! It is interesting that you installed the deception strategies. After reading you explanations, I noticed that my calculation of posterior distribution was not the exact one (I didn't round the value of "thre * 0.97 ** pull"). It might be the one I needed to rank top 5.
+
+HongweiLuan
+
+Posted 6 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@dmitriyguller, thank you for sharing your thoughts and solutions. It is very inspiring especially the deception idea.
+
+We are very curious about the implementation and we want to learn more from you. Would you mind sharing the code for your agents by any chance?
+
+Thank you.
+
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the kind words! Honestly, I'm a little reluctant to share the code, mostly because it's terse and difficult to follow. It made sense to me when I was working on this competition nonstop (and that's all you need), but now I'm looking at it and some parts make me go "WTF was I trying to accomplish here?"
+
+HongweiLuan
+
+Posted 6 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Understood. We all had many crazy trials during the competition lol. It would be much appreciated when you are comfortable to share the code. Any form would be valuable for our learning experience. Totally fine if you don’t feel comfortable to share it. Just very curious about the LSTM implementation with deception. Thank you
+
+Zahid Ali
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great work! Thanks for sharing. It's informative for us.
+
+Alan Burk
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hmmm, great job
+
+Neil Slater
+
+Posted 6 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you, that was an interesting take. The use of LSTM a great idea that I missed.
+
+I did have one thought on reading it:
+
+My approach to extracting the most information from game outcomes was to calculate the expected candy outcomes. If you pull a bandit with 0.30 probability, for example, you will get either 0 or 1 candy, but on expectation basis you will get 0.30 candies
+
+You have to be careful with this. You have traded variance for bias, because your calculation using reward expectation is not covering the change of behaviour that occurs in the agent, depending on whether the reward was actually received. For some agents this is less important than others, but all except random agents will change behaviour in the long term based on actual rewards seen, not expectations.
+
+Dmitriy Guller
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+You have to be careful with this. You have traded variance for bias, because your calculation using reward expectation is not covering the change of behaviour that occurs in the agent, depending on whether the reward was actually received. For some agents this is less important than others, but all except random agents will change behaviour in the long term based on actual rewards seen, not expectations.
+
+I'm not sure I'm adding to the bias here. I agree that when it comes to the variance of your performance, there are two sources of luck: luck with getting the right information out of your pulls, and luck with how many candies you get relative to the expectation of your pulls. With my calculation, I'm taking the second source out luck out of equation, but you still need some game volume to cancel out the information luck.
+
+The only way I see that this may add to bias is if there is a negative covariance between two sources of luck (i.e., if you get really lucky by getting a candy from the 1 threshold bandit, you'll get unlucky informationally, because now you'll pull it a couple of more times thinking that it's a good bandit). I'm not sure that's material, and you can actually go both ways: for example, if you get unlucky by getting no candy from a 100 bandit, then you'll get further informationally unlucky by leaving that bandit to your opponent.
+
+I pulled 8,000+ of my own episodes from API over the course of the competition and analyzed them this way, and the results seem to make sense to me. Over the long run my actual win percentage matches exactly this EV winning percentage, and it's also calibrated appropriately across different ranges of EV win%. The story I'm getting out of these EV win% by different agents also matches my expectations: the agents that are straightforward have a better win chance against unskilled agents, but are suffering once they go up against highly-rated agents, and vice versa for the deceptive agents.
+
+Tom Van de Wiele
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+I think that within a single game, you definitely have to be careful to look at expected rewards to judge which of the teams played better because of the information gap. However, averaged over a large number of games, I agree with Dmitriy that the average (over games) expected reward difference (within a game) is a very good proxy for agent strength since it averages out the luck factor from the actual draw and essentially summarizes how well a player selected actions relative to its opponent.
+
+On another note, I think that determining the winner of a game based on expected summed reward would have greatly reduced the noise in the evaluation procedure without changing the objective: You should still select the bandit with the highest probability of success. This change would make it much more likely to ensure that the best teams end up on top of the final leaderboard by limiting the variance within a game to how well an agent processes the imperfect information.
+
+Neil Slater
+
+Posted 6 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thinking it through more carefully, yes I agree. I think I was confusing your suggestion with the difference between temporal difference and monte carlo approaches, where bias does creep in if you use e.g. Expected SARSA to take expectation over your policy of reward from next timestep.
+
+However, that's not what you described at all, you are taking expectation over the known model from a single time step.
+
+This comment has been deleted.

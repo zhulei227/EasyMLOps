@@ -1,0 +1,177 @@
+url: https://www.kaggle.com/c/mlb-player-digital-engagement-forecasting/discussion/256559#1408742
+fetched: 2026-12-15
+chars: 5810
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+​
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Major League Baseball · Featured Code Competition · 5 years ago
+MLB Player Digital Engagement Forecasting
+
+Predict fan engagement with baseball player digital content
+
+MLB Player Digital Engagement Forecasting
+Late Submission
+more_horiz
+Overview
+Data
+Code
+Models
+Discussion
+Leaderboard
+Rules
+Kirderf · 107th in this Competition · Posted 5 years ago
+arrow_drop_up
+14
+more_vert
+While waiting for the final results.....What solutions/approaches were used
+
+Heading for the first and ongoing evaluation period, it’s sure interesting to see the results coming. Parallel to this it would be also interesting to hear short comments about what approaches are used.
+
+My 2 simple approaches / subs, based on some public codes (credit to those who contributed to the community) but did further tuning and retrained and some code optimizing for the evaluation period:
+
+1 Single LGBM but put in a code that checked if there are newer data in the updated train file, if so, uses that for new feature engineering and training, hence the single lgbm to save time and space. But didn’t used the whole data for post processing only the part that was new to saving time and memory and merged it with the previous data. The LGBM run a training with the latest data and 45 days ahead mae validation, when finished used the best iteration to update the parameters for a new model and training with the full data.
+
+I also used not only memory garbage cleaning but also a totally refresh of memory, so for this I saved all necessary file from the training and after the reset/refresh I loaded only the data needed to the memory for the inference.
+
+2 More models, lgbm, catboost, NN, for this inference only pretrained models were used, on the latest 0717 version. One of the lgbm was a copy the first sub but pretrained on the full data, the rest only used the validation versions, all with 45 days validation. For the NN I used 30 models, different epochs, some trained with validation following a short final epochs with full data after validation stop, and also models with different data approaches etc.
+
+Please sign in to reply to this topic.
+
+comment
+12 Comments
+Hotness
+stallone
+
+Posted 5 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I used "gamesStartedPitching lag feature". Starting pitcher sometimes pitch (one time per 4~5days) but they get high target1~4. I made sub model of predicting "this pitcher will pitch tomorrow". If this pitcher will pitch tomorrow, he will get high target. "This pitcher will pitch tomorrow" is easy to predict, because MLB pitchers have rotation (almost of them pitch one time per 4~5days)
+
+Kirderf
+
+Topic Author
+
+Posted 5 years ago
+
+· 107th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! Nice real-world-insight-feature!
+
+Ahmet Erdem
+
+Posted 5 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I used one 1D CNN and 2 LGBs. My final prediction is median of these 3 models. LGBs have the same features but one has Huber loss on actual target, the other has l2 loss on log(target). My feature set is very minimal. I pruned a lot of features using LOFO. https://www.kaggle.com/aerdem4/mlb-lofo-feature-importance
+
+Local validation: ~1.28 Public LB (no Leak): 1.2875
+
+Mohsin hasan
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Btw really nice notebook on LOFO. May I ask what is your validation set?
+
+4 more replies
+arrow_drop_down
+Chinta
+
+Posted 5 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+We focused to improve a single LGB model, one of our final selections (and best on public LB) is an ensemble of multiple LGB models, trained using the same set of features, we relied on feature engineering to improve our score. No lag features were used in our best LGB model, hope our features work in private LB.
+
+Zacchaeus
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+May I ask what's your best CV/LB score for a single LGBM model?
+
+Mohsin hasan
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I spent majority of my time building efficient feature generation pipeline (Maybe little too much! I hope nothing fails on test run). The end output of all that software engineering is that I am able to generate ~600 features on train data in 5 minutes 😁. Which essentially means, I can run training from scratch on new data updated till July 31st.
+
+Strategy for 2 submissions were as follows:
+
+Robust model: An ensemble of 6 LGB model (trained on different time periods and different feature sets) and 8 NN models. The validation score on different time frames is comparable for all models, (every time frame a different model is best)
+
+Overfit to most recent data: I selected a notebook that will train 2 LGB models on all data till July 31st (till July 17th it took 5 hours to run so I might just squeeze in 6 hours of limit). To make results stable, added results of robust model with 50% weight.
+
+Didn't spend much time on manual feature engineering, just threw kitchen sink at my models.
+
+I plan to write detailed post on efficient feature engineering pipeline for time x user kind of datasets
+
+Kirderf
+
+Topic Author
+
+Posted 5 years ago
+
+· 107th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing, sound like a model to follow! Fast post-processing of the new data. Hope the timelimit works for your training with the bigger set. I had an idea to also include random forest as the target curve is a min.max curve over time to minimize to far away prediction, but didn’t come so far in the to-do list ;)

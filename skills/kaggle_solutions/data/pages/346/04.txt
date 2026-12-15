@@ -1,0 +1,184 @@
+url: https://www.kaggle.com/c/severstal-steel-defect-detection/discussion/114716
+fetched: 2026-12-15
+chars: 4882
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Severstal: Steel Defect Detection
+4th place solution
+
+Severstal: Steel Defect Detection
+
+Solution Writeup · 4th place · Oct 29, 2019
+
+Hi everyone, and congratulation to all the participants!
+
+We all entered this competition a little less than a month ago, right after the end of the APTOS competition. We were solving it separately and merged only about a day before the Merger deadline because of the emptying feeling of despair. It was the first competition, where the 'fit_predict' could not get into the bronze zone. Besides, heavy encoders were virtually as successful as simple resnet34. At first, here are the things that we tried, and that did not work at all:
+
+I tried:
+
+Adding hard negative mining by resampling dataset every epoch. Weights were chosen as the inverse of the Dice score per image. Absolutely no difference;
+Adding ArcFace to embeddings. It should help to distinguish classes better. One more nope;
+Training multi-stage network (inspired by pose detectors). It should help mimic bad markings. Performed worse than single-stage;
+Adding label smoothing. Nope again.
+
+@bloodaxe tried:
+
+Adding mixup and Poisson blending to increase the number of images with defects;
+Trainig on double-sized crops: 256x1600 -> crop(256x512) -> resize(512x1024). Nope;
+Adding result of anisotropic segmentation to the input of the neural network, no gain;
+Training HRNetV2 with full resolution. 22 hours with 8xV100 and no better than ResNet34.
+
+Now, things that actually worked:
+
+Training two-headed NN for segmentation and classification.
+Combine heads at inference time as with soft gating (mask.sigmoid() * classifier.sigmoid())
+Focal loss / BCE + Focal loss
+Training with grayscale instead of gray-RGB
+FP16 with usage of Catalyst and Apex
+
+I trained only single-fold models and @bloodaxe trained 5-fold CV.
+
+Our individual solutions were no more than at the end of the silver zone of the Public LB, but then we teamed up… and got a bit higher in the silver zone!
+
+Our best (and final) ensemble consisted of 9 models with densenet201, efficientnetb5, resnet34, seresnext50 encoders, some of them with FPN decoders, and some with UNet. We added 3-flip TTA and averaged logits of the models, and soft gating applied. We binarized masks with a 0.55 threshold and zeroed out masks less than 256 pixels. Our total runtime for private+public is ~30 min.
+
+Hardware We used servers from FastGPU.net with 8xV100 and 4xV100, that greatly reduced our experiment cycle length.
+
+Some speculation about our rise on private LB:
+
+We did not overfit to the pubic LB;
+We chose our models by the Dice score without empty masks. We relied on our classifiers and soft-gating for empty masks.
+We had different seeds/folds/models. Out private scores before merge are not that great (0.89-0.90). But they are much stronger when combined.
+
+Some moral by @bloodaxe
+
+Keep going. Even if it seems that everything is lost and there is no hope, you still can push a little bit forward and learn something useful along the way;
+Team up! Exchanging ideas is really beneficial!
+Authors
+Eugene Khvedchenya
+
+bloodaxe
+
+Borys Tymchenko
+
+spsancti
+
+Dmitry Spodarets
+
+spodarets
+
+arrow_drop_up
+40
+Share
+more_horiz
+Citation
+
+Borys Tymchenko, Dmitry Spodarets, Eugene Khvedchenya. 4th place solution. https://www.kaggle.com/competitions/severstal-steel-defect-detection/writeups/ods-ai-wonderbolts-4th-place-solution. 2019. Kaggle
+
+comment
+9 Comments
+Hotness
+Jacek Poplawski
+
+Posted 7 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+"Training two-headed NN for segmentation and classification."
+
+Could you describe NN architecture? Do you mean Dense layers at the end? Or is classification fully convnet?
+
+reply
+Reply
+Rinat
+
+Posted 7 years ago
+
+· 51st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! What do you mean by ''soft-gating"? Can't find anything useful at google
+
+reply
+Reply
+哈尔的移动城堡
+
+Posted 7 years ago
+
+· 646th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I thinks it is a kind of probability , like P(A|B) , I don't know how to describe it in English .
+
+reply
+Reply
+哈尔的移动城堡
+
+Posted 7 years ago
+
+· 646th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Friend , do your think Catalyst better than fastai , and it worth a try ?
+
+reply
+Reply
+哈尔的移动城堡
+
+Posted 7 years ago
+
+· 646th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm so curious that how do you set your threshold =0.55 after soft gating , just auto search ?
+I never seen a man implemented like this which you name it soft gating , very intersting.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+
+This comment has been deleted.

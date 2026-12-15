@@ -1,0 +1,249 @@
+url: https://www.kaggle.com/c/tensorflow2-question-answering/discussion/127371
+fetched: 2026-12-15
+chars: 5259
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place Solution — TensorFlow 2.0 Question Answering
+4th place Solution
+
+TensorFlow 2.0 Question Answering
+
+Solution Writeup · 4th place
+
+Thanks to Kaggle and the hosts for this competition. It was my first time to participate a question answering competition. I'm happy I learned a lot by doing researches in this area.
+
+Here is my solution:
+
+preprocessing
+No preprocessing for Text.
+Different Negative sampling rate. Tried 0.02, 0.04 and 0.06.
+Data Aug
+TTA. not work
+Change the answer by replacing it with similar questions' answer. not work
+Transform from other question answer datasets like squad and hotpotQA. not work
+Models
+Tried XLNet, Bert Large Uncased/Cased, SpanBert Cased, Bert Large WWM.
+Same loss function and prediction as Bert-joint script.
+
+All cased models Perform worse than its Uncased Version. Maybe there are something wrong in my data preparation script. WWM BERT Large Uncased performed best in my experiments.
+
+Knowledge Distillation
+
+I believe knowledge distillation is the key part in my solution.
+
+Trained a combined Bert-large model, by adding bert-large weight and wwm-bert-large weight like 0.8 * wwm-bert-large + 0.2 * bert-large. 1 step, 3e-5 lr.
+Freeze bert layer only finetune classifier weights. 2 step, 1e-5 lr.
+Treat the first model as a teacher model and do knowledge distillation to get a student model.
+Finetune student model with only classifer weights. 3 step 1e-5 lr.
+Validation
+
+The student model achieves 0.7117955439056357 on dev set. and 0.7 on both public lb and private lb.
+
+Other works
+
+I failed to implement Adversarial Training using Estimator framework in TF1.0. But it worth trying if you are using pytorch.
+
+Author
+toxu
+
+tonyxu
+
+arrow_drop_up
+29
+Share
+more_horiz
+Citation
+
+toxu. 4th place Solution. https://www.kaggle.com/competitions/tensorflow2-question-answering/writeups/toxu-4th-place-solution. 2020. Kaggle
+
+comment
+11 Comments
+1 appreciation comment
+Hotness
+Bo
+
+Posted 7 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing.
+
+What are your teacher model's score on dev and LB? Is it much higher than student model, or similar?
+
+All cased models Perform worse than its Uncased Version. Maybe there are something wrong in my data preparation script.
+
+We observed the same results (although we used a cased model in the ensemble). I think this is expected: joint-bert NQ, Bert Squad, Albert Squad all used uncased version. Explanation would be, extractive QA tasks are not that case sensitive. And by using uncased vocab, you get a much bigger actual vocab size.
+
+reply
+Reply
+toxu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for your explanation and I do agree with you. For knowledge distillation, teacher's score is lower than student model. For teacher model the local val score is 0.7021821120689655. After KD, the student model's val score is 0.7137155780231474, and it got 0.69 in private lb. After finetuning the classifier weights the val score decreased to 0.7117955439056357, but private lb increased to 0.70.
+
+reply
+Reply
+Kunrui ZHU
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing! May I ask which negative sampling rate did you find best fit this dataset?
+
+reply
+Reply
+Vitalii Mokin
+
+Posted 7 years ago
+
+· 268th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@tonyxu, congratulations! Thanks for sharing your approaches and magic! I added your post to my collection of the best Kaggle kernels and posts of winners of NLP Prize Competitions: Data Science with DL & NLP: Advanced Techniques
+
+reply
+Reply
+morg
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks @tonyxu for the write-up and congrats on the result! Just to clarify, what architecture did you use for the student model?
+
+reply
+Reply
+toxu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+It's a bert large model.
+
+reply
+Reply
+SchenbergZ
+
+Posted 7 years ago
+
+· 27th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for you posting. Want to know more about your "teacher teaching student" strategy
+
+reply
+Reply
+toxu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you, you may want to read this paper to understand the idea. Distilling the Knowledge in a Neural Network.
+
+reply
+Reply
+Dieter
+
+Posted 7 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Awesome and distinct solution. Thanks for sharing. Can you elaborate more how you trained a combined bert? As far as I understand you averaged the weights (i.e. all model parameters) 0.8 / 0.2? Or did you average the bert model output?
+
+reply
+Reply
+toxu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, I tried different approaches like averaged bert output, concat, multiply. And weighted average gave me the highest val score.
+
+reply
+Reply
+Appreciation (1)
+corochann
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Thanks for sharing.

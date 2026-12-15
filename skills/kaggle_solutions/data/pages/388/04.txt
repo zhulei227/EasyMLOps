@@ -1,0 +1,309 @@
+url: https://www.kaggle.com/c/trends-assessment-prediction/discussion/162836
+fetched: 2026-12-15
+chars: 9264
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+No Conv Net (Private: 4th, Public: 2nd) — TReNDS Neuroimaging
+No Conv Net (Private: 4th, Public: 2nd)
+
+TReNDS Neuroimaging
+
+Solution Writeup · 4th place
+
+Some thoughts
+
+We will try to make this dicussion post as comprehensive as possible and answer every question in the comment section. We had to shorten some parts as this would get way to long.
+
+It is very interesting that 3d CNNs seem to perform better on Private LB compared to our approach. We thought they would overfit more. It seems like Private LB distribution is closer to Train distribution than to Public LB distribution.
+
+Credits
+
+First of all thank you to the organizers for this great competition and hughe shoutouts to @churkinnikita and @simakov for their well deserved win. It was a very memorable moment for us when they overtook our Public 1st place.
+
+Thanks to @aerdem4 for the amazing kernels and Kudos to everyone who participated in this competition.
+
+About us
+
+Marius and I are lab buddies. We wrote our medical doctor thesis together in the neurophysiology department. That's why we have worked with neuroimaging data before (Fortunately this is not Zillow)
+
+Approach
+
+We wanted to create a comprehensive method for predicting fmri images to be able to directly evaluate, which parts contributed the most to the models prediction and not finetune for Site1 and Site2 but build 1 model for both of them.
+
+In the brain it's all about connectivity. Normally fmri images are 4 dimensional with 1 axis being time. But here these were ICA components - different brain networks. Marius had the idea to consider this axis like a time axis and use the same tools to derive features from time used in neuroimaging but for the ICA components. The keyword is Parcellations. Parcellations are an atlas of the brain, they subclassify the brain in smaller networks using functionality and/or anatomical features. Is is then possible to calculate the mean of fmri data points for every component in the atlas. Thereby we reduce the shape of 536352*53 to Number of Parcellation components (a few hundred depending on the atlas) x Number of ICA components. In the following we will refer to this array as PICA. This reduces inter subject and Site variation.
+
+We used several atlases to diversify our model to better generalise (we used up to 10 different):
+
+Basc:
+
+Schaefer:
+
+We even calculated our own Parcellations using unsupervised learning approaches such as KMeans and Ward. We will link you some papers here as describing this would be beyond the scope of this post:
+
+Bertrand Thirion, Gael Varoquaux, Elvis Dohmatob, Jean-Baptiste Poline. Which fMRI clustering gives good brain parcellations ? Frontiers in Neuroscience, 2014.
+
+Vincent Michel, Alexandre Gramfort, Gael Varoquaux, Evelyn Eger, Christine Keribin, Bertrand Thirion. A supervised clustering approach for fMRI-based inference of brain states.. Pattern Recognition, Elsevier, 2011.
+
+Kmeans
+
+Ward
+
+We have seen this idea of atlases emerge in the discussion. But participants did not know what to further do with them. We had several approaches on this. We will only list the most contributing here, as this would be beyond the scope of this post:
+
+Calculate connectivity of different components
+
+Normally connectivity is derived by looking at the interaction of 2 components derived from parcellation over time. Here we used the ICA components as our “time” feature. We looked at the interaction of 2 components over ICA components using Matrices.
+
+We will visualise how this looks like using this basic yeo Parcellations with only 17 components. We used matrices up to 444 components as our RAM could not handle more.
+
+Yeo
+
+1. Correlation Matrix
+
+The x and y axis are the different yeo components and the matrix is the correlation of these 2 components over the 53 ICA Networks.
+
+2. Covariance Matrix
+
+From now on only links as this gets too long :D
+
+3. Partial Correlation Matrix
+
+https://en.wikipedia.org/wiki/Partial_correlation
+
+4. Tangent Matrix
+
+G. Varoquaux et al. “Detection of brain functional-connectivity difference in post-stroke patients using group-level covariance modeling, MICCAI 2010.
+
+5. Precision Matrix
+
+https://en.wikipedia.org/wiki/Precision_(statistics)
+
+… you get the idea
+
+What to do with these Matrices
+
+We then used these matrices as input for our model (SVR, Ridge, Lasso, Elastic Net) and stacked their predictions using SVR and Ridge with a simple blend in the end.
+
+We also fed the raw parcellation data to some networks.
+
+And we used the public notebooks for IC and FNC features
+
+Results
+
+with Lofo: CV: age: 0.13378; d1v1: 0.14976; d1v2: 0.15016; d2v1: 0.1795; d2v2 0.175050 overall: 0.154682; Private LB: 0.15714; Public LB: 0.15615
+
+without Lofo: CV: age: 0.13477; d1v1: 0.15027; d1v2: 0.15077; d2v1: 0.18045; d2v2 0.17545 overall: 0.15539; Private LB: 0.15689; Public LB: 0.15626
+
+Some more Tricks
+Leave one Network Out
+Only use a single Network
+Calculate our Parcellations using Site 2
+…
+What we think contributed the most to not overfit to Site1 / Site2:
+using Brain Atlases derived from Site1 + Site2
+using Brain Atlases derived from completely different experiments (e.g. Basc)
+The shear amount of features used in our models
+The amount of base models (around 70)
+The amount of parcellations used
+What did not work
+Calculating our own Parcellations solely on Site 1 -> overfit to Site 1.
+We tried a lot with 3d CNNs but were not able to improve CV using them. - We were especially interested in remapping the Parcellated brain back to 3d. But this did not give any improvement. We are excited to see how other dealt with this.
+Autoencoders in many combinations
+….
+Discussion:
+
+We have not seen this approach anywhere in the literature. We now can perfectly calculate which components were contributing to the models prediction. Which brain regions are important and what interaction between different brain regions are relevant for ageing and the other assessment values. We hope that the organizers will allow us to further develop this idea and discuss the results with our medical supervisors.
+
+Cheers!
+
+PS. One of the most memorable moments of this competition for us will be the Japanese dominance in the LB
+
+Authors
+Marius K
+
+abujaman
+
+Jan Bre
+
+jpbremer
+
+arrow_drop_up
+30
+Share
+more_horiz
+Citation
+
+Jan Bre, Marius K. No Conv Net (Private: 4th, Public: 2nd). https://www.kaggle.com/competitions/trends-assessment-prediction/writeups/uke-neurophysiology-no-conv-net-private-4th-public. 2020. Kaggle
+
+comment
+14 Comments
+Hotness
+Michael Notter
+
+Posted 6 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations to the great success and a very interesting challenge. I also thought about a parcellation approach, but unfortunately way too late. I was focusing at the beginning on some other MRI quality measurements (see MRIQC homepage for a few examples)
+
+However, "misusing" the components as time never crossed my mind :-) Well done! I just simply used the correlation matrix between all 53 maps as additional features, which brought my private score on age down to 0.1382.
+
+reply
+Reply
+Jan Bre
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hopefully there will be a "real" fmri image one day with Time features :D
+
+reply
+Reply
+Andy Penrose
+
+Posted 6 years ago
+
+· 177th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations Jan and Marius! Thanks for the very detailed write-up; it feels like you've moved the field forward!
+
+reply
+Reply
+Nischay Dhankhar
+
+Posted 6 years ago
+
+· 42nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing the approach you made. A big congratulations to you and you teammate. 🙌
+
+reply
+Reply
+Jan Bre
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you :D
+
+reply
+Reply
+Brian Roach
+
+Posted 6 years ago
+
+· 25th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The treatment of components as time for calculating connectivity is super cool. I'm curious, did you scale the resulting correlation coefficients in a manner similar to high scoring public notebooks scaled fnc correlations (eg, /500)? Congrats on the gold, definitely interested in reading what you might publish from this!
+
+reply
+Reply
+Jan Bre
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We got several different base models. Some scale this feature down if it is loaded in Combination with fnc or IC. If the matrices are the only input them we do not scale.
+
+reply
+Reply
+Hiram Coria 🧬
+
+Posted 6 years ago
+
+· 421st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations. I'm very interested in this part:
+
+We even calculated our own Parcellations using unsupervised learning approaches such as KMeans and Ward.
+
+There is a repository where i find the code to do that?
+
+reply
+Reply
+Jan Bre
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+You can do with nilearn.
+
+reply
+Reply
+5 more replies
+arrow_drop_down

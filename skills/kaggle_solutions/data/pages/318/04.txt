@@ -1,0 +1,415 @@
+url: https://www.kaggle.com/c/dont-overfit-ii/discussion/91801#latest-532859
+fetched: 2026-12-15
+chars: 11770
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution [no LB probing] — Don't Overfit! II
+4th Place Solution [no LB probing]
+
+Don't Overfit! II
+
+Solution Writeup · 4th place
+
+A journey to 4th place.
+
+At first I would like to thank you all for I’ve learned a lot! I guess I’m standing now where Zach stood in the first Don’t Overfit contest. This was my first competition, and first serious contact with machine learning at all.
+
+Unfortunately, I couldn’t rely on any metrics. I didn’t manage to get a reliable CV scoring throughout the competition. The only way to know if I was doing any better, was to check a Public LB score, so… I figured I needed another ranking system, that will indicate me whether I’m going off or not. As Public LB scores was all I could rely on, I developed a simple tool that: * loads all previous models I submitted together with Public LB score, * loads a new model that I want predict a score for, * performs rank and MinMaxScale on all of those models * calculates mse, mae, cos, dist, r2 and cor between a new model and all previous models I’ve submitted, searching for submitted model that was ‚closest’ to the one I’m predicting the score for.
+
+This ranker improved over time, as I added more and more submissions to its database. While not very complex, it allowed me to reject non-promising ideas at an early stage, without losing tons of submissions.
+
+I believe many of you have already seen the kernel Robust, Lasso, Patches with RFE & GS I will refer to it as a LassoKernel from now on. I originally posted it with heuristics yielding 0.868 on Public LB. The heuristics were carefully crafted, as touching any of the parameters would result in a significant drop of Public LB score. How did I come to that? When working on that kernel, at first I did not use any random seed and there was one lucky shot of 0.867 LB that I struggled to reproduce. I fed that one lucky shot into my ranking system described above and started a loop with different random seeds in search of a model as close to 0.867 lucky submission as I could get. That is how it’s gotten to this specific random seed that yields 0.868. This was my base model. Mind that it did not take advantage of any LB probing, as training was done on training samples only, but the process of developing it was strongly dependent on Public LB scores of all my previous submissions, so there definitely is a data leak.
+
+Reading discussions and other kernels, I figured that many people favoured LogisticRegression. So I replaced kernels’ Lasso with LogisticRegression and did many experiments to get the best score I could, hoping to beat a result I got from Lasso. Results can be seen in my second kernel Robust, Patches with RFE & GS and LogReg (LogregKernel).
+
+The next step was to stack those models. Simple mean of submissions from the two above kernels yields a 0.872 Public LB (and mean rank 0.873 if I recall correctly). Each of the kernels is a mean of multiple models as well, so I decided to sacrifice a bunch of submissions to get the LB score of different components and some combinations of means or mean ranks of them. That’s how I got to know that eliminating last component of my Lasso kernel yielded 0.872 LB alone, and averaged with several components from my Logreg kernel, yielded a 0.875 (mean rank of 0.876)
+
+LassoKernel = 0.872 LogregKernel = 0.868 BestSoFar = meanRank((LassoKernel, LogregKernel*), weights=[2,1]) = 0.876
+
+*Precisely it was rank of some components from LogregKernel, but I have a difficulty retrospecting which ones, sorry!
+
+Then there came a few weeks of stagnation, until @nightwolfbrooks kernel Hyper parameter tuned SVM model (NightwolfsSVMKernel ) came out. I think this kernel deserves much more attention than it seems to have gotten. It is very well crafted, and playing around with it I couldn’t improve it’s score, so I took the submission as is. It turned out that it introduced enough diversity into my BestSoFar, to get to the 0.881 Public LB.
+
+NightwolfsSVMKernel = 0.861 TotalBest = meanRank((BestSoFar, NightwolfsSVMKernel), weights=[2,1]) = 0.881
+
+As I mentioned above, I couldn’t rely on CV at all, so both GridSearchCV and RFECV in my Kernels were not reliable, and the overall performance of my kernels is a combination of pure chance and my determination to advance on Public LB. As to the noise introduced in my Lasso kernel - it only affects RFECV in some mysterious way, so that it chooses ‚optimal’ feature set. With noise removed (or with different random_state) other features get selected, and the LB score goes down. With noise introduced only to data fed to feature selector, but not to the GridSearchCV the 0.868 LB score still holds.
+
+I find this a bit disappointing, but I hope you learn at least a bit from my approach.
+
+Thank you all!
+
+Author
+feature-blind
+
+featureblind
+
+arrow_drop_up
+31
+Share
+more_horiz
+Citation
+
+feature-blind. 4th Place Solution [no LB probing]. https://www.kaggle.com/competitions/dont-overfit-ii/writeups/feature-blind-4th-place-solution-no-lb-probing. 2019. Kaggle
+
+comment
+25 Comments
+Hotness
+Chris Deotte
+
+Posted 8 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats feature -blind ! Your kernel is impressive and it is what I started with 20 days ago. I downloaded your submission.csv and extracted the hyperplane directly from your test.csv predictions. For the next week, I randomly rotated your hyperplane 5 degrees and resubmitted (5 times each day). I got your model up to LB 0.875.
+
+Then Nicholas Brooks posted his LB 0.861 SVM kernel, here. The next day, my rank dropped 10 places and 10 new people had LB 0.876 and higher. I suspected the secret was ensembling with Nick's kernel. (Thanks for confirming this). I was about to do that myself, but then I said, I can't keep making small slow updates, I need a more efficient LB-probing scheme.
+
+The next day, I brainstormed and devised my current efficient LB-probing scheme here. I was so excited because it gained LB and Private score so quickly in all my simulations using synthetic data.
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you! I see you're full of great ideas! I would love to see your code for random rotations of that hyperplane some day :) EDIT: I should read your materials more carefully! I see you've already posted that code. Thanks!
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+AleksanderMendyk
+
+Posted 8 years ago
+
+· 290th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on the achievement! Your kernel was something that jumped me into the Python world. Thanks and wish you all the best for future endeavors - you'll for sure excel in this field
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Dzięki ;P
+
+reply
+Reply
+JoO
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+It looks like there is a hidden LB probing here and the lucky random seed play some role here?
+
+reply
+Reply
+huguli maguli
+
+Posted 8 years ago
+
+· 337th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing your approach / I also enjoyed looking into your kernel. My question is how your manage your code - what you described, e.g. keeping track of all your previous submission and making sure you can find the one you need even after a subtle change (e.g. random_seed) I wonder how do you keep track of it ? do you have a smart way of naming your result files ? or you write a paragraph in your internal git ?
+
+reply
+Reply
+WajihullahBaig
+
+Posted 8 years ago
+
+· 214th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I am not fond of lb probing, that is why I used your lasso kernel extensively. Used it figure out important features. Therefore I would put into the best kernel category.
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you!
+
+reply
+Reply
+Akhilesh
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on then 4th place! Great Job
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks!
+
+reply
+Reply
+CPMP
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great job! I am pleased to see LB probing was not the only way to go.
+
+Why do you find it disappointing that adding noise helps?
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Maybe I wasn't clear enough. I feel a bit disappointed about the solution overall, as it is fairly simple. I guess I would've expected top solutions, to be somewhat clever.
+
+reply
+Reply
+CPMP
+
+Posted 8 years ago
+
+arrow_drop_up
+4
+more_vert
+
+Overfitting often comes from too complex models. Simplicity is a quality when you have little data as here.
+
+reply
+Reply
+StudentT
+
+Posted 8 years ago
+
+· 893rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations with fourth place and thank you for sharing your approach! Much to learn here!
+
+Just for my own education, why isn't this considered as an LB-probing approach? According to the text the solution: "loads all previous models submitted together with Public LB score". Although, perhaps a bit more indirect than other approaches, it still uses the LB-score to optimize the prediction, which could be considered as probing (?). Or am i missing the point here…?
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I guess it depends on where you draw the line. The way I look at it, LB-probing is when you use samples from LB in training. I used LB only for validation. Well, that's what the LB is for, right? I allows you to track your progress in comparison to the others, and you simply use that information to see if you've chosen the right direction.
+
+reply
+Reply
+StudentT
+
+Posted 8 years ago
+
+· 893rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Makes sense, thanks for clarifying.
+
+Its actually quite interesting point you raise here, fundamentally, and using the most extremist interpretation probing here, everyone submitting more than once are in essence LB probing - provided that they have peeked at the LB score…
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Exactly!
+
+reply
+Reply
+Mark F
+
+Posted 8 years ago
+
+· 616th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I also had a similar experience with poor CV metrics. I tried using leave one out CV, and for some reason, it didn’t seem to do very well at predicting how well a model would do.
+
+Why is this, I was under the impression CV should work better than it did.
+
+reply
+Reply
+Sani Kamal
+
+Posted 8 years ago
+
+· 1174th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats feature -blind !
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!
+
+reply
+Reply
+vroom
+
+Posted 8 years ago
+
+· 905th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+It's very innovative and impressive, if the noise level to generate the data is higher, you could definitely get into top 3.
+
+reply
+Reply
+feature-blind
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+You may be right that higher noise could make LB-probing strategies a bit less efficient, but I'm sure the guys at the top would figure out a smart way to deal with it. Nevertheless I'm flattered :) Thanks!
+
+reply
+Reply

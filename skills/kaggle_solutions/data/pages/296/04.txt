@@ -1,0 +1,598 @@
+url: https://www.kaggle.com/c/PLAsTiCC-2018/discussion/75011
+fetched: 2026-12-15
+chars: 12780
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution with Github Repo — PLAsTiCC Astronomical Classification
+4th Place Solution with Github Repo
+
+PLAsTiCC Astronomical Classification
+
+Solution Writeup · 4th place · Dec 18, 2018
+
+First of all, congrats to the prize winners and all medal winners. During the competition, I have used the name Sisyphus because Kaggle Leaderboard was normally a daily routine for me to go up and down. But in this competition, I was the most stable Sisyphus ever till the last 3 days, staying on my comfortable 5th place. Then I saw the post from CPMP about their single model scoring 0.750 and I gave up because my blend was barely scoring that much. In the weekend, I went more experimental with this recklessness and it made me 3rd. Then I landed in 4th position in private LB.
+
+My final score is a blend of LGB, NN and several stacking models. I will summarize my solution shortly. Later I will edit them with more details most probably. I will put (G) on the things that you can find on my Github repo. For now, my repo doesn't have the full solution but I will complete it soon: https://github.com/aerdem4/kaggle-plasticc
+
+What didn't work for me?
+
+Autoencoders: Tried to encode the light curves. Generated vectors didn't help neither as features nor for clustering.
+
+Data augmentation using test set: Tried to augment the data with the samples from the test set using the pseudo-labels. Improved CV, worsened LB.
+
+Remove background effect: It seems background subtraction was noising the light curves a bit. Tried to normalize them as if they all have black background, couldn't find a way to do it.
+
+What kinda worked?
+
+Probing class99: I assumed that class99 are similar to certain classes. By probing, I ended up with the information that it is not similar to 15, 64, 67, 88, 90 classes predicted by my model. So I gave different constant to class99 depending on my prediction's highest class.
+
+Adversarial Validation & Weighting: Since train/test sets were obviously very different, I tried Adversarial Validation. Using all the features, it was very easy to distinguish train and test, so it didn't work for me. Therefore, I only used hostgal_photoz and ddf for weighting the samples. With these sample weights, my score improved around 0.02 and my CV was always higher (worse) than the ones reported on the forum. (G)
+
+What really worked?
+
+Ratio features: I guess most of you did this. Instead of using raw features from each passband, I used their ratio over all passbands.
+
+Stacking: Even a simple Logistic Regression model on top of my LGB model's predictions (confusion matrix) improved my score around 0.04. (G) Later, I did more stacking.
+
+Hostgal_specz model: I trained a model to predict hostgal specz using training set+ test set with hostgal_specz. Then used this model's predictions as a feature.
+
+Using normal values and log transformed values together on Neural Net: Having both gives you the opportunity to do all four operations between the features (+, -, / *) because you can write log(xy) as log(x) + log(y). I guess hostgal_photoz was interacting with most of the features that I have.
+
+Bazin: This is a light curve fit method that can be found on: https://github.com/COINtoolbox/ActSNClass/blob/master/examples/1_fit_LC/fit_lc_parametric.py I have changed it significantly and it gave me very big improvement. (G)
+
+Log Ensemble: Instead of averaging predictions, I have averaged the logarithm of the predictions because in the end we try to regress the log values. This worked better for me. (G)
+
+Author
+Ahmet Erdem
+
+aerdem4
+
+arrow_drop_up
+105
+Share
+more_horiz
+Citation
+
+Ahmet Erdem. 4th Place Solution with Github Repo. https://www.kaggle.com/competitions/PLAsTiCC-2018/writeups/ahmeterdem-4th-place-solution-with-github-repo. 2018. Kaggle
+
+comment
+45 Comments
+6 appreciation comments
+Hotness
+Giba
+
+Posted 8 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Big congrats Ahmed for the #4 place solo! You're on the way to become a GM. Great solution. I also tried to model Hostgalspecz but in my case it didn't helped.
+
+reply
+Reply
+MuhammedBuyukkinaci
+
+Posted 8 years ago
+
+· 76th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I tried but it didn't help me too.
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks a lot! My hostgal specz model improved my CV around 0.005 but LB around 0.015.
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Now my repo has the full solution. The things that make the code longer but give little improvement are discarded for better readibility. This refactored code is not tested yet, but will be tested soon. Please don't make the assumption that it is mistake free.
+
+reply
+Reply
+mamas
+
+Posted 8 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats AhmetErdem and thanks for sharing your solution, I'm really impressed with your incredible solo performance! I really enjoyed competing with you again, and would like to compete with you in my next competition!
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats mamas, I really enjoyed competing again with you too. Next time, let's team up instead of competing against each other, otherwise we may become archenemies:)
+
+reply
+Reply
+Tania J
+
+Posted 8 years ago
+
+· 58th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thank you for sharing all the code!
+
+reply
+Reply
+Dhanashree Shinde
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congrats
+
+reply
+Reply
+yangDDD
+
+Posted 8 years ago
+
+· 64th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations to you , your work is excellent in the competition ! And thank you for your kind sharing of code and solution. It will help us a lot !
+
+reply
+Reply
+Mayank
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+congrats!!
+
+reply
+Reply
+Manoj
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations :)
+
+reply
+Reply
+lucaskg
+
+Posted 8 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats!! By the way, what is the connection between adversarial validation and weighting? And do you use the weighted model to predict directly, or you have some other post process before prediction? Thanks!
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks and congrats too. So Adversarial Validation is done to understand how different train and test are. And the predictions of Adversarial Model can be interpreted as likelihood of being in the test set, therefore setting sample weights using these likelihoods will make your train set more representative of test set. In that case my adversarial model was extremely simple, just hostgalphotoz ratios, and I weighted train samples accordingly. Then trained my models and directly used the predictions. If you worry about imbalancing the classes while weighting, you may check how I do it without ruining the balance on my repo.
+
+reply
+Reply
+lucaskg
+
+Posted 8 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks a lot for the detailed answer!
+
+reply
+Reply
+aashish malik
+
+Posted 8 years ago
+
+· 113th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+congratulations Ahmet and thanks for sharing your solution.
+
+reply
+Reply
+olivier
+
+Posted 8 years ago
+
+· 17th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations Ahmet ! This is an amazing achievement and you're now a few medals away from Competition GM !
+
+Thanks for sharing your code and solution.
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks and you are welcome. Let's see if I can manage to be a GM:)
+
+reply
+Reply
+CPMP
+
+Posted 8 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats again, you are on your way to become a competition grandmaster! Do you remember how much you get from class_99 probing? And from your specz prediction? There are two pieces we lack entirely.
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks and congrats to you too. Compared to giving constant (anything over 0.9 prob -> 0.02, gal -> 0.02, exgal -> 0.018), class99 probing improved my score around 0.03. Hostgalspecz model improved my NN CV by 0.01 but resulted on 0.02 improvement on LB. For LGB, it didn't improve my CV but LB is improved by 0.01. Maybe my models were overfitting to hostgalphotoz and it just prevented it.
+
+reply
+Reply
+Jiwei Liu
+
+Posted 8 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! And amazing last week performance! At some point, I realized I really need to log transform the flux and redo everything but it was too late or I was too lazy :P
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, congrats to you too. I have just read your solution. Really amazed by how you trained your NN on pseudo-labeled test set. Really good idea!
+
+reply
+Reply
+Kyle Boone
+
+Posted 8 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats!
+
+reply
+Reply
+khyeh
+
+Posted 8 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats!
+
+reply
+Reply
+CPMP
+
+Posted 8 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats!
+
+reply
+Reply
+Marcus Lin
+
+Posted 8 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+congrats!!!
+
+reply
+Reply
+Mithrillion
+
+Posted 8 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! It is interesting that you made some modifications to the light curve fitting. It has always been one of our most important features. We also tried many different types of curve fits but none of them work better than the vanilla version, probably due to overfitting. It appear that a more restrictive rather than expressive model actually works better in this case. We do have some ways to drastically speed up curve fitting time we would like to share later.
+
+Also, it appears I really suck at standard Kaggle operations… I had a lot of the problem-specific ideas like you do but can't really effectively verify if they work or not because I had a pretty messy validation workflow and zero stacking / ensembling for most of the competition…
+
+EDIT: made an attempt to optimise the curve fitting code so someone else interested can try it out. https://www.kaggle.com/mithrillion/ahmeterdem-s-curve-fit-speed-up
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks and congrats to you too. Impressive to see that numba makes it 2 times faster, I will update it on my repo, thanks a lot.
+
+reply
+Reply
+PeterSorensen
+
+Posted 8 years ago
+
+· 130th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! And very interesting and informative read.
+
+reply
+Reply
+HanLi
+
+Posted 8 years ago
+
+· 333rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats!
+
+Bazin: This is a light curve fit method that can be found on: https://github.com/COINtoolbox/ActSNClass/blob/master/examples/1_fit_LC/fit_lc_parametric.py I have changed it significantly and it gave me very big improvement.
+
+-- i have a question. how to use fit method results for model . use predictions for mjd or use period ?
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! I have used the optimal fit parameters and fit_error as features on my models.
+
+reply
+Reply
+iprapas
+
+Posted 8 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats for the interesting solution and thanks for sharing your clean code
+
+reply
+Reply
+LongYin/杰少
+
+Posted 8 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Big congrats
+
+reply
+Reply
+S D
+
+Posted 8 years ago
+
+· 149th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! Very excited about your Hostgalspecz model. Do you know how much it helped?
+
+reply
+Reply
+mamas
+
+Posted 8 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+could you upload your best sub here? we already got to 0.617 on Public LB, and I think it's possible to get to 0.5x if you share your best sub :) https://www.kaggle.com/c/PLAsTiCC-2018/discussion/75179
+
+reply
+Reply
+Koara
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats, nice work
+
+reply
+Reply

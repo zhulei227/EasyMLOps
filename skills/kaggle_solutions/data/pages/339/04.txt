@@ -1,0 +1,180 @@
+url: https://www.kaggle.com/c/recursion-cellular-image-classification/discussion/110337
+fetched: 2026-12-15
+chars: 4137
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Recursion Cellular Image Classification
+4th place solution
+
+Recursion Cellular Image Classification
+
+Solution Writeup · 4th place
+
+Congrats to all prize and medal winners! Our brief solution summary:
+
+1) heavy model ensemble
+
+1108-way classification
+seresnext50, 101, densenet, efficientnet x 6C6, 5C6 4C6 channel selection x cross validation
+512x512 input, 90rot+clip aug
+
+2) solve linear sum assignment problem to make the most of 'the groups of 277 per plate restriction' https://www.kaggle.com/c/recursion-cellular-image-classification/discussion/102905#latest-624588
+
+from scipy.optimize import linear_sum_assignment
+plate_prob = plate_prob / plate_prob.sum(axis=0, keepdims=True)
+row_ind, col_ind = linear_sum_assignment(1 - plate_prob)
+
+
+3) make psuedo label and go back to 1 (with a few selected models like efficientnet)
+
+The code can be found in https://github.com/ngxbac/Kaggle-Recursion-Cellular (mainly the 1) part)
+
+Authors
+tarobxl
+
+tarobxl
+
+yu4u
+
+ren4yu
+
+Duc Nguyen
+
+mathormad
+
+cab
+
+backaggle
+
+arrow_drop_up
+44
+Share
+more_horiz
+Citation
+
+yu4u, tarobxl, cab, Duc Nguyen. 4th place solution. https://www.kaggle.com/competitions/recursion-cellular-image-classification/writeups/cnu-mip-4th-place-solution. 2019. Kaggle
+
+comment
+7 Comments
+Hotness
+cab
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+11
+more_vert
+
+Thank yu4u for your brief writeup.
+I would love to share my insights in this competition.
+
+How many channels?
+
+I try different combination of channels: [1,2,3,4,5], [1,2,3,4,6], … and recognize that different combinations give different performances on different siRNAs and they are really diversity.
+I am not the domain expert, so I really appriciate if someone can confirm this: My hypothesis is, each siRNA should need different information from different channels.
+Ex: siRNA = 1 needs [1,2,3] for recognize while siRNA = 2 needs [4,5,6] and so on.
+This obsevervation brings me to train multiple combinations of channel and ensemble them.
+
+Loss function
+
+I use LabelSmoothingCrossEntropy loss which is better than CrossEntropy. I was surprised and thought that:
+May label be wrong?.
+
+But no, I think label is not wrong. It is a weak label because of the way we use channels. As the example above, if we use [4,5,6] to train for siRNA = 1, it does not make sense. So, one again, this loss function also prove my hypothesis.
+
+Data augmentations
+
+I use
+
+RandomRotate90(),
+Flip(),
+Transpose(),
+IAAAffine(shear=(-10, 10)),
+
+
+Especially, ChannelDropout increases the performance 2%. We random drop the channel during training. It provides diversity and removes useless channel of combination. This point also prove for the hypothesis above.
+
+Learning rate, Optimizer and scheduler
+
+We train two stages:
+
+First 3 epochs with Nadam, LR=0.001 for FC layers only.
+40 epochs with Nadam for all network. We use OneCycleLR as follows
+      scheduler: OneCycleLR
+      num_steps: &amp;num_epochs 40
+      lr_range: [0.0005, 0.00001]
+      # lr_range: [0.0015, 0.00003]
+      warmup_steps: 5
+      momentum_range: [0.85, 0.95]
+
+How to use control images
+
+Using control images boosts us 2%. First, we train the model with control images only (31 classes classifier). Second, we take the pretrained weight and continue training with 1108 classes. It should convex faster.
+
+How many sites ?
+
+We random select one site for training and average 2 sites for testing. It helps much.
+
+reply
+Reply
+Ailurophile
+
+Posted 7 years ago
+
+· 225th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations… Thank you for Sharing your Approach & Insights…!! @backaggle @ren4yu
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+FGPC
+
+Posted 7 years ago
+
+· 152nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+many thanks for sharing your code solutions! Congratulations on winning the gold medal! :-)
+
+reply
+Reply
+
+This comment has been deleted.

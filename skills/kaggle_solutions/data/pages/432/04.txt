@@ -1,0 +1,421 @@
+url: https://www.kaggle.com/c/shopee-product-matching/discussion/238295
+fetched: 2026-12-15
+chars: 10927
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Shopee - Price Match Guarantee
+4th Place Solution
+
+Shopee - Price Match Guarantee
+
+Solution Writeup · 4th place
+
+Introduction
+
+Thanks to Kaggle and hosts for this very interesting competition with a tricky setup and lots of room for experimenting and tuning. As always, this has been a great collaborative effort and please also give your upvotes to @christofhenkel and @philippsinger. In the following, we want to give a rough overview of our solution.
+
+Setup and CV
+
+While initially a split by label_group was doing quite well w.r.t. to LB/CV agreement, later on in the competition with better models and especially with ensembling and post-processing, it was getting harder and harder to find a good CV. Consequently, we were looking at three different KPIs:
+
+F1 score evaluated on oof,
+F1 score evaluated on oof but also using infold embeddings as noise
+F1 score evaluated on oof but also using infold embeddings as noise and weighting False Positives with a factor of 2
+
+2 and 3 are known to be leaky, as we are mixing in infold embeddings, which may be easier to differentiate from oof embeddings. Also, they will have better cross linking which adds additional leakage for specific post-processing methods. 1 is not leaky, but with a 5Fold validation, we are only evaluating on less than 7k rows (around 10% of test). Rational parameter tuning is not possible that way and some post-processing methods excel on small sets but fail on larger sets (think about e.g. always picking rank2 prediction). Hence, we generally looked at all those validation methods simultaneously and tuned threshold parameters mostly on method 3.
+
+Models
+
+In our final submissions, we used Bert based Text Encoder and Image Encoders with different backbones (mainly nfnet, effnet). As many other teams, we did see some improvement in single models when tuning the training and the backbone, but in the blend this effect was almost vanishingly small and we were kind of reaching a plateau there. After the backbone, GeM and Avg pooling was used. The neck is comprised of a linear layer that is used for dimension tuning, followed by batch normalization and PReLu activation. Our embeddings usually had a length around 1024 with larger embeddings yielding a slightly better score on CV/LB. We also added Tfidf (char and word) to the mix of embeddings and even though CV didn't change much it seemed to help a few points on LB. As Tfidf generates very large embeddings and we are constraint by RAM and VRAM in the kernel, we used Random Sparse Projection to reduce the dimensions.
+
+We trained our image and text models with an ArcFaceLoss. ArcFace margin needed quite some tuning depending on the model and we also saw batch size to matter during training. Some models seemed to be very sensitive to the learning rate and as others reported, gradient clipping may have also helped to stabilize the training.
+
+Ensemble
+
+In our ensemble, we concatenated and normalized image embeddings, text embeddings (bert based) and tfdif embeddings. On each of those vectors, we calculated pair wise cosine similarity and received three matrices (cossim image, cossim bert, cossim tfidf). We combined those three matrices by first squareing them and then taking a weighted average.
+
+Post Processing
+
+While the averaged cossim matrix already gave us a very competitive score in the gold region when using a proper threshold, we still applied several post processing steps to squeeze out a few more points. The biggest contributors were:
+
+Thresholding
+Rank2 matching (if A has B on rank2 and B has A on rank2, add them to each other)
+Rank2 and rank3 difference is large -> add rank2 id
+If there is a group of X members, and we have another row with the X preds on rank 1-X, make one large group.
+At least one other match (except the cosine similarity of rank2 is extremly low)
+Query Expansion
+Rematching unmatched rows
+Authors
+Psi
+
+philippsinger
+
+Dieter
+
+christofhenkel
+
+Pascal Pfeiffer
+
+ilu000
+
+arrow_drop_up
+51
+Share
+more_horiz
+Citation
+
+Psi, Pascal Pfeiffer, Dieter. 4th Place Solution. https://www.kaggle.com/competitions/shopee-product-matching/writeups/watercooled-4th-place-solution. 2021. Kaggle
+
+comment
+19 Comments
+Hotness
+Alvor
+
+Posted 6 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congrats on 4th place and thanks for sharing your solution!
+
+reply
+Reply
+Tensor Girl
+
+Posted 6 years ago
+
+· 298th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@ilu000 Congratulations on Gold and thanks for sharing the approach
+
+reply
+Reply
+Man of the year
+
+Posted 6 years ago
+
+· 194th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for posting this. I have some questions:
+
+We combined those three matrices by first squareing them and then taking a weighted average
+
+1 - How do you choose weights?
+
+Query Expansion
+
+2 - In short, what do you mean by this?
+
+3 - How many models did you use in your final blending for images and texts?
+
+Rank2 matching (if A has B on rank2 and B has A on rank2, add them to each other)
+
+4 - What do you mean by rank2?
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for your questions, I'll try to answer them here:
+
+1 - How do you choose weights?
+
+First by our validation methods 1-3 and then we usually got good agreement with LB score. Final weights were [0.3 0.2 0.5] for bert, tfidf, img
+
+2 - In short, what do you mean by this?
+
+We implemented a custom search function that looks for neighbors of neighbors and adds them to the original anchor node (thresholded by the edge weights). Example: A has B and C as neighbors B has A, C and D -> Add D to A if the connection from A -> B and B -> D is strong enough. We also experimented with deeper searches and iterative methods, but they scored worse on CV.
+
+3 - How many models did you use in your final blending for images and texts?
+
+6 Bert 2 Tfidf (char and word) 4 Image We would have used more, but were limited by kernel runtime
+
+4 - What do you mean by rank2?
+
+Rank2 refers to the highest ranked prediction after the selfmatch (note: that rank2 prediction may be below the threshold)
+
+reply
+Reply
+Psi
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Small correction: 6 image models
+
+reply
+Reply
+The Nam Nguyen
+
+Posted 6 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+May I ask in case the training data and testing data ratio are higher than 10% (assumably 50%), you wouldn't have to cope with such a leaky validation scheme, wouldn't you?
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Exactly. It was one of the challenges in this competition to set up a proper validation scheme for tuning. Leaderboard has limited feedback (5 submissions per day).
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 5 years ago
+
+· 928th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+F1 score evaluated on oof but also using infold embeddings as noise and weighting False Positives with a factor of 2 could you explain this? didn't get what exactly are you doing.
+
+Since its one of my favourite solutions, I keep coming back, sorry for the nag,
+
+reply
+Reply
+Gerwyn
+
+Posted 6 years ago
+
+· 48th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+hi @ilu000 , congrats on your results!
+
+May i ask:
+
+which variants of bert, nfet, effnet did you end up using?
+are there any parameters/preprocessing that made your tfidf competitive? (i did not have any luck with tfidf)
+
+Thanks :)
+
+reply
+Reply
+Psi
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+For bert we used a variety of different backbones, the reason for that were specifically the benfit of using different vocabularies rather than the different backbones. So some indo tokenizers, bert-base-multi, xlm-roberta, overall six.
+
+For nfnet we only used eca-nfnet-f0, nothing else as we did not get a boost out of it.
+
+Tfidf definitely helps our solution a bit, maybe 2-3 points I would assume. We combine word and character tfidf, and we also employ a rough spelling correction.
+
+reply
+Reply
+Gerwyn
+
+Posted 6 years ago
+
+· 48th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the reply!! :)
+
+Well done on the elegant solution
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 5 years ago
+
+· 928th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@ilu000 We combined those three matrices by first squaring them and then taking a weighted average.` since cossimilarity is between -1 and 1 , squaring will make the negative numbers positive, which will make the very dissimilar objects to very similar ones, then how did you squared the values of cossim matrix before weighted average.
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Good point @mrinath . Actually, the sentence was missing an information. We didn't square the ensembled cossim matrix but rather calculated the distances first on each model, yielding 3 cossim matrices, which we then normalized to [0, 1] finally squared the results and took a weighted average of the three cossim matrices.
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 5 years ago
+
+· 928th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks @ilu000 for replying, one last query, how did you normalize the cossim matrix? if its value in -1 to 1, did you just added 1 and divide by 2? I mean cossim = (cossim + 1 )/2?
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+simple MinMax norm
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 5 years ago
+
+· 928th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+The cossime matrix for each image and texts are huge, on test its 70k x 70k , how are you handling that, I am getting OOM error every time
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+you can split the matrix, and make multiple SMALL_NUMBER x 70k cossim calculations.
+
+reply
+Reply
+DeepUnderstanding
+
+Posted 6 years ago
+
+· 928th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Did you guys use any text preprocessing steps before the tf_idf and Bert models?
+
+reply
+Reply
+Pascal Pfeiffer
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We used a bit of spelling correction and html tag removal for bert and tfidf. Additionally, for tfidf, we merged quantity together with the unit. This improved CV a bit (really just one or two points), for LB we didn't alway check the influence but it wasn't more than 0.001 last time I checked.
+
+reply
+Reply

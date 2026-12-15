@@ -1,0 +1,235 @@
+url: https://www.kaggle.com/c/seti-breakthrough-listen/discussion/266396
+fetched: 2026-12-15
+chars: 7122
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution. Steven Signal — SETI Breakthrough Listen - E.T. Signal Search
+4th Place Solution. Steven Signal
+
+SETI Breakthrough Listen - E.T. Signal Search
+
+Solution Writeup · 4th place · Aug 19, 2021
+
+Intro
+
+First of all, we want to thank the organizers and the Kaggle team for hosting the competition. We believe that someday AI will open a big road to exploring the Universe.
+
+Besides that, we want to point out the following projects:
+
+timm, rwightman
+pytorch
+qubvel, TTA, cls models, seg models, etc. Great stuff
+feel free to mention any project/author we forget about. We are happy to update this post with references
+TLDR
+
+Classification ensemble with MSDA and focal loss. 2 models types: nf-regnetb1, HRNet18. Spatial cadence with guide layer for keeping ABACAD information
+
+Input, preprocessing
+
+Most of our experiments were on original resolution (img/sec reasons). Within the last couple of weeks, we scaled up to current image sizes.
+
+We use spatial vstack, 6 frames side by side, as most of you did. Samples upscaled with cubic interpolation x3 by frequency axis, scaled down to 6x160 by time axis. The resulting sample size is 960x768
+
+We use 'guide layer' as the second input layer, mask 960x768 of -1/1 structure: 1 for 'A' frames,-1 for 'B', 'C', 'D' frames
+
+NN input is ~70% random crop from 960x768x2
+
+Augmentation (on batches, hand-coded and bit of kornia):
+
+Random Crop
+HFlip, VFlip
+Special tuned MSDA
+
+CV split 15k / 45k, cv is correlated with LB
+
+MSDA
+
+We feel like MSDA is one of the key parts of this solution.
+
+MixUp Used on all batches, alpha=2. But mixing any label within an anomaly will result in an anomaly label. Labels and permuted labels are the same. It was done not to penalize NN with loss from the mixed anomaly. So one can say it is not MixUp at all.
+
+CutMix Used on all batches, with parameters from official implementation. But mixing happening in two separate sub-batches: the first is only anomaly batch, and the second is rest. It was done due to the inability to distinguish the position of the signal inside of the frame. So one can say it is not CutMix at all.
+
+We tried other techniques like AugMix, but it's hard to scale up image processing speed with a larger image size. Therefore, we end up using only batch-wise augmentations.
+
+Train
+
+Used models: timm nf-regnetb1 - our light one, timm HRNet18 - larger one. Such pick is random, but we feel like regnet ideas are correct, and HRnet looks like a good choice for this competition.
+
+Training time for nf-regnetb1 is ~7hrs, for HRNet ~24hrs (4xV100)
+
+Train Features
+FocalLoss, gamma=2, alpha=.7
+DDP multiple GPUs
+AMP to reduces memory requirements for training models, enabling larger models or larger batches
+EMA (timm)
+usual LR stuff, warmup, cosine decay
+early in competition SAM, but with AMP and DDP it requires much careful tuning, fails with numerical instability (and x2 training time)
+all data in the tensor dataset, sharded between GPUs (which is not a good idea accuracy-wise, but it is fast)
+Inference, postprocess
+
+TTA: flips, multiplier, sometimes additional Gaussian noise(mean=0, std=[0,.1,.2]).
+
+Ensemble, merge is simple average:
+
+nf-regnetb1, 384, 768, split1
+nf-regnetb1, 384, 768, split2, minor MSDA changes
+HRNet18, 448, 896, split1
+HRNet18, 448, 896, split1, minor MSDA changes, Focal with lower gamma and alpha
+
+CV score for ensemble parts: .901, .901, .908, .908
+
+LB: .794, .794, .797, .797
+
+LB basic roadmap
+.780 simple cnn, but with MSDA
+.783 +guide layer
+.788 +focal
+.794 +upscale resolution
+.797 +heavy model
+.800 +ensembles
+
+Update. Best single model HRNet18 488x896 PB 0.80095; LB 0.79766
+
+Shortlist of things that did not work
+
+Channel-wise cadence, consistency loss, AUC proxy loss, frequency normalizing, whitening, dynamic sampling, selective sampling, autoencoders, VAE, VQVAE, MEMAE, more of XXXAE and unsupervised methods, PSEUDO LABELING, best was non-harming one, KNN, DBSCAN clustering of train/ test with adversarial models, frames decomposition, transformers, logits ensembles, shuffling cadences, creating additional data from test B, C, D frames, space2depth and other stems.
+
+Probably a personal record.
+
+P.S.
+
+There was a belief in finding some data insights that could give that jump to the final score. However, spending nearly all of our time and efforts were not worth it.
+
+As we fail to use almost all of our data-related discoveries (such as difference between train and test) we left that writing to other teams.
+
+Upd after reading 1-st place, congrats btw
+We used only new data, old data did give a little boost to us, so little that we dropped that.
+We also find sin-shaped signal and also tried to add it with setigen/handcode, but with no improvements to score
+We also added near-1 probabilities as pseudo labels, but score immediately drop to .75. So we did DBSCAN clustering on test images and select certain cluster, that 'base', (not a cluster). Adding it as pseudo labels dropped score only slightly, and basically we could not go further then that.
+Cleaning images for us ended at trimmed normalization by frequency and time, which visually helped, but not scoring-wise
+Authors
+Gleb
+
+bakeryproducts
+
+KurzyukovAndrey
+
+sherlockkay
+
+Mikhail Kulyabin
+
+kulyabin
+
+arrow_drop_up
+30
+Share
+more_horiz
+Citation
+
+KurzyukovAndrey, Mikhail Kulyabin, Gleb. 4th Place Solution. Steven Signal. https://www.kaggle.com/competitions/seti-breakthrough-listen/writeups/steven-signal-4th-place-solution-steven-signal. 2021. Kaggle
+
+comment
+5 Comments
+Hotness
+WOOSUNG YOON
+
+Posted 5 years ago
+
+· 194th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Wow! It's really technical solution. Great work!
+
+reply
+Reply
+Mr_KnowNothing
+
+Posted 5 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats on 4th Place Very interesting solution @bakeryproducts especially the upscaling and preprocessing part , thanks for sharing , can you share the code for your solution as well, it will be great for us to learn
+
+reply
+Reply
+Gleb
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, we didnt plan to, but maybe in future
+
+reply
+Reply
+عثمان
+
+Posted 5 years ago
+
+· 52nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Very cool. Soloing the comp especially the last 3 weeks where discussions and kernels were all but dead (except for that one funny ensemble rickroll kernel), sometimes it felt like there's nothing interesting to learn. However reading through your solution has put a few good things on my radar. Thank you for sharing.
+
+reply
+Reply
+Gleb
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+And this is what i dont like about platform. We cant really start discussion until its over and people are tired after a month or more of intensive research. Im happy you get something from my write-up.
+
+reply
+Reply

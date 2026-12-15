@@ -1,0 +1,383 @@
+url: https://www.kaggle.com/c/lish-moa/discussion/200808
+fetched: 2026-12-15
+chars: 6475
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Mechanisms of Action (MoA) Prediction
+4th Place Solution
+
+Mechanisms of Action (MoA) Prediction
+
+Solution Writeup · 4th place · Dec 2, 2020
+
+First of all, We(@Kanna Hashimoto , @e-mon, @Konbuiyon, @hatry, @hikomimo) would like to thank you to Kaggle and the hosts for hosting the competition. I'm still excited about this result!
+
+Solution Overview
+
+Our approach is very simple. Trust CV & Ensemble.
+
+All of the source code is here
+
+github
+
+kaggle notebook
+
+Validation Scheme
+
+@cdeotte 's CV methods (Drug and MultiLabel Stratification) w/o cp_type = 'ctl_vehcle'. This method could almost completely correlate CV with LB.
+
+(Thx @cdeotte !!)
+
+Drug and MultiLabel Stratification Code
+
+Feature Engineering
+
+statistical features
+
+sum, mean, std, kurt, skew, median
+
+PCA
+
+applied only CELL features
+
+combination features
+
+difference between the two features
+Because of combinatorial explosion (872C2=379_756), we used only features with variance above the threshold.
+for c in itertools.combinations(features_g + features_c, 2)):
+    col_name = f"{c[0]}_{c[1]}_diff"
+    d = train_features_df[c[0]] - train_features_df[c[1]]
+    diff_val = np.var(d)
+    if diff_val > 15:
+        train_features_df[col_name] = d
+        var_list.append(diff_val)
+
+
+quantile transformer
+
+except for PCA features
+Modeling
+1st stage models
+stage1-NN (7folds 5seeds)
+stacking of 2 models
+stage0-NN1 (7folds 5seeds)
+labels : scored + nonscored targets (except for all 0 columns)
+stage0-NN2 (7folds 5seeds)
+labels : scored targets
+stage1-tabnet (7folds 5seeds)
+labels : scored targets
+stage1-svm (4folds 1seeds)
+labels : scored targets
+create 206 models
+stage1-xgb (5folds 2seeds)
+labels : scored targets
+create 206 models
+	model	cv score	blend weight
+0	stage0-NN2	0.016779	-
+1	stage1-Tabnet	0.016846	0.228
+2	stage1-SVM	0.017554	0.160
+3	stage1-NN	0.016736	0.598
+4	stage1-xgb	0.017366	0.0123
+correlation matrix for 1st stage models 
+2nd stage models
+
+2D-CNN stacking (5folds 5seeds)
+
+model-wise CNN for 4 stege1 models
+iMet 7th place solution
+
+weight optimization
+
+Scipy minimize function ('Nelder-Mead')
+TReNDS 2nd place solution
+	model	cv score
+0	2D-CNN stacking	0.01670
+1	weight optimization	0.016518
+postprocessing
+Drug ID Prediction
+Multi-class prediction with LightGBM for frequently appeared 8 drug id's in train datasets.
+replacing the label of a record whose prediction exceeds the threshold with the hard target of its drug_id
+target labels
+9 classes: ['87d714366', '9f80f3f77', '8b87a7a83', '5628cb3ee', 'd08af5d4b', '292ab2c28', 'd50f18348', 'd1b47f29d', other_drug_ids]
+metric
+accuracy: 0.984965 with 5folds 15seed averaging
+final submission
+
+Our final two submissions are averaging of two predictions (2D-CNN stcking + weight optimization averaging with 1st models ) w/ and w/o postprocessing.
+
+avg weighted_blend + CNN (CV): 0.01647 (PublicLB: 0.01816/PrivateLB: 0.01600)
+w/ postprocessing (CV): 0.01644 (PublicLB: 0.01811/PrivateLB: 0.01618)
+notebook w/ postprocessing
+
+Our training & inference processes were almost done only on Kaggle kernel.
+
+Authors
+Akira Sasaki
+
+hikomimo
+
+hatry
+
+toseihatori
+
+e-mon
+
+eemonn
+
+konbuiyon
+
+kento1993
+
+Kanna Hashimoto
+
+kannahashimoto
+
+arrow_drop_up
+86
+Share
+more_horiz
+Citation
+
+hatry, Kanna Hashimoto, Akira Sasaki, e-mon, konbuiyon. 4th Place Solution. https://www.kaggle.com/competitions/lish-moa/writeups/kanna-hashimoto-with-friends-4th-place-solution. 2020. Kaggle
+
+comment
+15 Comments
+2 appreciation comments
+Hotness
+arutema47
+
+Posted 6 years ago
+
+arrow_drop_up
+6
+more_vert
+
+Doing acting and kaggle at the same time must be difficult.. Congrats!
+
+reply
+Reply
+Mohammed Sabry
+
+Posted 6 years ago
+
+· 69th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congratulations. Nice work
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Diversity is all ypu need. Congrats and thanks for sharing details solution and code @kannahashimoto
+
+reply
+Reply
+Hiram Coria 🧬
+
+Posted 6 years ago
+
+· 120th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congratulations and thanks for share a write up and code, i like your "very simple" approach.
+
+reply
+Reply
+Chris Deotte
+
+Posted 6 years ago
+
+· 116th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations. That's a well built pipeline. Great job team!
+
+reply
+Reply
+Theo Viel
+
+Posted 6 years ago
+
+· 53rd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations !
+
+We used almost the same post-processing method, and we observed similar behaviour (huge private LB drop). Not using a hard label but a smoothed version worked though, it gave us a 0.00003 boost in the end. We did something like a * hard_target + (1 - a) * original prediction, with a = 0.9 or a = 0.99 I don't really remember.
+
+reply
+Reply
+Kanna Hashimoto
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you for your valuable comment ! I’ll try it with late sub !
+
+reply
+Reply
+SSinyu
+
+Posted 6 years ago
+
+· 173rd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thank you for sharing your good experience, Congratulations!
+
+reply
+Reply
+Sasha Turutin
+
+Posted 6 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Good job! Stacking overview is very practical.
+
+reply
+Reply
+Danting Zeng
+
+Posted 6 years ago
+
+· 78th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing and lots of congrats! Could you share a little about how you decided use a total of three stages?
+
+reply
+Reply
+Kanna Hashimoto
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Try & Error !! and adopted the one increasing cv score !!
+
+reply
+Reply
+Vitalii Mokin
+
+Posted 6 years ago
+
+· 419th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks, I have added your post to my collection of Kaggle competition winners.
+
+reply
+Reply
+yuyan
+
+Posted 6 years ago
+
+· 415th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+thank you for sharing, that's inspired a lot.
+
+reply
+Reply
+Appreciation (2)
+Haritha Elango
+
+Posted 6 years ago
+
+· 323rd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing!!
+
+🐀Taki Yu
+
+Posted 6 years ago
+
+· 506th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations!! Thanks for sharing 😊

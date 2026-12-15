@@ -1,0 +1,502 @@
+url: https://www.kaggle.com/c/generative-dog-images/discussion/104281#latest-610546
+fetched: 2026-12-15
+chars: 13441
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+When BigGAN met StyleGAN (public 12.4 solution) — Generative Dog Images
+When BigGAN met StyleGAN (public 12.4 solution)
+
+Generative Dog Images
+
+Solution Writeup · 4th place · Aug 29, 2019
+
+It's an interesting competition, and this is the first time I write a solution without knowing private LB score. Great thanks to kaggle for the efforts to host this competition and quick response to the community by @juliaelliott, @wendykan.
+
+My solution may be described as a mix of StyleGAN and BigGAN.
+
+Respect to the authors of the papers and these two github repositories: https://github.com/ajbrock/BigGAN-PyTorch https://github.com/rosinality/style-based-gan-pytorch
+
+Challenges:
+
+Limited resources and limited time to train a GAN from scratch.
+A new kind of challenge with new rules and settings. It took me 2 weeks to choose between this one and the Youbute 8M video challenge.
+
+Solution:
+
+I tried DCGAN and ACGAN to get familiar with this competition at first , and then select papers related, I selected about 40 papers which might be useful.
+
+I was impressed by the results of the StyleGAN and tried to make it work more efficiently so I could make it run in a kernel, but I found Progressive GAN and its followers were inefficient to train, but I still spent about 10 days to tune it and got FID about 35 , I guessed that this score was not enough to top 10, but I thought I should spend more time on it to get understanding of every detail of it before I stepped forward.
+
+Then I tried VQ-VAE2 and a lot of other mechanisms and I was not satisfied with the efficiency and the scores.
+
+BigGAN was listed on the top of my most promising solutions, but the BIG, DEEP in the model name prevent me from trying it in a hurry and the paper stated that using more channels was important, I worried that it might be inefficient in this competition, so I planed to try it after I have tested others. To my surprise, the channels was not so important, when I decreased the G_ch and D_ch from 64 to 24, the FID score did not decrease too much and the FID score can easily reach below 30.
+
+What's more, the project structure of the https://github.com/ajbrock/BigGAN-PyTorch is very good, we can do a lot of experiments by just modifying some parameters, so I could start many experiments and went out have a bicycle driving or swimming :) After several experiments, my score reached about 24.
+
+After I checked and compared the architecture and mechanisms of the Big and Style GAN, I found that Spectral normalization and Class-conditional Batch normalization were important to BigAN, so we need not use progressive training, and BigGAN's G_shared and skip_z mechanisms were similar to the StyleGAN's style mechanism to some extend, so I made a lot of modifications to BigGAN and tried to move almost all important mechanisms of StyleGAN to it. After many experiments, I found: Style mechanism could improve the score significantly and coverage more quickly, the Blur was also important, Noise was not so important, to save time, I did not add it to my networks. Since I had more efficient and powerful tools for the BigGAN, so I did not use skip_z. I found mix-style mechanism of StyleGAN was not important in this competition, so I did not use it in my final submission. After these efforts and some hyper-parameters tuning, the score can reach about 17.
+
+I thought I might use large image size to train the network, so I designed a 96x96 model instead of 64x64, I found it could improve the score.
+
+I tried to use Attention including BigGAN's attention and CBAM in the network, it increased the training time and the improvement to the score was not so big, so I did not use them
+
+To my surprise, although the paper of BigGAN stated that the larger batch-size, the better result, I found 32 was the best batch-size. So the two most important results--large channels and bigger batch-size of the BigGAN were not suitable of this dataset, so my solution should be called Style-Small-GAN ?? 😄😄
+
+My best parameters can be described as the following command:
+
+python train.py --shuffle --batch_size 32 --num_G_accumulations 1 --num_D_accumulations 1 --num_epochs 200 --num_D_steps 1 --G_lr 1e-4 --D_lr 6e-4 --dataset DogOrigin96 --bottom_width 6 --G_ortho 0.0 --G_attn 0 --D_attn 0 --G_init ortho --D_init ortho --ema --use_ema --ema_start 2000 --test_every 25 --save_every 10 --num_best_copies 5 --num_save_copies 2 --G_ch 24 --D_ch 24 --seed 0 --augment 1 --add_blur --add_style --crop_mode 8  --on_kaggle --experiment_name i96_ch24_hinge_ema_dstep1_bs32_noatt_glr0001_glr0006_aug_init_ortho_blur_style_origin_crop_mode8
+
+
+The score improved to 12.4 on public LB after these steps
+
+In the last several days of this competition, I turned to the model's generalization and the data itself, I found that if I cropped square box containing the dogs only, it performed better than adding resized origin images, but, as kaggle will use another datasets and my models were trained on all-dogs datasets, they might over-fit to the cropped all-dogs to some extend, when my models were applied on other images, the dogs might not be cropped, so I added resized origin images to the datasets with some probability. The score on public LB of this augmentation is 13.4, but I guess this model may perform better than 12.4 one.
+
+I also added all kinds of mechanisms , such as mode seeking, all kinds of loss functions such as such as GDPP, normalizations, regularizations , initializations, and most of them did not work.
+
+Most of mechanism I talked above are kept in the kernels and can be tested by using the parameters. If you want to have a try, 100 epochs in 4.5h can reach FID 18.x, and 125 epochs can reach FID 15.x
+
+What can we do to improve the model if there are no limits on the resources and time?
+
+I designed a mechanism to add dog count in an image to the model, that's to say, dog count embedding. It works, but it took more time.
+We can still cluster the images to 30-40 clusters, use these cluster id as other embedding, so, the dog on the grass, floor….. ( I did not test it )
+We can use large sized images.
+
+So the FID less than 10 is not so difficult to achieve if we have two GPUs or double time. 1 and 2 can be described as Multi-Classes-Conditional Style GAN, with the mixture of the Style and BigGAN, after some well designed experiments we may make some progress to the state of the art GANs? You can check some of images, a type of dogs per line: https://raw.githubusercontent.com/bestfitting/kaggle/master/gandogs/samples/samples_mode8.jpg
+
+The link to my kernels: https://www.kaggle.com/bestfitting/i96-1e-4-6e-4-bs32-195 https://www.kaggle.com/bestfitting/i96-crop-mode3-dstep1-1e-4-6e-4-bs32
+
+Updated The source codes in the kennels above are not easy to read, you can check the normal python project structure version here https://github.com/bestfitting/kaggle/tree/master/gandogs
+
+Please note that the progresses and the scores of my models are not a formal ablation study in a paper and I don't plan to write a paper either, I modified the parameters and other setting during these progresses, they were results of a series of complex experiment setting.
+
+Author
+bestfitting
+
+bestfitting
+
+arrow_drop_up
+133
+Share
+more_horiz
+Citation
+
+bestfitting. When BigGAN met StyleGAN (public 12.4 solution). https://www.kaggle.com/competitions/generative-dog-images/writeups/bestfitting-when-biggan-met-stylegan-public-12-4-s. 2019. Kaggle
+
+comment
+40 Comments
+12 appreciation comments
+Hotness
+Ailurophile
+
+Posted 7 years ago
+
+· 89th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Amazing Work… Thanks for Sharing…!! @bestfitting
+
+reply
+Reply
+Chris Deotte
+
+Posted 7 years ago
+
+· 136th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+10 thumbs up!! Amazing work Bestfitting. I like how you combined the best features of multiple top performing GANs and invented your own GAN.
+
+For those that are interested, below are images from Bestfitting's two posted solutions. Check out the double headed dog in the bottom images in row 5 column 8 :-)
+
+Samples from i96-1e-4-6e-4-bs32-195
+
+http://playagricola.com/Kaggle/dogs1b81419.png
+
+Samples from i96-crop-mode3-dstep1-1e-4-6e-4-bs32
+
+imagehttp://playagricola.com/Kaggle/dogs2b81419.png
+
+reply
+Reply
+bestfitting
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I have just put a link in my main post, you can check the images, a class of dogs per line. When the metric is FID, the variety is important.
+
+reply
+Reply
+Dmitry Vorobiev
+
+Posted 7 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Nice solution, thanks! I have similar findings about batch size and the number of channels in BigGAN model
+
+reply
+Reply
+bestfitting
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I have read you solution, and I found we did a lot of similar experiments and got similar results, it confirmed a lot of effective and not so effective parts of BigGAN and others architecture, it's very interesting and useful.
+
+reply
+Reply
+Nirjhar Roy
+
+Posted 7 years ago
+
+· 58th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+this is out of the world !
+
+reply
+Reply
+ShubhangiJaiswal
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Good
+
+reply
+Reply
+Marco Vasquez E
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+awesome code. your work is so impresive! I really with have fun with this. thanks for sharing. I have a question for you? how many hours do you speed making this?
+
+reply
+Reply
+XINGLIN LI
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great!
+
+reply
+Reply
+Mukharbek Organokov
+
+Posted 7 years ago
+
+· 185th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Without knowledge of real LB is might interesting, but not useful. Sometimes to know what happens is good to know how much effort should be added. And hidden LB pushed everybody to not share ideas, which is also not good.
+
+reply
+Reply
+Nanashi
+
+Posted 7 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+so this is the level of the best in the Kaggle… impresive! ;)
+
+reply
+Reply
+abhinav sinha
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+informative
+
+reply
+Reply
+Siaw-Darko Emmanuel
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+informative
+
+reply
+Reply
+HELLOWORLD
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+what a wonderful Name. Nice solution. I will try your method next time.
+
+reply
+Reply
+Jaewon Lee
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Good info !
+
+reply
+Reply
+Kone Cyrille
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing. Is there any way one can get reliable tricks about StyleGAN training ?
+
+reply
+Reply
+bestfitting
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+If you read my source codes, you will find I have moved many interesting mechanisms to BigGAN framework, for example, you can use my mix-style parameter to train a model to get similar effects of the SytleGAN. so this may be one of tricks to train StyleGAN efficiently by removing progressive training? But I have not tested on larger datasets and large image sizes, I believe it will work.
+
+reply
+Reply
+Matthias
+
+Posted 7 years ago
+
+· 343rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for taking your time and explaining all this. There is so much to learn here for me 👌
+
+reply
+Reply
+Khalidamin77
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+سلام الله عليكم
+
+reply
+Reply
+Matthew Chung
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for this. I am curious, what kind of hardware did you need to run and how long did training typically take?
+
+reply
+Reply
+amirahalsulami
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+What is the difference Between This Code And The Original BigGAN
+
+reply
+Reply
+TaiDOAN(TaiChristian)
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for your sharing. I learned a lot from your explaination.
+
+reply
+Reply
+Egor Kolodin
+
+Posted 7 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Nice, really good work!
+
+reply
+Reply
+Ilia Zaitsev
+
+Posted 7 years ago
+
+· 67th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Could you tell us please, how did you implement the code used in your kernels? Was it generated from notebooks?
+
+It looks like a dump of many Python files/notebooks into "procedural", C-like plain file. Did you iterate through your modules/py-files and gathered everything relevant making proper prefixes? So probably you had some "source" that was compiled into this "concise" representation.
+
+reply
+Reply
+bestfitting
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+It's inconvenient to edit the source codes in a kernel, so I wrote codes in my local computer and converted them to a file and paste it to the kernel. I am cleaning the codes.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Appreciation (12)
+Suman Sahoo
+
+Posted 7 years ago
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for Sharing
+
+Vishnu R
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great. Thanks for sharing 😊
+
+amirahalsulami
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+thanks
+
+Sung Shim
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks

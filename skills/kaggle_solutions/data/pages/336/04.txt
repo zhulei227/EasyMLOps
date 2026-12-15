@@ -1,0 +1,200 @@
+url: https://www.kaggle.com/c/siim-acr-pneumothorax-segmentation/discussion/108397
+fetched: 2026-12-15
+chars: 3854
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — SIIM-ACR Pneumothorax Segmentation
+4th place solution
+
+SIIM-ACR Pneumothorax Segmentation
+
+Solution Writeup · 4th place · Sep 13, 2019
+
+Hi, kagglers.
+
+My solution is based on UNet with a deep supervision branch for empty mask classification.
+
+Model: UNet.
+Backbone: ResNet34 backbone with frozen batch-normalization.
+Preprocessing: training on random crops with (512, 512) size, inference on (768, 768) size.
+Augmentations: ShiftScaleRotate, RandomBrightnessContrast, ElasticTransform, HorizontalFlip from albumentations.
+Optimizer: Adam, batch_size=8
+Scheduler: CosineAnnealingLR
+Additional feature: the proportion of non-empty samples linearly decreased from 0.8 to 0.22 (as in train dataset) depending on the epoch. It helped to converge faster.
+Loss: 2.7 * BCE(pred_mask, gt_mask) + 0.9 * DICE(pred_mask, gt_mask) + 0.1 * BCE(pred_empty, gt_empty). Here pred_mask is the prediction of the UNet, pred_empty is the prediction of the branch for empty mask classification.
+Postprocessing: if pred_empty > 0.4 or area(pred_mask) < 800: pred_mask = empty. Parameters are selected on the validation set.
+Ensemble: averaging the 4 best checkpoints over 8 folds, horizontal flip TTA.
+Hardware: 4 x RTX 2080
+
+Сode: https://github.com/amirassov/kaggle-pneumothorax
+
+Author
+Miras Amir
+
+amiras
+
+arrow_drop_up
+55
+Share
+more_horiz
+Citation
+
+Miras Amir. 4th place solution. https://www.kaggle.com/competitions/siim-acr-pneumothorax-segmentation/writeups/ods-ai-amirassov-4th-place-solution. 2019. Kaggle
+
+comment
+10 Comments
+Hotness
+Bibek
+
+Posted 7 years ago
+
+· 300th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats and thank you so much for sharing!! I was trying to replicate your results via your code but failed to do so…It would be nice if you could add details about how you prepared data in your documentation and provide related files(csv) to replicate your results.
+
+reply
+Reply
+Massimiliano G
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congrats, and thank you for your sharing! I have a simple question: looking the file 'data.py', the method make_filenames(data_folder, mode, fold=None, folds_path=None) reads the file 'folds.csv' (folds = pd.read_csv(folds_path)), but I didn't find any reference about that file in your repository. Could you help me to understand, please?
+
+reply
+Reply
+seefun
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations！I notice you “frozen batch-normalization”，Does it increase the score?
+
+reply
+Reply
+Miras Amir
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+thanks, I got an improvement from 0.854 to 0.856 on validation
+
+reply
+Reply
+哈尔的移动城堡
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Simple structure but get very excellent score , awesome Hi friend , I like your code , but I'm not familiar with docker, I know well about pytorch , can I run your code directly without install the dokcer ? By following the four .sh you write in sript folder.
+
+Thanks anyway.
+
+reply
+Reply
+Vítor Gama Lemos
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations!!!
+
+reply
+Reply
+takuoko
+
+Posted 7 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats, and thank you for your sharing!
+I have one question, how to decide loss weight(2.7, 0.9, 0.1)?
+
+reply
+Reply
+Miras Amir
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+these weights were selected on validation
+
+reply
+Reply
+takuoko
+
+Posted 7 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you;)
+
+reply
+Reply
+
+This comment has been deleted.

@@ -1,0 +1,257 @@
+url: https://www.kaggle.com/c/rsna-intracranial-hemorrhage-detection/discussion/118249
+fetched: 2026-12-15
+chars: 5442
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution with code — RSNA Intracranial Hemorrhage Detection
+4th Place Solution with code
+
+RSNA Intracranial Hemorrhage Detection
+
+Solution Writeup · 4th place · Nov 26, 2019
+
+Code: https://github.com/XUXUSSS/kaggle_rsna2019_4th_solution Our code is based on Appian's repo: https://github.com/appian42/kaggle-rsna-intracranial-hemorrhage
+
+Overview of the proposed method
+
+Our solution includes two stages. We train 2D CNN models in stage 1 for feature extraction, and 1D + 3D CNN models in stage 2 for classification.
+
+Preprocess
+Two window policies: a) use Appian’s windowing policy i. Three windows are: [40, 80], [80, 200], [40, 380][link] b) Stack three consecutive slices to a 3-channel image. [link] i. Window: [40, 80]
+Remove corrupted images
+Filter out blank images by a) Obtain the difference between maximum and minimum intensity value of each image, i.e., the intensity range, after applying a custom windowing scheme (center = 40, window = 80) b) Remove images with intensity range < 60 from both training and test sets. c) The removed test images will be classified as negative during post-processing.
+Extract useful meta data from dicom files a) Patient ID b) StudyInstance ID c) SeriesInstance ID d) Position2
+Make patient-wise stratified five folds a) Images from one patient always belong to the same fold b) Class distributions are roughly the same across different folds
+STAGE 1: 2D Image Feature Extraction
+
+1. Training strategy:
+
+a) Randomly split the training dataset into 5 folds and train the model five times. Use 4 folds as training set and 1 fold as validation set each time.
+
+2. Models
+a) EfficientNet B0
+
+i. ImageNet pretrained ii. Input image size: 512x512 iii. Augmentation: random crop, random hflip, random rotate, random contrast iv. 5-fold training v. TTA5： random crop, random hflip , random rotate, random contrast
+
+b) ResNext50 32x4d swsl
+
+i. Semi-Supervised and Semi-Weakly Supervised ImageNet Models https://github.com/facebookresearch/semi-supervised-ImageNet1K-models ii. Input image size: 448x448 iii. Augmentation: random crop, random hflip , random rotate, random contrast, pixel and window jittering iv. 5-fold training v. Cosine learning rate scheduler vi. TTA5： random crop, random hflip , random rotate, random contrast
+
+Summary of stage 1 models:
+
+STAGE1: Meta Data Feature Engineering
+
+STAGE2: Slice Sequence Model
+
+In stage2, we train 1D CNN model and 1D+3D CNN models for classification.
+
+1D CNN model:
+
+1. Pipeline:
+
+a) Extract 1D feature and metadata from stage 1 b) Stack the features that belong to one CT series together. c) Pass the stacked feature to customized fully convolutional neuronal networks, and generate the output. [link]
+
+2. Augmentation:
+
+a) No data augmentation
+
+3. Training strategy
+
+a) Follow 2D CNN’s fold split
+
+1D+3D CNN model
+
+1. Pipeline:
+
+a) Extract metatdata, 1D and 3D features from stage 1. b) Stack the features that belong to one CT series together. c) Pass the stacked feature to customized fully convolutional neuronal networks, and generate the final output. [link]
+
+2. Augmentation:
+
+a) No data augmentation
+
+3. Training strategy
+
+a) Follow 2D CNN’s fold split
+
+Summary of Stage 2 models:
+
+Ensemble Predictions
+
+4 x 5 x 5 = 100 Predictions from
+
+4 Models a) Cls_1a trained on Fold_Set_a, b) Cls_1b trained on Fold_Set_b, c) Cls_2 trained on Fold_Set_a, d) Cls_3 trained on Fold_Set_c
+5 Folds per Fold Set
+5 TTA
+Post-processing
+Assign the minimum value over all predictions to the blank test images
+Clip the predicted value to the range of [1e-6, 1-1e-6]
+Convert the predictions to the required submission format
+Score Growth Chart
+
+Acknowledgement: Our code is based on Appian’s repo. @appian Thank you very much for your great and beautiful work!
+
+Authors
+TC Liu
+
+liut0012
+
+MFang10
+
+mfang10
+
+Mindy X
+
+antherxu
+
+yunPChen
+
+yunpchen
+
+arrow_drop_up
+41
+Share
+more_horiz
+Citation
+
+MFang10, TC Liu, Miranda X, yunPChen. 4th Place Solution with code. https://www.kaggle.com/competitions/rsna-intracranial-hemorrhage-detection/writeups/gz-4th-place-solution-with-code. 2019. Kaggle
+
+comment
+12 Comments
+Hotness
+Tim Yee
+
+Posted 7 years ago
+
+· 130th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats! such beautiful and detailed write up. how did you create such elegant flow chart visuals?
+
+reply
+Reply
+SeuTao
+
+Posted 7 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I have the same question. I'm preparing my materials and really impressed with the flow chart visuals.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+tokyosmallfoot
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+congratulations.
+
+reply
+Reply
+SeuTao
+
+Posted 7 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations！Really nice write up!
+
+reply
+Reply
+Mindy X
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks!
+
+reply
+Reply
+
+This comment has been deleted.
+
+Mindy X
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+PowerPoint😄
+
+reply
+Reply
+
+This comment has been deleted.
+
+Mindy X
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks!
+
+reply
+Reply

@@ -1,0 +1,121 @@
+url: https://www.kaggle.com/c/ranzcr-clip-catheter-line-classification/discussion/229706
+fetched: 2026-12-15
+chars: 4338
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — RANZCR CLiP - Catheter and Line Position Challenge
+4th place solution
+
+RANZCR CLiP - Catheter and Line Position Challenge
+
+Solution Writeup · 4th place · Mar 31, 2021
+
+Summary
+
+Our solution is based on a simple average of single-stage classification models with a surrogate loss for segmentation. Our solution only utilizes the training data provided by the hosts and does not resort to any other additional data. For modeling, we rely on a set of EfficientNet models with a separate Unet head for segmentation. We believe that the simplicity of the solution as well as the lack of external data usage makes this solution unique in the context of other top solutions.
+
+Pipeline
+
+We approached the competition collaboratively, with each team member working off one central pipeline. We used the following: Github: Versioning and code sharing Neptune.ai: logging and visualisation Kaggle API: dataset upload/download AWS: data storage
+
+Data setup & CV
+
+We only used training data provided by the competition hosts, and did not resort to any external data like additional Chest14 data. Our validation setup was based on a 5-fold random stratified cross validation. We observed good correlation between validation and public leaderboard while developing our solution. Also, our best selected submission was the one that achieved best local cross validation, best public leaderboard score as well as best private leaderboard score demonstrating the robustness of our solution.
+
+Models
+
+Each model in the blend is a single stage model that consists of an EfficientNet backbone and one classification and one Unet segmentation head. The Unet head operates as a form of regularization for the model and only the output of the classification head is used for final predictions. That enables delete the segmentation part for inference and to reduce the model to a simple EfficentNet.
+
+We train models by combining the classification loss and segmentation loss and we weight the segmentation loss by 50. We only calculate the segmentation loss on samples where we also have annotations in train data and ignore samples without. For annotations, we interpolate a line between the annotation points using cv2.polylines with a certain thickness. The classification head employs Max Pooling.
+
+We fit models using Adam optimizer and cosine learning rate decay. For train augmentations, we utilize random horizontal flip, shift/scale/rotate, and random brightness. To better handle inverted images we also randomly invert images while training. We also attempt to keep the aspect ratios of images by applying LongestMaxSize and then randomly cropping parts of the image for training. For inference, we use a slightly larger image size (non-cropped) than while training, but do not apply any further TTA.
+
+Blend
+
+Our final submission includes 16 models trained on full training data. The models are based on EfficientNet B7 or B8 and trained on either 896 or 1024 squared image size. The blend was a simple average of probability outputs of each model. Our final submission constitutes our best local CV score, best public LB score, and best private LB score.
+
+Authors
+Psi
+
+philippsinger
+
+Dieter
+
+christofhenkel
+
+arrow_drop_up
+44
+Share
+more_horiz
+Citation
+
+Dieter, Psi. 4th place solution. https://www.kaggle.com/competitions/ranzcr-clip-catheter-line-classification/writeups/watercooled-4th-place-solution. 2021. Kaggle
+
+comment
+4 Comments
+Hotness
+
+This comment has been deleted.
+
+Dieter
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yes, the weight has some impact. We tried several weights and used the ones giving the best cv score
+
+reply
+Reply
+
+This comment has been deleted.
+
+Dieter
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+You can just set the segmentation loss to 0 for the samples with no annotation. That works with the data here, but might lead to unstable training. A more stable variant is to track the loss of the last batch and put that as loss instead.
+
+reply
+Reply

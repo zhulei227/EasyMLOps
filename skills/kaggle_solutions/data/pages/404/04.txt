@@ -1,0 +1,141 @@
+url: https://www.kaggle.com/c/rsna-str-pulmonary-embolism-detection/discussion/193970
+fetched: 2026-12-15
+chars: 4045
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — RSNA STR Pulmonary Embolism Detection
+4th place solution
+
+RSNA STR Pulmonary Embolism Detection
+
+Solution Writeup · 4th place · Nov 1, 2020
+
+First of all, Thank you to the organizers and Congrats to all the participants and winners !
+
+My solution is very simple. ・train CNN backbone (Stage-1) ・extract embedding ・train LSTMs (Stage-2)
+
+Stage-1: 　Split 3fold and train CNN which predict pre_present_on_image label for each images. As a result of exploring several backbones, I decided to use rexnet200. Efficientnet-b4 and b5 got nan loss with mixed precision so I gave up using. Full-size(512x512) jpeg images preprocessed by Ian Pan’s windowing are fed into CNN. For augmentation, I used the following: ・Horizontal Flip ・ShiftScaleRotate ・One of(Cutout, GridDopout) Since the ratio of pe present on image was quite small, I also use focal loss. In Stage-1, I created 6 models. (3-fold BCE and 3-fold Focal)
+
+Stage-2: 　The embedding was dumped and sorted in z-axis order and stored in a disk, and then LSTMs were trained using it. I implemented a mini-batch training of variable length series since the number of images for each study is different. Each series is filled with invalid values until the maximum series length (1083) of the training data is reached, and the invalid part is ignored when calculating the loss. 　For each study, embeddings were put into BiLSTMx2 and each LSTM’s outputs went into two branches: one to predict pe_present_on_image and the other to predict the exam level label. In pe_present_on_image branch, the two outputs were simply added and transformed by Linear Layer. In exam_level branch, features were aggregated using attention layer and transformed by Linear Layer. For Loss, I used simple BCE.
+
+Inference: I implemented a model that connects backbone and LSTMs for inference without dumping embedding to disk. Inference is done by batch_size=1. There were not enough time to apply TTA.
+
+Submit model: ・6-model average ensemble. 　3-fold with backbone trained by BCE Loss + 3-fold with backbone trained by Focal Loss. 　public LB: 0.159 private LB: 0.152 ・3-model average ensemble. 　3-fold with backbone trained by BCE Loss 　public LB: 0.158 private LB: 0.153
+
+Thank you ! This is my first gold medal. I’m super glad to finally be a kaggle master! And this also is my first time of posting discussion. I'm sorry if my English is not good enough to convey my solution.
+
+The code link will appeare here once I clean it up.
+
+Update: repository inference kernel
+
+Author
+kazumax
+
+kazumax0720
+
+arrow_drop_up
+45
+Share
+more_horiz
+Citation
+
+DOI (Digital Object Identifier)
+https://doi.org/10.34740/kaggle/w/8877
+Citation Type
+BibTeX
+APA
+Citation
+content_copy
+Citation
+
+comment
+5 Comments
+Hotness
+Grigore Lucian
+
+Posted 6 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Awesome! I was actually looking for an explained tutorial on how to combine CNNs and LSTMs efficiently, but none of which I previously found actually had such detailed code snippets. Thank you for your work!
+
+reply
+Reply
+Darragh
+
+Posted 6 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great work @kazumax0720 thanks for the nice write up. I gave up on resnet type models as I thought they would be too heavy on memory at inference. Will know for next time 😁 looking forward to you solution to see how you implement focal loss.
+
+reply
+Reply
+kazumax
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+for focal loss, I used this discussion. Kaggle community helps me learn a lot. thanks !
+
+reply
+Reply
+
+This comment has been deleted.
+
+kazumax
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I used NVIDIA DGX station. For submission, please check my inference kernel.
+
+reply
+Reply

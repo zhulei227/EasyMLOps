@@ -1,0 +1,210 @@
+url: https://www.kaggle.com/c/gendered-pronoun-resolution/discussion/90484#latest-540226
+fetched: 2026-12-15
+chars: 4709
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution overview — Gendered Pronoun Resolution
+4th place solution overview
+
+Gendered Pronoun Resolution
+
+Solution Writeup · 4th place · May 4, 2019
+
+Congratulation to all the winners and thanks to Google AI for hosting the competition. I have learned a lot through the awesome Kaggle community.
+
+Here is a brief overview of my solution. Since I joined this competition at a late stage, my solution does not involve BERT fine-tuning or data augmentation. What I have done was based on three observations.
+
+1. Input Dropout
+
+I've played with BERT in other tasks where I found there are some redundancies in BERT vector. Even though we only use a small portion (like 50%) of the BERT vector, we still can get desirable performance.
+
+Based on this observation, I placed a dropout with a large rate just after the input layer, which can be considered as a kind of model boosting, just like training several prototypes with subsets that are randomly sampled from the BERT vector.
+
+2. Word Encoder
+
+As I mentioned in section 1, it might not be suitable to use the output directly because of redundancies. Therefore I use a word encoder to down-project the BERT vector into a lower-dimensional space where I can extract task-related features efficiently.
+
+The word encoder is a simple affine transformation with SELU activation and it is shared for A, B, and P. I have tried to design the word encoder for names and pronouns independently or make the word encoder deeper with highway transformations but all of them results in overfitting.
+
+This idea is also inspired by the multi-head transformation. I have implemented a multi-head NLI encoder but it only improved the performance by ~0.0005 and took much computation time. So maybe a single head is good enough for this task.
+
+3. Answer selection using NLI architectures
+
+I consider this task a sub-task of answer selection. Given queries A, B, and an answer P, we can model the relations between queries and answers with heuristic interaction:
+
+I(Q, A) = [[Q; A], Q - A, Q * A]
+
+
+and then extract features from the interaction vector I(Q, A) with a siamese encoder. The overall architecture would be like this:
+
+Finally, here is a simple performacne report of my models:
+
+Model	5 fold CV on Stage 1
+Base BERT	0.50
+Base BERT + input dropout	0.45
+Base BERT + input dropout + NLI	0.43
+Base BERT + all	0.39
+Large BERT + input dropout	0.39
+Large BERT + all	0.32
+Ensemble of Base BERT and Large BERT	0.30
+
+I will make my whole repository public after cleaning up some messy things. Since I am occupied by certain exams currently, it might be updated a week later.
+
+Updated: Github repository, the code is still under cleaning.
+Author
+Justin Yang
+
+zake7749
+
+arrow_drop_up
+17
+Share
+more_horiz
+Citation
+
+Justin Yang. 4th place solution overview. https://www.kaggle.com/competitions/gendered-pronoun-resolution/writeups/justin-yang-4th-place-solution-overview. 2019. Kaggle
+
+comment
+8 Comments
+Hotness
+Dimitris Phoenix
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations!
+
+reply
+Reply
+Jiahao Huang
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! I hope to learn some details from your paper. Can you share your paper with me?
+
+reply
+Reply
+Xinyu
+
+Posted 8 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! I also did Input Dropout, similar to yours. So I assume the improvement mainly comes from NLI architectures?
+
+reply
+Reply
+Justin Yang
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks. I think so, because the common practice based on concatenation was too shallow to propagate the information across inputs efficiently.
+
+reply
+Reply
+Tania J
+
+Posted 8 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on the gold! I am looking forward to learning from your full code.
+
+reply
+Reply
+Justin Yang
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks. I will update my code this Saturday.
+
+reply
+Reply
+Yury Kashnitsky
+
+Posted 8 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for your summary! Nice to see that you can climb so far without additional data or augmentations.
+
+reply
+Reply
+Justin Yang
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I also would like to thank you for the selfless contributions. They are really impressive.
+
+reply
+Reply

@@ -1,0 +1,755 @@
+url: https://www.kaggle.com/c/m5-forecasting-accuracy/discussion/163216
+fetched: 2026-12-15
+chars: 16263
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — M5 Forecasting - Accuracy
+4th place solution
+
+M5 Forecasting - Accuracy
+
+Solution Writeup · 4th place
+
+First of all, I would like to appreciate the participants and organizers of the competition very much. I have learned a lot from this competition. My solution may not seem to be of much value, but I have gained a lot of insight from the community so I felt obligated to share the solution with you. (I especially learned a lot from @kyakovlev kernel. Thank you.)
+
+[Solution]
+
+Model
+LightGBM (single)
+objective = tweedie
+Validation
+5 holdout (d1578-d1605, d1830-d1857, d1858-d1885, d1886-d1913, d1914-d1941)
+no early stopping
+Model split
+for each store
+for each week
+model w1 predicts F01, F02, …, F07
+model w2 predicts F08, F09, …, F14
+model w3 predicts F15, F16, …, F21
+model w4 predicts F22, F23, …, F28
+Features
+General time-series features
+General price features
+General calendar features
+No recursive features
+
+When the competition began, I first understood the data and evaluation metrics and created a baseline model. Then I realized that the validation scores varied significantly over the period of time. (I can't build a proper validation.) I was strongly convinced that this competition would be very difficult and that it would be impossible to build a model with high accuracy.
+
+So I decided to give up on trying to get a high ranking in the competition. Instead of it, I decided to try to build a "practical" solution. My strategy is as follows:
+
+Not to use post processing, multiplier, and leaks
+In practice, it is not possible to utilize such information, so I have decided that it should not be used.
+Trust CV but Not care about official evaluation metrics (WRMSSE)
+WRMSSE is evaluation metrics by the competition organizer, but in practice, I think WRMSSE is not always reasonable. Therefore I didn't make a custom loss function to avoid overfit this competition task itself.
+Not to use complex and recursive features
+Just use general features that can be applied to any practical tasks.
+Recursive features lead to error accumulation
+Not to use computation resources too much
+Single model (LightGBM only, no stacking/blending)
+Memory efficiency (model for each store and week)
+
+As I mentioned earlier, I was not aiming for the high ranking, so I was very surprised by this result (4th place). As you can see from the solution above, I'm not doing anything special. What was valuable to me was learning a lot about building a simple solution that can be widely used in practice. The ranking itself means absolutely nothing to me. (However, I feel very sorry for those of you who put in a great deal of effort to get to the top…)
+
+Either way, I have learned a lot from this competition and community. Thank you to all the kaggle community members.
+
+Author
+monsaraida
+
+monsaraida
+
+arrow_drop_up
+154
+Share
+more_horiz
+Citation
+
+monsaraida. 4th place solution. https://www.kaggle.com/competitions/m5-forecasting-accuracy/writeups/monsaraida-4th-place-solution. 2020. Kaggle
+
+comment
+50 Comments
+Hotness
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+24
+more_vert
+
+I have created an overview slide of my solution. Please find the attached image. 
+
+@etnemelc @rajaslonkar Regarding features and models, please see the overview slide.
+
+reply
+Reply
+Babinu_Uthup_4JESUS
+
+Posted 6 years ago
+
+· 5082nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you very much @monsaraida for the image. Please let us know once you make your code available on Github.
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+@webman19 @yyyzzzwww @babinu @etnemelc @rajaslonkar @dantlion @rdizzl3 Sorry to keep you waiting. I also pushed my code reproducing 4th place solution to my repository. If you have any questions, please let me know. https://github.com/monsaraida/kaggle-m5-forecasting-accuracy-4th-place
+
+reply
+Reply
+大鱼志水
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks your share . 👍👍👍
+
+reply
+Reply
+Jaideep
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+@monsaraida why did we build store level models.. secondly if store grows to huge no, then will the solution be scalable ?
+
+reply
+Reply
+Abhi
+
+Posted 6 years ago
+
+· 406th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Congratulations on 4th place!
+
+I just want to confirm the CV strategy that you used.
+
+Fold 1: Train d1-d1577, Predict - d1578-d1605 Fold 2: Train d1-d1829, Predict - d1830-d1857 Fold 3: Train d1-d1857, Predict - d1858-d1885 Fold 4: Train d1-d1885, Predict - d1886-d1913 Fold 5: Train d1-d1913, Predict - d1914-d1941
+
+and then computing the average of each folds WRMSSE error. Please correct me if I am wrong. Thanks
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Thank you! Yes, you are correct. Finally, I trained d1-d1941 and predicted d1942-d1969 for submission.
+
+reply
+Reply
+4 more replies
+arrow_drop_down
+Vaibhav Shukla
+
+Posted 6 years ago
+
+· 299th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+This is the right approach. As a data scientist in field, being practical is most important. Kudos!
+
+reply
+Reply
+Yassine Alouini
+
+Posted 6 years ago
+
+· 341st in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+It seems that simplicity was the key to this competition, well done. It is also probably better for production later-on. One question: how did you build your "week" models? Did you just train them on subsets of the dataset? Are there different features for each one (I guess you used different rolling windows and so on)?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+10
+more_vert
+
+Thank you for your comment. First, I tried to build a day-by-day model (28 days x 10 stores = 280 models), but I found that it would have taken too long time. And I did not find so much accuracy improvement. Therefore, I created a weekly model (4 weeks x 10 stores = 40 models). The lags are different for each week model. Model w1's lags are {7, 8, 9, …}. Model w4's lags are {28, 29, 30, …}
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Yao Zhongwei
+
+Posted 6 years ago
+
+· 463rd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+May I ask if the code is available on github?
+
+reply
+Reply
+Dan T. Lion
+
+Posted 6 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Would it be possible to uplod your code?
+
+GitHub or anything like this, to study your solution and understand it better?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I don't think my code is worth learning. As I mentioned above, I learned a lot from @kyakovlev 's kernels. I recommend learning his excellent notebooks. https://www.kaggle.com/kyakovlev/m5-simple-fe https://www.kaggle.com/kyakovlev/m5-lags-features https://www.kaggle.com/kyakovlev/m5-custom-features https://www.kaggle.com/kyakovlev/m5-three-shades-of-dark-darker-magic
+
+reply
+Reply
+RDizzl3
+
+Posted 6 years ago
+
+· 178th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I am in the same camp as @dantlion - the details are in the implementation. Even if the code is messy I would love the chance to study it as well. I hope you reconsider @monsaraida.
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@rdizzl3 @dantlion Don't worry! I believe my code is not worth learning but I have to submit my code within two weeks. Of course, I plan to prepare the code by the deadline. This is the rule of this competition, according to M5 Participants Guide.
+
+https://mofc.unic.ac.cy/m5-competition/ Reproducibility The prerequisite for winning any prize will be that the code used for generating the forecasts, with the exception of companies providing forecasting services and those claiming proprietary software, will be put on GitHub, not later than 14 days after the end of the competition (i.e., the 14th of July, 2020). In addition, there must be instructions on how to exactly reproduce the M5 submitted forecasts. In this regard, individuals and companies will be able to use the code and the instructions provided, crediting the person/group that has developed them, to improve their organizational forecasts.
+
+reply
+Reply
+RDizzl3
+
+Posted 6 years ago
+
+· 178th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@monsaraida very cool solution. I actually had implemented something like this in month 2 but I could not get it to work the way I wanted (maybe it was working though I'll have to check). I have some questions related to your set up.
+
+What are general time-series features? Are these like rolling averages, etc? If so, then for each week you would have to shift those features forward by 7 days for the first week, 14 days for the second, etc. correct?
+
+Did you use all of the data for training?
+
+What type of scores did you see in your CV across the different folds?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What are general time-series features? Are these like rolling averages, etc?
+
+Yes. Lag features and rolling mean/std with different widows size.
+
+If so, then for each week you would have to shift those features forward by 7 days for the first week, 14 days for the second, etc. correct?
+
+That's right.
+
+Did you use all of the data for training?
+
+Yes, I did. I trained d1-d1941 and predicted d1942-d1969 for submission.
+
+What type of scores did you see in your CV across the different folds?
+
+I will check it later.
+
+reply
+Reply
+RDizzl3
+
+Posted 6 years ago
+
+· 178th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+very interesting thank you for your response @monsaraida . Would you share a list of your features and hyper-parameters? I would like to try and replicate the success here.
+
+reply
+Reply
+Ajith Shenoy
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+For those looking for the solution repo: @babinu @yyyzzzwww @dantlion @rdizzl3
+
+https://github.com/Mcompetitions/M5-methods/tree/fa4fc95d0eaf234e0a0003c4345b0e0b41b6b338/Code%20of%20Winning%20Methods/A4/kaggle-m5a-4th
+
+reply
+Reply
+Clemente De Rosa
+
+Posted 6 years ago
+
+· 589th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! Seems a simple yet effective solution. May I ask if all the 40 models shared the same features and how many features did you use?
+
+reply
+Reply
+OrionSpur
+
+Posted 6 years ago
+
+· 2551st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @monsaraida. Very cool! As you explain in your method, model w1 predicts F01, F02, …, F07. If I understand correctly, weekly model would give you one value for the week? How did you break it down from week to day?
+
+reply
+Reply
+KALE
+
+Posted 6 years ago
+
+· 2651st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+May I ask what machines are you using? How long does it take for 40 models on 5 holdout sets? It seems to take a long time for just one test.
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I agree to you. It takes about 15 hours per holdout set using 8 cores / 32GB memory machine. Therefore, I also utilized 10% random sampling.
+
+reply
+Reply
+Dan T. Lion
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+I would really learn your code! I am at the beginning of time series forecasting :(
+
+reply
+Reply
+Jonathan Mallia
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Have you used WRMSSE as the model objective, with rmse metric?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+LightGBM's objective is tweedie. Evaluation metrics are WRMSSE (and RMSE) but please also find my previous comment about evaluation metrics).
+
+reply
+Reply
+wangyzh
+
+Posted 6 years ago
+
+· 1078th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hello monsaraida！Congrats! I don't understand what metric you use to do CV, could you tell me?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+"Not care about official evaluation metrics" -- sorry for the vague explanation. I used WRMSSE (and RMSE) for evaluation metrics. However, I did not actively try to improve the metrics. This may seem odd to other participants, but as I mentioned above, my goal of this competition was to learn how to build a practical solution. For me, it was more important to be simple solution than to be a little more accurate…
+
+reply
+Reply
+wangyzh
+
+Posted 6 years ago
+
+· 1078th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+OK，thanks for your replying!
+
+reply
+Reply
+marketneutral
+
+Posted 6 years ago
+
+· 858th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+When you say you have a model per store per week, to be clear… there are 10 stores and 4 weeks. You trained 40 LGB models?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, that's right.
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 324th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on 4th place and a solo gold medal. The same is true for me, simpler solutions work better. You also have a sensible CV strategy @monsaraida
+
+reply
+Reply
+Jonathan Mallia
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Well done for the solid result! Can you give more details on the train / validation when building "week" model?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you! Please find my previous comment about week model. (I just wanted to save computation time by not making a day-by-day model.)
+
+reply
+Reply
+Jonathan Mallia
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks.
+
+Model w1's lags are {7, 8, 9, …}. Model w4's lags are {28, 29, 30, …}
+
+Does this mean that the days 1937-1941 (last week of the training set) would be the same period for w1's lags {7, 8, 9, …} and w4's lags {28, 29, 30, …}?
+
+reply
+Reply
+marketneutral
+
+Posted 6 years ago
+
+· 858th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+When you say "no recursive features", does that mean you do not sequentially predict each day and, by necessity, have no lags less than 28 days?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I mean recursive features are the use of the output of a model as input to the next model.
+
+reply
+Reply
+Dipanshu Rana
+
+Posted 6 years ago
+
+arrow_drop_up
+-12
+more_vert
+
+Hi everyone,
+
+Please give a read to my new blog on "M5 Forecasting - Accuracy"
+
+In this blog post, I have explained how I Forecasted Walmart Sales for the next 28 days and finally the Deployed Model.
+
+https://dipanshurana.medium.com/m5-forecasting-accuracy-1b5a10218fcf
+
+reply
+Reply
+Athar Sayed
+
+Posted 5 years ago
+
+· 2642nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@monsaraida Occam's Razor Simplified.
+
+reply
+Reply
+huy nguyen
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+@monsaraida How do you choose these numbers when doing cross validation? Any strategyor just random? In your experiences, if i choose differents set of days, and differents number of folds, does it affects the final result much? Thank you.
+
+Fold 1: Train d1-d1577, Fold 2: Train d1-d1829, Fold 3: Train d1-d1857, Fold 4: Train d1-d1885, Fold 5: Train d1-d1913,
+
+reply
+Reply
+Shailesh Kumar Sharma
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and great work!
+
+reply
+Reply
+RichDundas
+
+Posted 6 years ago
+
+· 2600th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations, the high level approach was clearly the best in this case. Can I ask how you got the individual predictions for each item from the store-level model, did you proportion by e.g. sales/revenue in last year or something similar?
+
+reply
+Reply
+monsaraida
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Training data is split by store, but the model predicts the item level sales.
+
+reply
+Reply

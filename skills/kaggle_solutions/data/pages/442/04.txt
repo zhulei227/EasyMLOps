@@ -1,0 +1,524 @@
+url: https://www.kaggle.com/c/bms-molecular-translation/discussion/243787
+fetched: 2026-12-15
+chars: 12385
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Bristol-Myers Squibb – Molecular Translation
+4th Place Solution
+
+Bristol-Myers Squibb – Molecular Translation
+
+Solution Writeup · 4th place · Jun 5, 2021
+
+Thanks to the kaggle and competition host for this competition. And also thanks to my teammate @haochensui. We spent one month in this competition and in the first 2 weeks, we were doing experiments on 10% of the data. In the last two week, we rent several V100 and 3090 and switch to larger image size.
+
+Our solution is very simple and mainly composed of 4 models, plus some early models for post processing with rdkit. We use tokenizer from https://www.kaggle.com/yasufuminakama/inchi-preprocess-2. Thanks for the amazing work.
+
+Model Structures
+
+CNN -> Encoder -> Decoder. We use resnest101 and efficientnetv2_m as our CNN backbones, and use 6 layers in transformer encoder and 9 layers in transformer decoder. We project embeddings from CNN into 512 channels to match the dimension of transformer. In the encoder, we inject sinusoid positional embedding into each layer before key and query, pretty similar with DETR. In the decoder, we use relative positional embedding as in T5.
+
+Model Training
+
+Because of GPU limits, we did not train large scale models from scratch. We first train the model on 416x416 images and then increase the image resolutions and finetune the model. We reserve 2% data, ~48k for validation.
+
+We also do pseudo labeling here and find it quite useful. We used a 0.64CV/0.78LB submission(rdkit ensemble of efv2 on 416 and 640) to generate pseudo labels, and selected around 1.3M samples from it. We concatenate these samples with train samples.
+
+Training order
+
+efficientnetv2_m: 416(10 epochs) -> 640(5 epochs) ->704(5 epochs + pseudo labels)
+
+​ -> 384x768 (5 epochs + pseudo labels)
+
+resnest101: 416(10 epochs) -> 640(5 epochs + pseudo labels)
+
+​ -> 384x768 (5 epochs + pseudo labels)
+
+Results
+Model	Size	CV(no norm)	LB(with norm)
+efficientnetv2-m	416	0.99	1.18
+efficientnetv2-m	640	0.74	0.9
+efficientnetv2-m	706	0.65	0.67
+efficientnetv2-m	384x768	0.68	0.67
+resnest101	640	0.71	0.66
+resnest101	384x768	0.74	0.67
+Ensemble
+
+We use 4 models with 0.66-0.67 LB to make a step-wise logit ensemble and use a beam search with beam size 3. Instead of choosing the prediction with maximum likelihood, we choose prediction with rdkit. We choose the first valid prediction from rdkit. In this way, we get around 0.02 improvement in CV. The ensemble of 4 models achieves 0.56 on LB. It should have CV around 0.45.
+
+In addition to that, we merge our early submissions(scores >0.65) with the 0.56 one according to rdkit and got 0.55.
+
+Finally, we select the 3500 invalid prediction in the submission and did a beam search with size 32. This reduces the LB score to 0.54.
+
+Authors
+Haochen Sui
+
+haochensui
+
+R Guo
+
+rguo97
+
+arrow_drop_up
+59
+Share
+more_horiz
+Citation
+
+R Guo, Haochen Sui. 4th Place Solution. https://www.kaggle.com/competitions/bms-molecular-translation/writeups/gpu-is-tired-4th-place-solution. 2021. Kaggle
+
+comment
+23 Comments
+Hotness
+Qishen Ha
+
+Posted 6 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratz to our new GMs!
+
+reply
+Reply
+Stas Sl
+
+Posted 6 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Nice progress in the last week, congrats!
+
+reply
+Reply
+dragon zhang
+
+Posted 6 years ago
+
+· 114th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+spent money on renting hardware resources. haha.
+
+reply
+Reply
+Salim Khazem
+
+Posted 6 years ago
+
+· 155th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations ! thanks for sharing your approach
+
+reply
+Reply
+Mr_KnowNothing
+
+Posted 6 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the write-up , congratulations on becoming a GM , can you please share the code with us especially for beam search , I was not able to make it work with transformers , there is still a lot to learn
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I use this class to track the scores, sequences and caches of the transformer.
+
+class BeamSearcher_Transformer_Ensemble():
+    def __init__(self,batch_size,beam_size,sos_idx,eos_idx,device):
+        self.beam_size=beam_size
+        self.batch_size=batch_size
+        self.eos_idx=eos_idx
+        self.sos_idx=sos_idx
+        self.device=device
+        self.current_sequence,self.current_cache=self.init_input(batch_size)
+        self.current_scores= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device)
+        self.finish_mask= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device).bool()
+        self.sentence_length= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device)
+
+    def init_input(self,batch_size):
+        init_decoded_tokens = torch.LongTensor([self.sos_idx]).to(self.device).reshape(1,1,1).repeat(1,batch_size,self.beam_size) # [1, bs,beam_size]
+        init_cache = None
+        return init_decoded_tokens,init_cache
+
+    def get_input(self):
+        #current_sequence is a [T,bs,beam_size] LongTensor
+        return self.current_sequence,self.current_cache
+
+    def rearrange_cache(self,beam_group,cache):
+        '''
+        Args:
+            beam_group: [batch_size,beam_size]
+            cache:      list[batch_size*beam_size,T,hdim]
+
+        Returns:
+            list[batch_size*beam_size,T,hdim]
+        '''
+        new_cache=[]
+        batch_idx = torch.arange(self.batch_size, device=cache[0].device)
+        for c in cache:
+            c=c.unflatten(0,[self.batch_size,self.beam_size])
+            new_c=torch.stack([c[batch_idx, beam_group[:, x]] for x in range(beam_group.shape[1])], dim=1)
+            new_cache.append(new_c.flatten(0,1))
+        return new_cache
+
+    def prepare_next_input(self,predictions,new_cache,first_step):
+        '''
+        Args:
+            predictions: [bs*beam_size,V] logits
+            new_cache: list[list[bs*beam_size,T,Hidden]]
+            first_step:  if True, this is the first step, a sentence is copied for n times, we need to mask out copies
+        Returns:
+            finished: if True, all sequences is finished
+        '''
+        V=predictions.shape[-1]
+        predictions=predictions.view(self.batch_size,self.beam_size,V)
+        loglikelihood=torch.log_softmax(predictions,-1) #[bs,beam_size,V]
+
+        if first_step:
+            loglikelihood[:,1:]=-float('inf')
+
+        loglikelihood[self.finish_mask]=-float('inf')
+        finished=torch.nonzero(self.finish_mask,as_tuple=True)
+        loglikelihood[(finished[0],finished[1],torch.ones_like(finished[0])*self.eos_idx)]=0.
+
+        new_scores= self.current_scores.unsqueeze(-1)+loglikelihood #[bs,beam_size,V]
+        new_length= self.sentence_length + 1-self.finish_mask.float() #[bs,beam_size] descible length of sentence
+
+        normalized_scores= (new_scores/new_length.unsqueeze(-1)).view(self.batch_size,self.beam_size*V) #[bs,beam_size*V]
+        #normalized_scores = (new_scores).view(self.batch_size,self.beam_size * V)  # [bs,beam_size*V]
+        _,top_idx=torch.topk(normalized_scores,dim=-1,largest=True,k=self.beam_size)
+        beam_group=top_idx//V #[bs,beam_size]
+        token_idx=top_idx%V  #[bs,beam_size] #index of new tokens
+
+        #update scores, mask, length
+        self.sentence_length=beam_index_select(new_length,beam_group)
+        self.current_scores=torch.gather(new_scores.view(self.batch_size,self.beam_size*V),dim=1,index=top_idx)
+        self.finish_mask=torch.logical_or(beam_index_select(self.finish_mask,beam_group),token_idx==self.eos_idx)
+        self.current_sequence= beam_index_select(self.current_sequence.permute(1,2,0),beam_group).permute(2,0,1)
+
+        self.current_sequence=torch.cat([self.current_sequence,token_idx.unsqueeze(0)],dim=0)
+        self.current_cache=[self.rearrange_cache(beam_group,x) for x in new_cache]
+        return torch.all(self.finish_mask)
+
+reply
+Reply
+Mr_KnowNothing
+
+Posted 6 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the code
+
+reply
+Reply
+DrHB
+
+Posted 6 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I am glad you finally become GM and nice write up =)
+
+reply
+Reply
+Y.Nakama
+
+Posted 6 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats GM!
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks, your tokenizer saved me a lot of work
+
+reply
+Reply
+Sohail Ahmed
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations.
+
+reply
+Reply
+bamblebam
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hey, are you going to share the notebook for this cause I wanna check out the code.
+
+reply
+Reply
+fergusoci
+
+Posted 6 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on making it to GM! Can I ask - how did you get around the rdkit seg fault issue? I thought about using this in conjunction with beam search but I was worried that the code would just keep falling over.
+
+reply
+Reply
+Stas Sl
+
+Posted 6 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I'm not the author, but I used multiprocessing Pool, that automatically restarts failed child processes:
+
+from multiprocessing import Pool
+from multiprocessing.context import TimeoutError
+
+def normalize_inchi(inchi):
+    try:
+        return Chem.MolToInchi(Chem.MolFromInchi(inchi))
+    except:
+        return None
+
+pool = Pool(1)
+r = pool.apply_async(normalize_inchi, (inchi,))
+try:
+    normalized_inchi = r.get(timeout=1)
+except TimeoutError:
+    normalized_inchi = None
+
+reply
+Reply
+fergusoci
+
+Posted 6 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@stassl Ah yes, of course, clever! That's the way to do it. I had been doing the full test set using a bash script - checking the exit code and continuing to loop if it wasn't valid.
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+That's a nice solution, but in my case there is only 0-2 segmentation faults. So I just mannually rerun the code when it fails.
+
+reply
+Reply
+Camaro
+
+Posted 6 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Cangrats to be a GM! Your single models are so strong themselves! Can you give me a hint about progressive training in image size? I've tried same but didn't work due to positional encoding. How did you put multiple size pos enc to encoder output? (I also add pos enc to only k, v before attention)
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Oh, the white space is not displayed well here. For efficientnetv2, I train from 416 to 640 and then I finetune it on two sizes, 704 and 384x768. For resnest101, I trained 416 and then finetune on two sizes, 640 and 384x768
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+But I just change to a new size and tune the model for 5 more epochs. The loss went down very quickly despite the encoding changed. Positional encodings on CNN output has small effects on the results, since CNN can learn positional information from zero padding.
+
+reply
+Reply
+sin
+
+Posted 6 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats to you and your team! New GM!
+
+reply
+Reply
+dragon zhang
+
+Posted 6 years ago
+
+· 114th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+thanks for sharing. I noticed normalize_inchi() and rdkit in discussion. Due to failing to install rdkit on colab, I gave up. probably It could improve my LB a little bit if I used it?
+
+reply
+Reply
+R Guo
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+pip install rdkit-pypi I use this one to install
+
+reply
+Reply
+dragon zhang
+
+Posted 6 years ago
+
+· 114th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+thanks for sharing. I used conda installation searched from online, some problem, plus other issues, I gave up.
+
+my CV around 1.1 but LB 2.35. Training without noise or augmentation? leaders CV and LB are very close.
+
+reply
+Reply

@@ -1,0 +1,447 @@
+url: https://www.kaggle.com/c/alaska2-image-steganalysis/discussion/168537
+fetched: 2026-12-15
+chars: 8727
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+[4th place] Definitely it's overfitting to the public LB. (0.948->0.930) — ALASKA2 Image Steganalysis
+[4th place] Definitely it's overfitting to the public LB. (0.948->0.930)
+
+ALASKA2 Image Steganalysis
+
+Solution Writeup · 4th place · Jul 22, 2020
+
+Definitely it's overfitting to the public LB. But a solo gold is good enough to me. Maybe the best to me, because no need to submit my mess source code :) Congrats to everyone in this competition. We have learned a lot from it.
+
+Here is a brief of my solution.
+
+■ Using Tensorflow and TPU
+
+■ Preparation of the data Save DCT(512x512x16) as png into .tfrec file. (lossless) Save quality factor into .tfrec file. Save draft payload into .tfrec file. (If there any change in 8x8 area, count as 1)
+
+Transfer DCT into YCbCr in TF way at training time. By using this method, I can train one epoch in 15~20 mins for Effnet B0/B1, and 30~45 mins for B6/B7. The reason of using YCbCr is here.
+
+■ Augmentation All of the augmentations are implemented in the TF way. (maybe there is something wrong here)
+
+Flip LR/UD Flip +/- (IMO it's available by using YCbCr) Multiply random number (0.98~1.02). (We are detecting the change of wavelets) Random shuffle the 24x24 / 32x32 / 40x40 blocks. IMO this can make model focus on wavelets of block but the contents of image. Keeping the boarder(16 pixels) because UERD always change this area. 
+
+No Rot90, because the quantization table is not diagonal symmetry. (maybe I was wrong)
+
+■ Models Changing one pixel by +/-1 in DCT will cause a change of 8x8 block in YCbCr, There are a lot of patterns to learn, so I tried B6/B7/B8 and the final result is the ensemble of them. The best single model is B6(Local/public/private: 0.940/0.940/0.929)
+
+Multiclass(4) + Aux loss (payload, mae) Quality factor as input. Not target. Using small learning rate at final stage. TTA: LR/UD/+-, 8 per image. (see Augmentation)
+
+■ Training I just focused on one fold and refined it on all data. Regrettably, it is overfitting to the public LB. By observing the public/private LB, I think many of others are like me except the winner. Congratulations again.
+
+If I trained more folds maybe I could …… :) (It will take a long time and forget it now)
+
+■Update 7/22 Add a link of best single model.
+
+Tagged
+TPU
+Author
+Johnny Lee
+
+wuliaokaola
+
+arrow_drop_up
+57
+Share
+more_horiz
+Citation
+
+Johnny Lee. [4th place] Definitely it's overfitting to the public LB. (0.948->0.930). https://www.kaggle.com/competitions/alaska2-image-steganalysis/writeups/jonny-lee-4th-place-definitely-it-s-overfitting-to. 2020. Kaggle
+
+comment
+24 Comments
+Hotness
+hengck23
+
+Posted 6 years ago
+
+· 75th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@wuliaokaola
+
+"No Rot90, because the quantization table is not diagonal symmetry. (maybe I was wrong)"
+
+you can rotate the quantization table too. you can refer to
+
+https://linux.die.net/man/1/jpegtran https://github.com/fhanau/Efficient-Compression-Tool/blob/8cc69fac9f26e3878298580222b890cc88d5e080/src/mozjpeg/transupp.c
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm not sure it is a single rotation.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+ I know what you mean, but maybe the real stego is something different between vertical and horizon.
+
+reply
+Reply
+Wonho Song
+
+Posted 6 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! The method keeps the border and shuffles grid tiles was great. For UERD, the border information is important. I will try this type of shuffling to our models. Thanks for sharing.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you.
+
+reply
+Reply
+Yassine Yousfi
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+k.π/2 rotations are fine as long as you rotate in the "spatial" domain, i.e. YCbCr or RGB. If you want to rotate in the DCT domain, jpegtran has some implementation of "lossless" rotations, or you can refer to [http://www.ws.binghamton.edu/fridrich/Research/OneHot_Revised.pdf] Section VI-A Data augmentation in DCT domain.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@yousfi Thank you very much. But I still think the real stego is something different between vertical and horizon. In my experience, rot90 helps under 0.93(public LB), but makes the result worse above 0.93.
+
+reply
+Reply
+Yassine Yousfi
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I see what you mean, if the stego scheme has anisotropic cost assignments, then the stego image can be slightly different if rotated, but for the sake of augmentation, we can go away with that… For our models, D4 TTA always helped, as long as the net is trained with D4 augs.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for your explanation. Maybe you are right.
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 286th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on gold medal and thanks for sharing your solution @wuliaokaola
+
+reply
+Reply
+Heroseo
+
+Posted 6 years ago
+
+· 74th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! I always wondered how you overfit. 👍
+
+reply
+Reply
+Vishnu R
+
+Posted 6 years ago
+
+· 218th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @wuliaokaola
+
+Sorry for my naive question. But what are the wavelets ? We are detecting the change of wavelets
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I'm not familiar to it, too. But refer to this paper, UNIWARD make it difficult to be detected. And in this competition UNIWARD is the most difficult one.
+
+reply
+Reply
+Gold Retriever
+
+Posted 6 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you very much for sharing! I was wondering if you could publish your code. I also used TF/Keras on TPU, but I found the score much lower than same models with PyTorch on GPU. Also, I saw that you mentioned using efficientnet-b8. I tried to implement that with TF/Keras, but didn't work out for me. Thanks again for the great write up.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Sorry, I call it B8 but It's not real B8. I just change B7 more deeper and use larger dropout.
+
+efn.EfficientNet( 2.0, 3.8, 600, 0.55, 0.25, input_tensor=x, weights=None, include_top=False )
+
+reply
+Reply
+Gold Retriever
+
+Posted 6 years ago
+
+· 73rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!
+
+reply
+Reply
+MR
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+How did you incorporate the quality factor as input to efficient net?
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Treat quality factor as 4th channel. The input shape is 512x512x4.
+
+reply
+Reply
+MR
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Ah, I see thank you. Are you still able to use pretrained networks when you change the input channel dimension like this?
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@mr3543 Yes. By using load_weights and set skip_mismatch to True.
+
+reply
+Reply
+Innat
+
+Posted 6 years ago
+
+· 78th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@wuliaokaola Almost from the beginning to the end, you were the king on public LB. However, I'm curious to know 20 min per epoch, that's a lot of leverage to experiment. I think you were using kaggle TPU, it would be kind if you make a vanilla notebook of your work; not need to burn the TPU but simple and precise. Anyway, congratulation =)
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you. If you use .tfrec file, 20 min per epoch is easy to achieve. For TPU the bottleneck is I/O.
+
+reply
+Reply
+Johnny Lee
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@ipythonx Here is an example of inference. If you want to use TPU, you should change GCS_DS_PATH_Test to "KaggleDatasets()…".
+
+reply
+Reply
+Innat
+
+Posted 6 years ago
+
+· 78th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@wuliaokaola Awesome, thank you. =)
+
+reply
+Reply

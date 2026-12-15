@@ -1,0 +1,632 @@
+url: https://www.kaggle.com/c/lyft-motion-prediction-autonomous-vehicles/discussion/199657
+fetched: 2026-12-15
+chars: 19729
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution: Ensemble with GMM — Lyft Motion Prediction for Autonomous Vehicles
+4th place solution: Ensemble with GMM
+
+Lyft Motion Prediction for Autonomous Vehicles
+
+Solution Writeup · 4th place · Dec 9, 2020
+
+Thank you to the organizers and congratulations to all the participants. Also I would like to thank my team members @zaburo, @qhapaq49, @charmq for our hard work, I could enjoy the competition! The LB was really stable in this competition due to the big amount of data, we could work on improving the model without caring about big shake-up.
+
+We have started with my baseline kernel Lyft: Training with multi-mode confidence. Below items are substantial changes we made:
+
+[Update 2020/12/9] We have published our code:
+
+https://github.com/pfnet-research/kaggle-lyft-motion-prediction-4th-place-solution
+Short Summary
+
+Published baseline training pipeline was indeed already very strong. Just modifying
+
+train_full.zarr
+l5kit==1.1.0
+Set min_history=0, min_future=10 in AgentDataset
+Cosine annealing for LR decrease until 0
+
+with training 1 epoch was already enough to win the prize.
+
+1. Use train_full.zarr data
+
+Bigger data is almost always better for deep learning model training. We used Lyft Full Training Set.
+
+However its size is really large, containing 191M data for AgentDataset.
+
+Practically we need this modifications in order to train this big dataset in real time:
+
+Distributed training
+
+We implemented distributed training using torch.distributed. It usually takes about 5 days to finish 1 epoch when we use 8GPUs.
+
+Caching some arrays into zarr beforehand to reduce on-memory usage in AgentDataset
+
+The problem arises when we run distributed training and DataLoader with setting num_workers for multi-process data loading.
+
+In the distributed training, 8 processes run in parallel and each process invokes num_workers subprocess. Therefore 8 * num_workers subprocess is launched and AgentDataset data is copied in each subprocess. Then Out Of Memory error occurs because AgentDataset internally holds cumulative_sizes attribute whose size is very big (code).
+
+Instead, we pre-calculated track_id, scene_index, state_index and saved as the zarr format. So that we can load each data from disk, and reduce on-memory usage.
+
+The Public Score was around 25.742 kernel at this stage.
+
+2. Use l5kit==1.1.0
+
+As mentioned in the discussion We did it all wrong, image is rotated while the target value is not rotated in the previous version of l5kit==1.0.6 during the beginning of the competition. We updated l5kit version to 1.1.0 once it is released, which fixes this behavior.
+
+The Public LB score was jumped to 15.874 with this update.
+
+3. Set min_history=0, min_future=10
+
+As written in the “Validation Strategy” section, validation&test data is made by create_chopped_dataset method. We noticed that this validation/test data consists of the data with A. always contains more than 10 future frames, and B sometimes it does not contain any history frame.
+
+To align the training AgentDataset to this test dataset behavior, we can set min_frame_history=0 and min_frame_future=10. I think this modification is the most important part to notice in this competition. You need a courage to intentionally ignore l5kit library warning ;)(code).
+
+It’s very effective, the score jumped to 13.059.
+
+4. Training: with cosine annealing
+
+Model: We trained & used following models for final ensemble
+
+Resnet18
+Resnet50
+SEResNeXt50
+ecaresnet18
+
+However resnet18 baseline was strong, and enough to win the prize.
+
+Image size: tried (128, 128) and (224, 224). image size of 128 training proceeds faster, but image size 224 final score was slightly better.
+
+Optimizer: Adam with Cosine annealing Cosine annealing was better than Exponential decay. I think decreasing the learning rate until very close to 0 is important for final tuning.
+
+Batch size: 12 * 8 process = 96
+
+We just trained only 1 epoch to train full data. We did not downsample any of the data.
+
+Public LB score for single resnet18 model is 11.341.
+
+Augmentation
+Image augmentation
+
+Many of the augmentation used in natural images is not appropriate for this competition task, (for example flip augmentation flips the target value as well and not realistic since right-lane, left-lane will change). We tried
+
+Cutout
+Blur
+Downscale using albumentations library.
+Rasterizer-level augmentation
+
+What is different from normal image prediction is that the image is drawn by rasterizer. We can also consider applying augmentation during rasterization.
+
+I tried following augmentation by modifying BoxRasterizer (code).
+
+Drop agent randomly
+I assumed that the target agent’s movement does not change so much when the other agent far from the target agent exists or not. So we randomly skip drawing some of the agent boxes.
+Scale extent size randomly
+Even when the other agent size changes a bit, I assume that the target agent’s behavior does not change. So we scaled extent size from factor 0.9~1.1
+
+I thought rasterizer-level augmentation was an interesting idea for this competition task. However we could not see big score improvement actually. Maybe the training dataset size is already big enough and its effect is not so big.
+
+By only adding cutout augmentation, we achieved to get public LB score of 10.846, already enough to win the prize.
+
+Validation Strategy
+
+As discussed in Validation vs LB score, we can run very stable validation using a chopped dataset. However, it removes ground truth data, format is different from training AgentDataset and difficult to validate during training phase.
+
+What we want is agents_mask_orig_bool (code). We saved this agents_mask_orig_bool and set it to the agent_mask argument of AgentDataset. Then we could run validation during training.
+
+We sub-sampled 10000 dataset for fast validation during training, but it differs a lot from the score using a total 190327 validation dataset. At the end phase of the competition, we validated the trained model using a full validation dataset.
+
+Ensemble: sample trajectory and GMM fitting
+
+To improve the score further, how to ensemble is the key question in this task. No golden method is suggested in the discussion and we came up with an idea to adopt the Gaussian Mixture Model.
+
+We can sample trajectory and fit the sampled points by GMM with the 3 components. We started from the sklearn implementation. Setting n_components=3 and covariance_type=”spherical” achieved the good score. However sigma is fixed to 1 in this competition metric, so we also tried implementing own GMM model with fixing covariance to be 1.
+
+Ensemble by GMM was really effective, we finally achieved public LB score 10.272/private LB score 9.475
+
+Thus, the ensemble pushed the public LB score from 10.846 to 10.272. But it does not change the final rank this time ;)
+
+By the way, I saw other participants used k-means clustering for ensembling coords. I think the behavior is quite similar with using GMM, since it calls k-means clustering in the initialization of EM algorithm.
+
+What we tried and not worked
+
+We noticed Baseline model & l5kit default rasterizer was already very strong in this competition. We really tried a lot, but many of the attempts failed to improve the scores. I’ll write in the reply section (since it’s already very long).
+
+Tagged
+Automobiles and Vehicles
+Image
+Ensembling
+CNN
+PyTorch
+Authors
+KaizaburoChubachi
+
+zaburo
+
+corochann
+
+corochann
+
+qhapaq49
+
+qhapaq49
+
+charmq
+
+charmq
+
+arrow_drop_up
+57
+Share
+more_horiz
+Citation
+
+corochann, charmq, qhapaq49, KaizaburoChubachi. 4th place solution: Ensemble with GMM. https://www.kaggle.com/competitions/lyft-motion-prediction-autonomous-vehicles/writeups/bumping-ai-4th-place-solution-ensemble-with-gmm. 2020. Kaggle
+
+comment
+26 Comments
+Hotness
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+What we tried and not worked
+
+Sorry for the late post, these are some of the items that we tried but not worked.
+
+Change hyper parameters
+
+We tried several hyper parameters, especially for rasterizers. But none of them contributed to improve the model's accuracy.
+
+image size
+
+We tried 224x224 & 128x128. The image size=128 training is faster especially because Rasterization becomes faster, and its training accuracy is almost the same until the middle of the training. However, its validation loss is a bit (only about 0.5~1.0) worse than image size = 224.
+
+pixel_size
+
+There are many frames that the car is almost stopping now but starts in the near future. We thought that when the car starts moving, its change in the pixel is very small and CNN cannot detect it when the pixel_size is bit (resolution is rough). We tried to change pixel_size from default 0.5 into 0.25 or 0.15 but the accuracy becomes worse.
+
+num_history
+
+1. Only short history predictor: Several agents have very few past history. So I thought when we train the model with only 0 past frames (i.e., input only current frame), this specific purpose model performs better for predicting the future with only 0 past frames. In the training phase, we can train this model using the agents with many past frames, by just input only a current frame. However, this model’s accuracy is worse than the default 10 history input model.
+2. Long history predictor: Oppositely, having more past information helps to improve the score? To check that hypothesis, we tried to input longer past history frames by setting history_num_frames=7, 10 with history_step_size=2 instead of default history_num_frames=10 with history_step_size=1. This model’s accuracy was lower than the original model even if we only chose the validation input to have more than 20 history frames.
+Big, deep models
+
+We tried resnet101 & res152 too, but they did not work well.
+
+Custom Rasterizer
+
+We tried implementing our own rasterizer to add more rich information to CNN input, but all of them did not work well to improve the accuracy somehow…
+
+ChannelSemanticRasterizer
+SemanticRasterizer draws the semantic in RGB space, using 3 channels. We thought this is not always optimal for CNN input and tried to input 6 channels with 1. road, 2. default lane, 3. green signal lane, 4. yellow signal lane, 5. red signal lane, 6. crosswalk.
+TLSemanticRasterizer:
+When we executed EDA, we thought knowing the red signal length is important. Because some frames start with the red signal as current, and start in the future when the signal changed to green. We input a signal length by changing the color value so that CNN can understand how long this signal color already continued (since Host car detected the signal).
+AgentTypeBoxRasterizer:
+There are 4 agent types: CAR, CYCLIST, PEDESTRIAN and UNKNOWN in the original dataset. But UNKNOWN is not drawn in the original BoxRasterizer. Also agent type information is also dropped when drawing boxes. We tried to draw each agent type in different channels including UNKNOWN, to input more precise information.
+
+Speed up rasterizer Use numpy batch operation as much as possible, and replacing implementations with numba jit computations. Even though it becomes faster in single process, its computation speed-up does not contribute so much for multi-process data preparation during training.
+
+Train with Agent type
+
+Other than trying the AgentTypeBoxRasterizer, we tried inputting agent type one-hot vector explicitly, but it did not contribute to improve accuracy too.
+
+Multi-agent prediction model
+
+The baseline kernel predicts future movement of only target agent. Instead I considered to build a model which predicts all the agent's future movement within the input image. The first I thought this idea speed-ups the training since it can predict multiple agent at once. However sometimes the host car detects agent with very far place, like 400 pixels far away. So we noticed it is difficult to align the image size to fixed size. And we suspended its further trial.
+
+Yaw correction
+
+The below figure shows the biggest error in the validation dataset. The error is extremely high when the yaw in the dataset was actually opposite and the model predicted the opposite way to go. We worked hard to check if the test dataset contains this kind of case. Indeed there seems to be some frames whose yaw might be opposite, however most of the time the agent is stopping in this case in the test dataset. Even though we fixed the yaw, the LB score was almost unchanged.
+
+ The biggest error in the validation dataset with error=43988.1 !!
+
+Leak check
+
+When we checked the dataset carefully, we noticed that the timestamp & the map position actually overlaps within the train/validation/test dataset. We checked if the test dataset information was leaked from another dataset. But it seems that the timestamp is not aligned in scenes (maybe physically other host car is used to collect data, and timestamp record is not calibrated).
+
+reply
+Reply
+Louis Yang
+
+Posted 6 years ago
+
+· 61st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! I think this clear list of things that don't work is way more important than those that work! For Lyft, I think they might want to check the "Yaw correction" part. Predicting a car to move in a completely opposite direction will probably be a fatal mistake in real life. Even if it only happen once.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for reply @louis925, yeah I think so too. For considering application, this "what did not work" is more important to consider further why.
+
+Actually "Yaw correction" happened many times, and I guess to correct it we need better accuracy for the previous object detection NN part where I guess this module will decide the yaw direction. While the pedestrian & cyclist they are more easier to decide direction from real image and indeed there is less mistake for yaw, but car is just "box" shape, determining its direction from image sometimes has mistake.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+We have published our code: https://github.com/pfnet-research/kaggle-lyft-motion-prediction-4th-place-solution
+
+reply
+Reply
+Heroseo
+
+Posted 6 years ago
+
+· 42nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great job. Thanks for sharing!
+
+@corochann
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Dean Kang
+
+Posted 6 years ago
+
+· 324th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thank you so much for sharing. Just curious, did you use GCP or a local machine for training? Using v100 in GCP seems quite expansive.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+We used local machine :)
+
+reply
+Reply
+Dieter
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Great write-up, thanks for sharing. I like your GMM ensembling.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you @christofhenkel for comment. I'm looking forward to see your team's solution.
+
+I saw that your team used stacking. I also wonder if your team applied GMM ensembling, the score has increased further or not!
+
+reply
+Reply
+Dieter
+
+Posted 6 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+thats what I am also wondering. Might give it a try today. Thanks for posting the code
+
+reply
+Reply
+Heroseo
+
+Posted 6 years ago
+
+· 42nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks for sharing and well explanation. I totally agree with you! Lyft: Training with multi-mode confidence is really strong baseline.
+
+And Congrats 4th @corochann and @zaburo, @qhapaq49, @charmq.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you! Glad to know that :) @piantic
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 6 years ago
+
+· 6th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @corochann and team. Thanks for sharing your solution.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks, congrats @sheriytm too!
+
+reply
+Reply
+hengck23
+
+Posted 6 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+good work and thanks for the writeup!
+
+"so we also tried implementing own GMM model with fixing covariance to be 1." do you have some code or pseudo-code for that? i would like to implement and try. thanks
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+@hengck23 Thanks for your comment. We used this code, usage is same with sklearn's GMM.
+
+import numba as nb
+import numpy as np
+from sklearn.mixture import GaussianMixture
+# from sklearn.mixture._gaussian_mixture import _estimate_gaussian_parameters
+
+
+@nb.jit(nb.types.Tuple(
+    (nb.float64[:], nb.float64[:, :])
+)(nb.float64[:, :], nb.float64[:, :]), nopython=True, nogil=True)
+def _estimate_gaussian_parameters(X, resp):
+    nk = resp.sum(axis=0) + 10 * np.finfo(resp.dtype).eps
+    means = np.dot(np.ascontiguousarray(resp.T), X) / np.ascontiguousarray(np.expand_dims(nk, 1))
+    return nk, means
+
+
+class GaussianMixtureIdentity(GaussianMixture):
+    def _initialize(self, X, resp):
+        n_samples, _ = X.shape
+        self.covariances_ = np.zeros(self.n_components)+1.0
+        self.precisions_cholesky_ = np.zeros(self.n_components)+1.0
+        weights, means = _estimate_gaussian_parameters(X, resp)
+        weights /= n_samples
+
+        self.weights_ = (weights if self.weights_init is None
+                         else self.weights_init)
+        self.means_ = means if self.means_init is None else self.means_init
+
+    def _m_step(self, X, log_resp):
+        n_samples, _ = X.shape
+        self.covariances_ = np.zeros(self.n_components)+1.0
+        self.precisions_cholesky_ = np.zeros(self.n_components)+1.0
+        self.weights_, self.means_ = _estimate_gaussian_parameters(X, np.exp(log_resp))
+        self.weights_ /= n_samples
+
+reply
+Reply
+Louis Yang
+
+Posted 6 years ago
+
+· 61st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Wow! You set min_history=0! Very interesting idea! Does that increase the amount samples in AgentDataset by a lot?
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, the dataset becomes 191,177,863 -> 198,474,478.
+
+I guess min_frame_history=0 increases the number, while min_frame_history=10 reduces the number.
+
+reply
+Reply
+nosound
+
+Posted 6 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! What hardware have you used to run such a massive experiment? I have trained my models for days and only covered 34M samples, and you did 191M. How many cores have you used, what was the bottleneck? Quite impressive!
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thank you and congrats to you too! @zaharch
+
+We used 8 V100 GPUs for single model training with about 32 cpu cores. I think disk IO and rasterization process was the bottleneck compared to the normal image training.
+
+reply
+Reply
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! @prokaggler
+
+reply
+Reply
+
+This comment has been deleted.
+
+corochann
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks @YoungseokJoung !
+
+reply
+Reply

@@ -1,0 +1,253 @@
+url: https://www.kaggle.com/c/bengaliai-cv19/discussion/136982
+fetched: 2026-12-15
+chars: 6987
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Bengali.AI Handwritten Grapheme Classification
+4th place solution
+
+Bengali.AI Handwritten Grapheme Classification
+
+Solution Writeup · 4th place
+
+We appreciate the efforts Bengali.AI and Kaggle spent on this competition, and congrats to all the winners. We are very impressed by your interesting findings, novol methods, deep understanding of the problem, the dataset, as well as the evaluation metric.
+
+Our solution is relatively straightforward and bears similarities with some of the top solutions.
+
+Let's call the 1295 graphemes in the train set ID (in-dictionary), and the unknown graphemes in the test set OOD (out-of-dictionary). The first step was training Arcface models and computing the feature centers of each of the 1295 graphemes. We can then tell if a test image is ID or OOD based on its smallest feature distance to every grapheme centers. In our 4th place submission, we set the classification threshold to 0.15 (cosine distance), which was estimated locally. After this ID/OOD classification, we applied the Arcface models to the ID set only and determined the component classes by the grapheme classes. For the OOD set, we trained another group of 1-head and 3-head component models and applied them to the OOD set only.
+
+More of the Arcface models: network structures: inception_resnet_v2 and seresnext101 input image preprocessing: plain resizing input image size: 320x320 loss: Arcface target: 1295 grapheme classification total training epochs: 90 augmentations: cutout only
+
+More of the OOD models: network structures: inceptions, resnets, densnets, efficientnets … … … input image preprocessing: https://www.kaggle.com/iafoss/image-preprocessing-128x128 input image size: various sizes from 256x256 to 416x416 loss: CE target: 3-head for vowel_diacritic and consonant_diacritic, 1-head for grapheme_root total training epochs: 10 (more training harmed the OOD performance) augmentations: mixup only
+
+Authors
+Yauhen Babakhin
+
+ybabakhin
+
+Guanshuo Xu
+
+wowfattie
+
+olivier
+
+ogrellier
+
+arrow_drop_up
+38
+Share
+more_horiz
+Citation
+
+Guanshuo Xu, Yauhen Babakhin, olivier. 4th place solution. https://www.kaggle.com/competitions/bengaliai-cv19/writeups/h2o-cv-4th-place-solution. 2020. Kaggle
+
+comment
+11 Comments
+Hotness
+olivier
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+@wowfattie @ybabakhin I have been humbled and privileged to team up with both of you. It has been quite a journey for me in the image world ! I'd like to really thank you both for your kindness, patience and cheerful moments we had ! I've learnt so much at your side. Great Lesson ;-)
+
+reply
+Reply
+Chris Deotte
+
+Posted 7 years ago
+
+· 14th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Wow, simple solution and powerful. Congrats team. Great job.
+
+In your OOD model, what are each of the 3 heads doing when classifying the 2 components vowel and consonant? In your ID model, how do you compute root, vowel, and consonant from your grapheme prediction?
+
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you. There was nothing special of our 3-head model at training stage, but during inference, we did not use the predictions of the "grapheme_root" head. We built dedicated classifiers (168-class classification, only 1-head) for grapheme_root predictions. Our ID (Arcface) models predicted grapheme classes (1295-class), and we could directly lookup the three components from train.csv.
+
+reply
+Reply
+artur.k.space
+
+Posted 7 years ago
+
+· 645th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi @wowfattie! Can u give more details on how to train the arcface? How to make splits on seen/unseen using 1295 graphemes in training dataset?
+
+reply
+Reply
+Mingxing Liu
+
+Posted 7 years ago
+
+· 1614th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulation. one question: How is the feature centers of each of the 1295 graphemes computed? Thanks
+
+reply
+Reply
+Innat
+
+Posted 7 years ago
+
+· 578th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulation @wowfattie, few queries:
+
+Arcface loss, is it one type of metric learning? what's the intuition to choose over CE?
+ID and OOD - If I'm not wrong, it's your validation strategies. You said, there were 60 rarest graphemes in your OOD. Would you please elaborate on them in detail?
+what is about classification threshold (cosine distance)?
+
+I found it very interesting. As you said, you first computed feature centers of each of the 1295 graphemes by the Arcface model and yes if so we can tell a test image whether it is in ID or OOD sets based on the feature distance. I am new to such an approach, would you please elaborate on this or kindly inform some references?
+
+If I understand your approach or pipeline:
+
+Training an Arcface model and compute feature centers of each 1295 graphemes.
+Using only ID sets, an Arcface model is used to classify all graphene classes (1295).
+Using only the OOD set, the model has 3 head (vowel, consonant) and 1 (grapheme_root) to predict the class
+
+How did you get the predicted score from ID sets? You have used a bigger image size. The original image size is a non-square image, a side question, why not chose the non-square image while if you make it square the image file may look strange by getting stretch, isn't it?
+
+It's a bit hard for me to understand your full pipeline, a visual demonstration would be awesome. My confusion comes from your ID and OOD sets and their respective models and outcome and conclusion. Would you please clarify? Thanks.
+
+reply
+Reply
+Viraj Bagal
+
+Posted 7 years ago
+
+· 317th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi @wowfattie , Congrats for the medal. From where did you get unknown graphemes to train on ?
+
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We only trained on known graphemes.
+
+reply
+Reply
+Helen
+
+Posted 7 years ago
+
+· 635th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Thanks for sharing. May I ask a few questions?
+
+How do you train your OOD? I mean, how do you divide your training set for ID and OOD?
+About the 3-head of OOD, are they voweldiacritic, consonantdiacritic and grapheme?
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+For local OOD experiments, we split the 60 rarest graphemes out of the 1295 as validation set. For final LB submission, we simply trained the OOD models on all the train data. The 3-head corresponded to grapheme_root, vowel_diacritic, consonant_diacritic
+
+reply
+Reply
+Helen
+
+Posted 7 years ago
+
+· 635th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Oh, i see. Thanks!
+
+reply
+Reply

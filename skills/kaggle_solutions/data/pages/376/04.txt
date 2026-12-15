@@ -1,0 +1,132 @@
+url: https://www.kaggle.com/c/covid19-global-forecasting-week-5/discussion/154664
+fetched: 2026-12-15
+chars: 3622
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Neural Network Solution — COVID19 Global Forecasting (Week 5)
+4th Place Neural Network Solution
+
+COVID19 Global Forecasting (Week 5)
+
+Solution Writeup · 4th place · Jun 11, 2020
+
+I think the models we build are too late for being useful in this pandemic. They can hopefully (but not hopefully) be used in another pandemic. Therefore I wanted to have a re-usable Machine Learning solution. So far, it performs okay but it is early to talk about it. Anyway, I wanted to explain it before I forget the details. I have 2 notebooks, one for training and one for inference: https://www.kaggle.com/aerdem4/covid-19-w5-training https://www.kaggle.com/aerdem4/covid-19-w5-pipeline
+
+It is CNN Model trained on last 2 weeks of data. In last covid-19 competitions, my NN had diverged by time. I have learned from my mistakes and didn't want to do recursive predictions for this one. I have trained different model for each n day ahead. Here is the model architecture:
+
+Some tricks that worked:
+
+Cumulative sum over relu as the last layer guarantees that I have non-zero predictions and quantiles are always in order.
+Training directly with pinball loss. In initial epochs, I have trained for 0.15, 0.50 and 0.85 quantiles. Then late epochs are trained with actual quantiles (0.05, 0.50, 0.95). Without this, model starts being cautious very early and gets stuck in a local minimum.
+Bagging 5 NN models for each day to reduce randomness
+Smoothing predictions for each day n: y(n) = 0.2*y(n-1) + 0.6*y(n) + 0.2*y(n+1)
+Rounding predictions to integers. This probably helps a little with zero cases.
+Tagged
+Coronavirus
+Author
+Ahmet Erdem
+
+aerdem4
+
+arrow_drop_up
+18
+Share
+more_horiz
+Citation
+
+Ahmet Erdem. 4th Place Neural Network Solution. https://www.kaggle.com/competitions/covid19-global-forecasting-week-5/writeups/disinfectant-injection-4th-place-neural-network-so. 2020. Kaggle
+
+comment
+4 Comments
+Hotness
+Chris Deotte
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great CNN solution Ahmet !
+
+reply
+Reply
+CPMP
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Nice, your model looks a bit like wavenet actually. I agree that recursive prediction is very brittle, and removing it was probably a good idea.
+
+I don't understand what you do for quantile predictions. Can you explain a bit more?
+
+reply
+Reply
+Ahmet Erdem
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+def get_custom_loss(q):
+    def custom_loss(y_true, y_pred):
+        return pinball_loss(y_true, y_pred, q)
+    return custom_loss
+
+for loss, lr, epoch in [(get_custom_loss([0.15, 0.50, 0.85]), 0.0001, epochs[0]), (get_custom_loss([0.05, 0.50, 0.95]), 0.00005, epochs[1])]:
+            model.compile(loss=loss, optimizer=SWA(Nadam(lr=lr), average_period=2))
+            model.fit(X_hist_train, get_output(train_df), sample_weight=get_weight(train_df),
+                      shuffle=True, batch_size=128, epochs=epoch, verbose=0)
+
+
+Competition metric is pinball loss with [0.05, 0.50, 0.95]. Instead of directly optimizing for that, I first optimized for a narrower uncertainty ([0.15, 0.50, 0.85]) to avoid a very cautious local minimum.
+
+reply
+Reply
+Alex Horner
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+thank you for this. I'm surprised at how simple each layer of a prize-winning level network is. i wouldn't have guessed so a priori
+
+reply
+Reply

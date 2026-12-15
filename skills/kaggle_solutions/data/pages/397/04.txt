@@ -1,0 +1,344 @@
+url: https://www.kaggle.com/c/landmark-retrieval-2020/discussion/175378
+fetched: 2026-12-15
+chars: 6196
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution and experience sharing — Google Landmark Retrieval 2020
+4th place solution and experience sharing
+
+Google Landmark Retrieval 2020
+
+Solution Writeup · 4th place · Aug 18, 2020
+
+Hi all, here's our brief solution writeup:
+
+What we have tried and works
+Augmentation: such as random crop and rotate. Using AutoAugmentation really helps.
+Backbones: Resnest200 and Resnet152 due to the resource limit.
+Pretrain: ImageNet pretrained and Softmax pretrained helps convergence.
+Loss Function: angular based loss function such as ArcFace.
+Label Smoothing
+Cosine learning rate with warmup
+Larger input size. We try 224, 336, 448 and 560. We choose 448 as final input size because of its higher cost performance. Smaller input size causes a drop in score.
+What we have tried but not works
+EfficientNet B7: we trained b7 in pytorch and transferred it in TF savedmodel format, but it failed with Notebook Timeout.
+Some other large backbones but with lower scores: SEResNext, APolyNet, FishNet, HRNet.
+Some other hyper param in loss function such as larger or smaller margin.
+AdaBN
+DCN
+What we haven't tried
+Larger backbones, such as Resnest269.
+It seems that B7 works here. Maybe the way we transfer our models from pytorch to tensorflow causes high time cost in the submission.
+Multi scale input like what baseline model has done.
+EMA
+KD
+
+Trained models will be upload in a few days. Thanks.
+
+Authors
+peanut
+
+canappeco
+
+louis
+
+darkcoeus
+
+arrow_drop_up
+57
+Share
+more_horiz
+Citation
+
+louis, peanut. 4th place solution and experience sharing. https://www.kaggle.com/competitions/landmark-retrieval-2020/writeups/import-tensorflow-as-torch-4th-place-solution-and-. 2020. Kaggle
+
+comment
+26 Comments
+Hotness
+QYQ
+
+Posted 6 years ago
+
+· 55th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Hello! I used Kaggle’s free TPUs for training. Backbone: EfficientNetB6, input_size: 256x256, batch_size: 64x8, I can run 3-4 epochs every 3 hours, and save the weights every time I run. Then load the weights and continue running. The scores are only slightly improved: [picture] I would like to ask how you deal with the extremely uneven category of landmarks in trainning.
+
+reply
+Reply
+peanut
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We try to remove tails of the dataset (remove classes with fewer than 4 pics), but it doesn't bring any better performance. I think it does no matter even if ignoring this problem (?
+
+reply
+Reply
+QYQ
+
+Posted 6 years ago
+
+· 55th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I have also tried to take some measures to deal with this problem, but there is also no benefit. Thank you!
+
+reply
+Reply
+Ern
+
+Posted 6 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations on your strong finish!
+
+What was the size of your embeddings, and did you do any dimensionality reduction/whitening?
+
+reply
+Reply
+peanut
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+The embedding of each model is 512. We concatenated two models' embedding as final embedding with size of 1024. We didn't do whitening.
+
+reply
+Reply
+FP
+
+Posted 6 years ago
+
+· 256th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for your sharing. May I know more about your hardware setup? Do you use GCP or your own computer?
+
+reply
+Reply
+peanut
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks. We didn't use GCP.
+
+reply
+Reply
+8 more replies
+arrow_drop_down
+Nicholas Lyu
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+@canappeco Congrats for your position! If you dont mind disclosing, what margin do you use for Arcface loss?
+
+reply
+Reply
+ShinSiang
+
+Posted 6 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Can you please tell us also your initial, max, and min learning rate, the number of warmup steps and the number of epochs for resnest200?
+
+reply
+Reply
+Om Sapate
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Having a 32-GPU cluster is impressive! nice
+
+reply
+Reply
+Octo
+
+Posted 6 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! I am interested in how much is the improvement of AutoAugmentation. Have you Try external data? (GLDv1 or full-GLDv2) Thanks!
+
+reply
+Reply
+torch
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and amazing work. Looking forward to your released code. Thanks.
+
+reply
+Reply
+Uday Kumar Gurugubelli
+
+Posted 6 years ago
+
+· 85th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+good work. can u pls elaborate more on your data strategy. how you fed images to your model.
+
+reply
+Reply
+peanut
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+Random crop with scale (0.75-1.25) and ratio (0.8-1.2)
+Add augmentation. We will choose two way from numbers of augmentation (such as shear, ratate, posterize, solarize, equalize, color, contrast, invert, sharpness, etc) and randomly choose the magnitude within the given limitation. More details here.
+Resize to 448 and normalize.
+reply
+Reply
+Peiyuan Liao
+
+Posted 6 years ago
+
+· 25th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Interesting. For me training raw with AutoAugmentation didn't lead to convergence. My new model with AutoAugmentation as a 2nd level training technique is still training……
+
+reply
+Reply
+Chan Kha Vu
+
+Posted 6 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats, and thanks for sharing! Can you please share more info on training details when you have time?
+
+reply
+Reply
+peanut
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks, we would like to share anything as we can. If you have any questions, please ask here and we will answer as soon as possible.
+
+reply
+Reply
+Bo Peng
+
+Posted 6 years ago
+
+· 136th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats, good job on this competition
+
+reply
+Reply

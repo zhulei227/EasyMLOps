@@ -1,0 +1,481 @@
+url: https://www.kaggle.com/c/commonlitreadabilityprize/discussion/258148
+fetched: 2026-12-15
+chars: 12592
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+🏅️ 4th Place Solution (0.447) 🏅️ — CommonLit Readability Prize
+🏅️ 4th Place Solution (0.447) 🏅️
+
+CommonLit Readability Prize
+
+Solution Writeup · 4th place · Aug 19, 2021
+
+I'd like to thank Kaggle and CommonLit for hosting this competition, as well has everyone here who has shared such great discussions and notebooks. I'm still in shock as I've always dreamed of a solo gold but never thought I'd actually get here!
+
+CV Strategy
+
+This was my second NLP competitions after the Tweet Sentiment Extraction competition last year. There was some similarity between the two, namely a) a small dataset and b) a fairly noisy target. The trick with the TSE competition was to use a 5-fold CV but to average multiple seeds (I used 5 for a total of 25 runs per experiment, which I would then average). To create my 5 folds, I used Abhishek's binning and stratification method. On average I was seeing about 0.01 gap between CV & public LB, but the correlation was good. I didn't bother submitting the majority of my single models as I was happy with my CV setup and I'm lazy 😂️. My best performing model was a deberta-large with a CV of 0.4738 (average of 5 seeds).
+
+Pipeline
+Transformers
+
+For all of my transformer models I used the AttentionBlock from this notebook, but applied it to the sequence last hidden state of the transformer.
+
+n_hidden = self.config.hidden_size  # from HF config
+self.seq_attn_head = nn.Sequential(
+   nn.LayerNorm(n_hidden),
+   AttentionBlock(n_hidden, n_hidden, 1),
+   nn.Linear(n_hidden + n_additional_features, 2 if kl_loss else 1),
+)
+
+Additional features
+
+I also added a couple of features using textstat, flesch_reading_ease and smog_index and concatenated them to the output of the AttentionBlock before the regression head. These brought a tiny but repeatable improvement to my CV, but I'm not sure if this had any major impact on the final performance. I did a test during the late stages of the competition where I concatenated predictions of other models, and this didn't work any better than the ensemble methods below, which makes me think these features were doing very little.
+
+Training config
+Optimiser: AdamW
+Weight decay: 1.0
+LR: 0.00005 or 0.000025 (depending on batch size)
+Epochs: 6 with SWA after epoch 3
+Batch size: 16 (or 12 for the larger models)
+Validation/Checkpointing every 5 steps
+Loss: MSE
+No dropout
+Other tools
+Logging: combination of Weights & Biases and Google Sheets (to track multiple seeds)
+Model Store: Google Cloud Bucket and transfer to a Kaggle Notebook (to /kaggle/output/). I found this was much more reliable than regular dataset uploads, plus you won't run into storage limitations.
+PyTorch Lightning
+Shell script using Kaggle API to measure notebook execution times
+Ensemble
+Selection
+
+I started with all of my models and iteratively removed the worst models until I could get down to the GPU time limit. (I found that this worked better than greedily adding models). I think this worked well in the end since the selection process would select models that will help the overall ensemble instead of models with the best CV. I used 3 main methods for ensembling:
+
+RidgeCV (which uses LeaveOneOut cross validation)
+BayesianRidgeRegression (with a LOO CV loop)
+The Netflix method from 2009 BigChaos solution (paper). This method uses RMSE scores from CV to allocate ensemble weights.
+Final submission
+
+My final ensembles usually had about 38 models to fit into the 3 hour run time and had quite a range of model architectures and CV scores. I chose the RidgeCV & BayesianRidgeRegression methods as my final 2 submissions with the former scoring 0.447. Interestingly, the Netflix method scored 0.446, but I had more faith in the CV scores from LOO CV, as I was worried about leakage using the Netflix method.
+
+Model	CV
+microsoft/deberta-large	0.484005
+microsoft/deberta-base	0.486186
+deepset/roberta-base-squad2	0.495078
+deepset/roberta-base-squad2	0.501851
+deepset/roberta-large-squad2	0.482696
+distilroberta-base	0.505654
+funnel-transformer/large-base	0.495666
+bert-large-uncased	0.524264
+bert-large-uncased	0.538173
+facebook/bart-base	0.534491
+facebook/bart-base	0.556662
+facebook/bart-large	0.543126
+facebook/bart-large	0.526896
+roberta-base	0.49835
+microsoft/deberta-large	0.474008
+microsoft/deberta-large	0.471707
+distilroberta-base	0.502802
+albert-large-v2	0.545104
+albert-large-v2	0.506411
+funnel-transformer/large-base	0.493789
+funnel-transformer/large-base	0.491098
+microsoft/deberta-base	0.499093
+microsoft/deberta-base	0.509152
+deepset/roberta-base-squad2	0.490829
+deepset/roberta-large-squad2	0.489583
+deepset/roberta-large-squad2	0.494185
+funnel-transformer/large-base	0.523333
+albert-large-v2	0.508817
+albert-large-v2	0.529876
+sentence-transformers/LaBSE	0.525731
+microsoft/deberta-large	0.471197
+microsoft/deberta-large	0.475243
+bert-large-cased-whole-word-masking	0.514011
+bert-large-cased	0.505559
+xlm-roberta-large	0.505576
+facebook/bart-base	0.530183
+google/electra-large-discriminator	0.514033
+sentence-transformers/paraphrase-mpnet-base-v2	0.510096
+Code
+GitHub: https://github.com/Anjum48/commonlitreadabilityprize
+Submission code: https://www.kaggle.com/anjum48/commonlit-submission?scriptVersionId=67928130
+Author
+datasaurus
+
+anjum48
+
+arrow_drop_up
+105
+Share
+more_horiz
+Citation
+
+datasaurus. 🏅️ 4th Place Solution (0.447) 🏅️. https://www.kaggle.com/competitions/commonlitreadabilityprize/writeups/datasaurus-4th-place-solution-0-447. 2021. Kaggle
+
+comment
+29 Comments
+4 appreciation comments
+Hotness
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Code repository and submission notebook is now public :)
+
+reply
+Reply
+spy1234567
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Hi, @anjum48 , Congratulations! Thanks for your sharing. I have a question: you said that you use 5 fold and each has 5 seed, this means that you have 25 trained models for a single model structure, after training, how did you make your prediction? to use the result of all of the 25 models or just use the result of the best model of these 25 models?
+
+reply
+Reply
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi @spy1234567, yes I used 25 model checkpoints to determine if a change to heads/features/hyperparams etc. actually made an improvement that was worth keeping.
+
+But for my final prediction, I treated each of the 5 folds as a single model and averaged the predictions. So in the table above, you can see some models appear multiple times due to being from different seeds (or some other change).
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+KhanhVD
+
+Posted 5 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats @anjum48 on 4th place. Well done
+
+reply
+Reply
+Allohvk
+
+Posted 5 years ago
+
+· 194th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+great job. I could see by the count of your submissions during the competition that you seem to be fairly confident of your CV..
+
+Also interesting to see you experiments with kl_loss
+
+reply
+Reply
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you! I actually forgot to mention KL Loss above.
+
+I tried the loss from this discussion but didn't really see gains on CV. However, there were some models which were difficult to train (the loss would suddenly jump up after a couple of epochs) and this loss function appeared to help slightly. MSE was my default loss for most models though
+
+reply
+Reply
+Salim Khazem
+
+Posted 5 years ago
+
+· 113th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations, thanks for sharing your approach
+
+reply
+Reply
+Chris Deotte
+
+Posted 5 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations @anjum48 Great job! Can you explain how to do LeaveOneOut cross validation? If the train data has 2500 rows, doesn't that require building 2500 models? (i.e. for each row, you build a model using all data except that row, and infer that row with that model).
+
+reply
+Reply
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks very much @cdeotte! Normally when ensembling I try to keep the same folds for each model so that I can use the OOF predictions to create a blending model. In this case, since I had models trained with different seeds for CV this made things a little tricky and I wasn't sure if a normal 5 fold CV would be reliable.
+
+My default method was to build a dataset using all my OOF predictions and then use RidgeCV. If cv=None, by default it uses an efficient Leave-One-Out Cross-Validation (the code is here and it's quite interesting to see how it works). My understanding is that it uses LOO CV to select the best alpha and then fit the weights using the full X dataset. The CV score is then the best_score_ attribute (which is negative MSE).
+
+I also tried to replicate this with other sklearn linear models, but using a manual LeaveOneOut CV loop, which was slower, but still gave me good CV/LB correlation. It was these CV scores I used to iteratively remove models for the final ensemble. In the final submission notebook I would just use fit & predict using the OOFs for the chosen models.
+
+Model	CV	Public	Private
+BayesianRidge	0.44256	0.452	0.448
+RidgeCV	0.44254	0.451	0.447
+reply
+Reply
+Chris Deotte
+
+Posted 5 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Cool. Thanks for the code link. Great job!
+
+reply
+Reply
+Mohammed Deeb
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congrats. We know how much effort you have done to reach this solution. Many methods have been tested to be in the top 1% in any competitions. Great job. 💪😎
+
+reply
+Reply
+Miguel González González
+
+Posted 5 years ago
+
+· 284th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Impressive! Congrats and thanks for sharing. The /kaggle/working trick is something I didn't know!
+
+reply
+Reply
+Tim Yee
+
+Posted 5 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on solo gold and great solution!
+
+Did you average 25 models (5 seeds x 5 folds) and then perform RidgeCV w/ LOO? I had a lot of success stacking with Ridge early on and I found that averaging 5 folds prior to the ensembling stage performed better on LB and I later attributed it to leaking useful information from validation to training.
+
+reply
+Reply
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks Tim! I averaged the 5 folds prior to the ensemble and treated the 5 seeds as independent models for the purpose of the ensemble (but only selected the models that improved the ensemble). This meant there were 38 * 5 = 195 model checkpoints.
+
+My final RidgeCV score was 0.44254 with an alpha of 0.01
+
+reply
+Reply
+Luca Massaron
+
+Posted 5 years ago
+
+· 47th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+How did you handled the limited private storage offered by Kaggle? I guess 36 models should occupy more than 100Gb.
+
+reply
+Reply
+datasaurus
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I used the method described by Nischay Dhankhar in this discussion.
+
+Essentially anything that gets saved into the /kaggle/output/ section of a notebook doesn't count towards your 100GB (seems like a weird loophole but it works). I just connected my Google Cloud Bucket and downloaded my model weights to that folder
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Amol Ambkar
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great One…
+
+reply
+Reply
+lyo_gavin
+
+Posted 5 years ago
+
+· 81st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Great work! Learned a lot. Your method is probably the most replicable solution independent to the specific task.
+
+reply
+Reply
+arpita dutta
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Thank you for providing this information.
+
+reply
+Reply
+Appreciation (4)
+Shubham Singh
+
+Posted 5 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congrats and thanks for sharing .
+
+SSinyu
+
+Posted 5 years ago
+
+· 61st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing, Congratulations!
+
+Shubham Chaurasia
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing!
+
+Devashree Madhugiri
+
+Posted 5 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Thanks for sharing.

@@ -1,0 +1,353 @@
+url: https://www.kaggle.com/c/rfcx-species-audio-detection/discussion/220342
+fetched: 2026-12-15
+chars: 8994
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution (5th public LB) — Rainforest Connection Species Audio Detection
+4th place solution (5th public LB)
+
+Rainforest Connection Species Audio Detection
+
+Solution Writeup · 4th place · Feb 18, 2021
+
+First of all, I'd like to thank my teammates, Rainforest Connection and Kaggle for this interesting and tricky challenge!
+
+The major issue in this competition was obviously the labelling quality. True- and False-Positives audios contain lots of unlabelled regions that adds too much noise for the models. As a consequence, till the very end of the competition we haven't managed to establish a reliable local validation strategy and were mostly relying on the Public LB scores.
+
+Moreover, labeled regions in the TP audios were balanced, i.e. each class had an equal number of labels. However, we've noticed that test predictions contain mostly the 3rd class as a top-1 probability. And with the higher percentage of the 3rd class, the LB score tends to be better. The similar situation was for some other classes (e.g. top-2 was mostly the 18th class). It gave us an idea that probably test files have completely different class distributions compared to the TP data. That's why we've applied additional multipliers for the 3rd and 18th class to artificially increase probabilities for them (naming it class balancing).
+
+Our final solution consists of 3 stages.
+
+1st Stage
+Data: only TP labels on 26 classes (for each song_type).
+Models: SED-classifiers (EfficientNet-B1 and EfficientNet-B3)
+Cropping strategy: Random crops around TP regions
+Loss: BCE
+Augmentations: spectrogram augmentations (SpecAugment, Noise) and CutMix: cutting the TP regions and pasting them into the random time regions in the other TP and FP audios.
+Public LB score: 0.909 -> 940 (after balancing)
+Private LB score: 0.915 -> 0.938
+2nd Stage
+
+Taking the models from the 1st Stage we've made a set of pseudolabels for TP (OOF), FP and test data. The pseudolabels have been generated using the SED framewise output. At this point, audio files have much more labeled regions compared to the initial TP data. And on this stage models are being trained on the pseudolabels only. We've applied two approaches:
+
+SED-classification
+Data: TP pseudolabels + random 2000 samples from FP pseudolabels for each fold. Use soft labels (0.9) for the pseudolabels
+Models: SED-classifiers (EfficientNet-B0, EfficientNet-B1, MobileNetV2, DenseNet121)
+Cropping strategy: Random 5 seconds crops around pseudolabeled regions
+Loss: modified LSEP loss
+Augmentations: raw audio augmentations, such as: GaussianNoiseSNR, PinkNoiseSNR, PitchShift, TimeShift, VolumeControl
+TTA: 6 different crop sizes are used during the inference: 2, 5, 10, 20, 30 and 60 seconds
+Best single model (5 fold) public LB score: 0.957 (after balancing)
+Private LB score: 0.963
+Usual classification
+Data: TP + FP pseudolabels. Pre-train models on the test pseudolabels
+Models: Usual classifiers (EfficientNet-B1, ResNet34, SE-ResNeXt50)
+Cropping strategy: Random crops around pseudolabeled regions
+Loss: BCE
+Augmentations: spectrogram augmentations (SpecAugment, Noise) and CutMix
+Best single model (5 fold) public LB score: 0.952 (after balancing)
+Private LB score: 0.959
+3rd Stage
+
+Taking the overall ensemble from the 2nd Stage allows to get the Public LB score of 0.965 (Private LB: 0.969). To achieve our best 0.969 Public LB (Private LB: 0.971) we're applying single class semantic segmentation models for 3rd, 11th and 18th classes (other classes didn't give any score improvements on the Public LB).
+
+The segmentation polish is done in the following manner: class_score = class_score * (1 + 0.1 * num_instances) if num_instances > 0 else class_score * 0.9, where num_instances is the number of instances predicted by the semantic segmentation model for each recording.
+
+What didn`t work
+PANN pretrained weights (or other audio pretrained models) - imagenet performs best
+Using "fat" encoders
+Focal loss with soft penalty (But as we see It works for the other participants)
+Multiclass segmentation
+Raw audio classification with 1d convolutions
+Authors
+Yauhen Babakhin
+
+ybabakhin
+
+Kupchanski
+
+kupchanski
+
+Pavel Iakubovskii (qubvel)
+
+pavel92
+
+arrow_drop_up
+61
+Share
+more_horiz
+Citation
+
+Yauhen Babakhin, Kupchanski, Pavel Iakubovskii (qubvel). 4th place solution (5th public LB). https://www.kaggle.com/competitions/rfcx-species-audio-detection/writeups/hot-pursuit-4th-place-solution-5th-public-lb. 2021. Kaggle
+
+comment
+16 Comments
+2 appreciation comments
+Hotness
+Theo Viel
+
+Posted 6 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Very nice solution, congratz !
+
+That's why we've applied additional multipliers for the 3rd and 18th class to artificially increase probabilities for them (naming it class balancing).
+
+Interesting, we tried this as well but it didn't work. I guess our models already captured these classes well enough.
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats and thanks for the writeup @kupchanski and team
+
+reply
+Reply
+Rajkumar Lakshmanamoorthy
+
+Posted 6 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations on your success! Smooth and clear progress through each stage.
+
+reply
+Reply
+Darkate
+
+Posted 6 years ago
+
+· 29th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations! I multiplied "s3" and "s18" by 3 of our best submission, and it gave us Public 0.944 and Private 0.956… This is crazy!
+
+reply
+Reply
+hengck23
+
+Posted 6 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+" As a consequence, till the very end of the competition we haven't managed to establish a reliable local validation strategy and were mostly relying on the Public LB scores."
+
+this is a rare competition that you can only rely on smart probing. This is a competition with no ground truth data at all (i.e. clip label which you would use in evaluation metric)
+
+"stage.1 Public LB score: 0.909 -> 940 (after balancing)".
+
+just for your information, a tp annotation can have actually multiple labels in the time interval tmin to tmax. i verify this later by manual inspection.
+
+hence training tp alone will not give high score. in my experiments, training with tp only is 0.905 (5 fold), training with tp and fp is 0.937
+
+reply
+Reply
+Kupchanski
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+tp annotation can have actually multiple labels in the time interval tmin to tmax.
+
+yeah, so we found all labels that appears on every crop and add them to gt labels for this crop.
+
+reply
+Reply
+Wubin Bai
+
+Posted 6 years ago
+
+· 337th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+amazing analysis on tp and fp!!!
+
+reply
+Reply
+ryches
+
+Posted 6 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for the write-up. Seems that pseudolabeling was quite important to many people to recover from the missing labels. What made you decide to do semantic segmentation for just the few classes?
+
+We also used a rebalancing factor on a few of the classes and it seemed to be quiet effective.
+
+reply
+Reply
+Kupchanski
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We tried to teach binary semantic segmentation for every class, but most of them trained poorly with low IOU score on validation ( e.g. 1, 12 classes), others just decrease LB score (e.g. 7, 15 classes). So we decide to use only classses which were most frequent to decrease fp quantity.
+
+reply
+Reply
+CPMP
+
+Posted 6 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing. Interesting that you too made pseudo labeling work.
+
+A detail question: you say you use random 5 second crops around pseudo label regions, but some regions have a duration of 8 seconds. You crop them to 5 seconds around their center?
+
+reply
+Reply
+Kupchanski
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yeah, always 5 sec region crop around center with some random shifts despite the length of event.
+
+reply
+Reply
+RIYADH HAITHAM
+
+Posted 6 years ago
+
+· 137th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations
+
+reply
+Reply
+yuvaramsingh
+
+Posted 6 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, interesting to see how class balancing helped with boosting the score.
+
+reply
+Reply
+Wubin Bai
+
+Posted 6 years ago
+
+· 337th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+any github link？tks
+
+reply
+Reply
+Appreciation (2)
+Hari Prasath V
+
+Posted 6 years ago
+
+· 277th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+congrats and thank you for sharing.
+
+Akhalilo
+
+Posted 2 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for the solution, well done!

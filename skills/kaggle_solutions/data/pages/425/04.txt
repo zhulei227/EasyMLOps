@@ -1,0 +1,275 @@
+url: https://www.kaggle.com/c/vinbigdata-chest-xray-abnormalities-detection/discussion/229786
+fetched: 2026-12-15
+chars: 6904
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+[4th place solution] YOLOv5x — VinBigData Chest X-ray Abnormalities Detection
+[4th place solution] YOLOv5x
+
+VinBigData Chest X-ray Abnormalities Detection
+
+Solution Writeup · 4th place
+
+Thank you to all participants and organizers! And congratulations to all the winners! Here's the review of my solution.
+
+Summary
+model: yolov5x
+image size: 640
+TTA: 3 scale patterns and horizontal flip
+ensemble: (4fold cv * 3 different preprocessed labels ) = 12 models
+Preprocessing
+
+In the preprocessing, I used wbf and merged the boxes with iou=0.4. This makes a single box created by multiple annotators. One thing to keep in mind is that how many of the three annotators judged the disease. There is a difference in how much confidence one can have in a disease box if only one person or two people or three people judges it to be a disease. I thought it is necessary to create a model that could account for the difference.
+
+First, I created three different training labels using the following methods.
+
+labels-1: Leave boxes that are considered a disease by one or more annotators.
+labels-2: Leave boxes that are considered a disease by two or more annotators.
+labels-3: Leave boxes that are considered a disease by all three annotators.
+Training
+
+The above three patterns of labels were trained with yolov5x. I trained 50 epochs with image size 640, and the only hyperparameter change was to change the mixup from 0 to 0.5. Here are the four models I created.
+
+model-1: trained labels-1 on all images
+model-2: trained labels-2 on all images
+model-3: trained labels-3 on all images
+model-4: trained labels-1 only on images with disease
+Inference
+
+I modified the TTA implemented in yolov5 a bit. TTA was performed on six image patterns using a combination of three scale patterns [1, 0.83, 0.67] and horizontal flip.
+
+The final output is an ensemble of the model's outputs using wbf with iou=0.5. Here are the scores for each model in the ensemble.
+
+model-1: public 0.264, private 0.278
+model-1 + model-2: public 0.271, private 0.295
+model-1 + model-2 + model-3: public 0.267, private 0.303
+model-1 + model-2 + model-4: public 0.278, private 0.297
+model-1 + model-2 + model-3 + model-4: public 0.276, private 0.306
+
+Why the ensemble improved the score: For the ensemble using wbf, the box's confidence score detected by more models will be higher. The box's confidence score detected by fewer models will be lower. The boxes that are judged to be a disease by more annotators are trained to be detected by more models (model-1, model-2, model-3). Therefore, the more likely a box is to be diseased, the higher its confidence score will be. As a result, the mAP is improved.
+
+Class 14, no finding
+
+I considered the highest confidence score among the boxes detected by model-1 and model-2 as the finding_score of the image. Then, I appended f'14 {1-finding_score} 0 0 1 1' to the results of all images. As a result, the class 14 score will be higher for images where the box is not easily detected by the detection models. Since mAP only considers the order based on the confidence score, it is safe to add f'14 {1-finding_score} 0 0 1 1' to all images.
+
+Final selection
+
+I chose the following two outputs for my final selection
+
+model-1 + model-2 + model-4: public 0.278, private 0.297
+model-1 + model-2 + model-4 + some public notebook's output: public 0.285, private 0.303
+
+I couldn't choose the output with the model-3 ensemble. This is because model-3 had a low mAP due to the extremely small sample size of minor diseases, and the public LB dropped when model-3 was ensembled. So sad :(
+
+Author
+fantastic_hirarin
+
+hiraiitsuki
+
+arrow_drop_up
+34
+Share
+more_horiz
+Citation
+
+fantastic_hirarin. [4th place solution] YOLOv5x. https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/writeups/fantastic-hirarin-4th-place-solution-yolov5x. 2021. Kaggle
+
+comment
+12 Comments
+Hotness
+Chris Deotte
+
+Posted 6 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations. Great job achieving such a great score with only YoloV5. I like how you built diversion versions.
+
+reply
+Reply
+fantastic_hirarin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you! I think the fun part of Kaggle is that simple solution can get a high score depending on ideas!
+
+reply
+Reply
+Sidney Ng
+
+Posted 6 years ago
+
+· 436th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @hiraiitsuki ! Yet another Yolo win ;-)
+
+reply
+Reply
+fantastic_hirarin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you!!
+
+reply
+Reply
+KhanhVD
+
+Posted 6 years ago
+
+· 29th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on solo 4th place and gold medal @hiraiitsuki
+
+reply
+Reply
+fantastic_hirarin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you! Congrats on your silver medal too!
+
+reply
+Reply
+Sergey Zlobin
+
+Posted 6 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+It is a nice and simple solution! And Yolov5 is cool!!! 💪
+
+reply
+Reply
+fantastic_hirarin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you!! Yes! Yolov5 is fantastic :)
+
+reply
+Reply
+Alexandre Cadrin-Chênevert
+
+Posted 6 years ago
+
+· 64th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats for the great solution using different confidence levels of labels. I also used a similar solution with two levels (weak=>1 annotator vs strong=>2 or 3 annotators) of labels but I just trained 2 models from only one fold division which wasn`t sufficient to perform. For your final ensemble, did you modify wbf ? Because I thought wbf was simply averaging the confidence bbox scores when fused.
+
+reply
+Reply
+
+This comment has been deleted.
+
+fantastic_hirarin
+
+Topic Author
+
+Posted 6 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you! I didn't modified the wbf source code.
+
+Because I thought wbf was simply averaging the confidence bbox scores when fused.
+
+That's right. However, when the detected and undetected bboxes are merged, the confidence score will be lower. For example, a bbox score detected by only one of the three models will be reduced to a third when the outputs of the three models are merged. As a result, the score of bboxes detected by fewer models will be lower, and the score of bboxes detected by many models will be relatively higher.
+
+reply
+Reply
+Gabriel Maire
+
+Posted 3 years ago
+
+arrow_drop_up
+0
+more_vert
+
+How did you keep track of which radiologists annoted which bbox after using wbf in the preprocessing?
+
+reply
+Reply

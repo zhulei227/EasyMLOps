@@ -1,0 +1,630 @@
+url: https://www.kaggle.com/c/aptos2019-blindness-detection/discussion/107987
+fetched: 2026-12-15
+chars: 14997
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — APTOS 2019 Blindness Detection
+4th place solution
+
+APTOS 2019 Blindness Detection
+
+Solution Writeup · 4th place · Sep 13, 2019
+
+My Submissions
+
+My best public LB: 0.842 (with quick submit, so no private LB available) My FINAL submit v1, with public LB 0.838 , private LB 0.932 , is based on my 6 models with best local CV. My FINAL submit v2, with public LB 0.840 , private LB 0.933 , with more variance in ensemble models. My best single model, with public LB 0.840 , private LB 0.929, which is EfficientNet-B7 with 224x224 input.
+
+Preprocessing
+Crop From Gray (Both training and predicting)
+
+This function is shared in here (search keyword crop_image_from_gray in the page, thanks @ratthachat for sharing!)
+
+Apply Image Type (Only For Training)
+
+I apply image type for every image in training set (2015 & 2019) using the brightness of image boundary. From left to right in the following picture: Type_0 , Type_1 , Type_2
+
+Transform All Image to Type 2 (Only For Training)
+
+Augmentation
+
+After crop & resize all images to type_2, I heavily transforming those images by:
+
+Dihedral, RandomCrop, Rotation, Contrast, Brightness, Cutout, PerspectiveTransform, Clahe.
+
+Model
+
+I find that large model training on high resolution images is much more likely to be overfitting, due to the small size of training set. So I use small model for high resolution / large model for low resolution.
+
+EfficientNet-B7 (224x224) LB 0.840
+EfficientNet-B6 (240x240) LB 0.832
+EfficientNet-B5 (256x256) LB 0.831
+EfficientNet-B4 (320x320) LB 0.826
+EfficientNet-B3 (352x352) *LB Don't Know
+EfficientNet-B2 (376x376) LB 0.828
+
+LB is came from 5-fold testing x 8 Dihedral TTA
+
+Despite the difference in Public LB, all of these model have a similar local 5-fold CV around 0.933
+
+↑ My FINAL submit v1 is simple avg these models.
+
+And the FINAL submit v2 is based on v1, replaced B2 & B3 models with a B7 and a B5 that trained on Ben's preprocessing data (image type, along with other tricks are also applied).
+
+EfficientNet-B7 (224x224 Ben's) LB 0.834
+EfficientNet-B5 (256x256 Ben's) LB 0.833
+
+local 5-fold CV of these 2 models is around 0.927
+
+Training Process
+
+Pretrain on 2015 full dataset (both train and test) for 25 epochs without validation. Then do 5-fold CV on 2019 dataset.
+
+Predicting Process
+
+Because of the 5-fold CV, I got 5 model files for each experiment. For each experiment do 5 models * 8 Dihedral TTA predicting. I only do image preprocessing once for 5*8=40 test as for saving time. In this case 40 times test cost ~10mins for predicting 1928 images. With ensemble 6 models, the kernel took 50mins for committing, 6h for submitting.
+
+Author
+Qishen Ha
+
+haqishen
+
+arrow_drop_up
+61
+Share
+more_horiz
+Citation
+
+Qishen Ha. 4th place solution. https://www.kaggle.com/competitions/aptos2019-blindness-detection/writeups/best-over-fitting-4th-place-solution. 2019. Kaggle
+
+comment
+36 Comments
+Hotness
+Wenju Huang
+
+Posted 7 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulation and thanks for your sharing. It is amazing that 40 times test cost only 10mins, can you give more details about it? Does do image preprocessing only once mean that the image is read from the hard disk once? Which framework do you use? We use fastai, EfficientNet-B7, 224*224 and do 5-fold cv, which takes 700s for predicting 1928 images. Thanks！
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+@wenjuhuang Congrats to you, too! You got your first competition rank in top 1%!
+
+Sure, I use pytorch and I do something like this:
+
+    models = get_models(enet_type, model_name, out_dim)  # load 5 models into GPU
+    outputs = [[] for x in range(n_fold)]   # n_fold=5
+
+    with torch.no_grad():
+        for data in tqdm(data_loader):  # batch_size=16
+            data = data.to(device)
+            for mid, model in enumerate(models):
+                for I in range(n_TTA):  # n_TTA=8
+                    if I == 0:
+                        output = model(get_trans(data, I))
+                    else:
+                        output += model(get_trans(data, I))
+                outputs[mid].append(output.squeeze() / n_TTA)
+
+# Diheral TTA outside dataloader
+def get_trans(img, I):
+    if I >= 4:
+        img = img.transpose(2,3)
+    if I % 4 == 0:
+        return img
+    elif I % 4 == 1:
+        return img.flip(2)
+    elif I % 4 == 2:
+        return img.flip(3)
+    elif I % 4 == 3:
+        return img.flip(2).flip(3)
+
+
+Loading and preprocessing is extremely slow in this game due to the high resolution of original images. With the code above, actually the time cost between n_TTA=1 and n_TTA=8 is quite similar.
+
+reply
+Reply
+Wenju Huang
+
+Posted 7 years ago
+
+· 21st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you👍 . yeah, I found fastai loads data at each stage of TTA 😓
+
+reply
+Reply
+DrHB
+
+Posted 7 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Awesome job! Thank you for writing summary! and congratulation on becoming Master =)
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks! But I won't be master this time. Maybe in the next competition ;) And thank you for your sharing during this competition!
+
+reply
+Reply
+Thomas Yokota
+
+Posted 7 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very elegant solution. Question: how did you choose the best checkpoint when pre-training without validation?
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I find that it's not so different between using final epoch / best checkpoint, so I drop validation when pre-training for time sake.
+
+reply
+Reply
+Neuron Engineer
+
+Posted 7 years ago
+
+· 77th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulation @haqishen Qishen !! It's great to see B6 / B7 in action and great performance with small-size images (interesting!!)
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for your sharing in this competition! It is very informatic and inspired me a lot. It's a pity for your team's shake down…. I'm still curious about how you guys get 0.85+ public LB score.
+
+reply
+Reply
+Neuron Engineer
+
+Posted 7 years ago
+
+· 77th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I use very similar model to Gary's (8th place) with 2-heads (regression/classification) and also pseudo labelling. By using iterative pseudo labels very similar to this post by @bibek777
+
+https://www.kaggle.com/c/aptos2019-blindness-detection/discussion/106177#latest-610648
+
+By iterating 3 times and ensemble them I was able to boost from Public 0.82x --> 0.850
+
+I could continue but I was also afraid to overfit ( but I did not see overfitting sign by my CV and my Grad-CAM visualization)
+
+It turns out that this model is not overfit but got a very little boost in private (926 --> 929), this is understandable since public is not like private at all :) Since this is my personal model, we didn't select it and rather try more promising combination to others… I didn't really expect/anticipate that our most promising choice will not fit private … Choose 2 subs really a difficult job!
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+926 --> 929 is impressive boost in private LB! Thank you for sharing!
+
+reply
+Reply
+jayjhlin
+
+Posted 7 years ago
+
+· 113th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and appreciate the awesome sharing!!! I have some questions about the preprocessing applied on the dataset.
+
+You said that the image type depend on "brightness" in the literature, however that might exist different degree of brightness each type, right? It could looked dark or bright in Type_0, and so on… So I straightly thought you defined each type by the shape of retinopathy like perfectly maintain the circle shape for Type_0, cut out top and bottom for Type_1, slight zoom in for Type_2. Hope that I did not misunderstand that definition!
+
+Did you manually define each training data to specific type or training a small model for the task?
+
+According the experiments you only took image type normalization for training data, how about validation data in the cross validation and the testing data for submission? Only resizing both of them?
+
+How about the augmentation application for validation and testing data?
+
+Thank you so much!!!
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you.
+
+You said that the image type depend on "brightness" in the literature, however that might exist different degree of brightness each type, right? It could looked dark or bright in Type0, and so on… So I straightly thought you defined each type by the shape of retinopathy like perfectly maintain the circle shape for Type0, cut out top and bottom for Type1, slight zoom in for Type2. Hope that I did not misunderstand that definition!
+
+Did you manually define each training data to specific type or training a small model for the task?
+
+To be specifically, I count the number of pixels that brighter than 15 of each boundary for each image, plot the distribution to find out the best threshold, and apply image type base on that threshold. It's not a perfect split but It's good enough for me.
+
+According the experiments you only took image type normalization for training data, how about validation data in the cross validation and the testing data for submission? Only resizing both of them?
+
+How about the augmentation application for validation and testing data?
+
+Only crop from gray for validation and prediction. Additionally, 8 times dihedral TTA is applied for prediction.
+
+reply
+Reply
+Homoalways
+
+Posted 7 years ago
+
+· 41st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I was wandering which of these previously high-scoring teams were cleaned and why….
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Read this post, but we have no evidence at all. Kaggle will not provide any information about that for us. https://www.kaggle.com/c/aptos2019-blindness-detection/discussion/107914#621873
+
+reply
+Reply
+Camaro
+
+Posted 7 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats for jumping up to prize zone!!👍
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! My friend shared your tweet 「俺達のAPTOSはまだ終わってない」to me. www
+
+reply
+Reply
+Evgeny Kovalev
+
+Posted 7 years ago
+
+· 223rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations with the great result! Did you approach this problem as regression? If yes, did you tune the thresholds, and if yes, then how, if no, why not)
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you. I use regression without tuning thresholds, just round(). I have tried to optimize kappa score by the method shared in a public kernel, but my best model shows that optimized threshold is quite similar to [0.5,1.5,2.5,3.5], something like [0.503, 1.497, 2.508, 3.501]. So I choose not to optimize it.
+
+reply
+Reply
+SchenbergZ
+
+Posted 7 years ago
+
+· 399th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi thank your for sharing. The normalization idea is impressive. I have a question: does your augmentation method (Dihedral, RandomCrop, Rotation, Contrast, Brightness, Cutout, PerspectiveTransform, Clahe.) all interpretable? can you tell why you use this methods?
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+The main idea of augmentation is modifying images without changing its label, so that we can enlarge our training set and make our model generalize better. What I chosen is most likely to do this job for this dataset. Then I'll do experiment on it. It's not an interpretation for each of those augmentation method but I hope it can help you.
+
+reply
+Reply
+5 more replies
+arrow_drop_down
+YaGana Sheriff-Hussaini
+
+Posted 7 years ago
+
+· 310th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats @haqishen and thanks for sharing your solution overview.
+
+reply
+Reply
+seefun
+
+Posted 7 years ago
+
+· 962nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations! Using the brightness of image boundary to apply image type is impressive! Why you only use this norm method in training?
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+First of all, image type normalization can certainly eliminate the effects of meta data.
+
+And,
+
+EXP1. Adding image type normalization all the time dropped my local CV. EXP2. Adding image type normalization only for training also dropped my local CV but a little better than exp1.
+
+It means, the information that dropped by image type normalization is actually useful. So I finally didn't apply this trick for testing.
+
+reply
+Reply
+Yuanhao
+
+Posted 7 years ago
+
+· 57th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Image type normalization is impressive.
+
+reply
+Reply
+Rishabh Agrahari
+
+Posted 7 years ago
+
+· 72nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing.
+
+My best single model, with public LB 0.840 , private LB 0.929, which is EfficientNet-B7 with 224x224 input.
+
+This also proves the point that you don't necessarily have to use the default image size for the architectures to get the best out of them, My efficientnet-b5 performed best with 256x images instead of 456 (the default).
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I think the secret lies on the size of dataset. If we have a ImageNet size diabetic retinopathy dataset, maybe B7 can just fit on higher resolution without being overfitting.
+
+reply
+Reply
+Gary
+
+Posted 7 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+congratulations, a impressive solution, you got a nice score without pseudo labels.
+
+reply
+Reply
+Rishabh Agrahari
+
+Posted 7 years ago
+
+· 72nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Interesting, probably because he is using those type_* pre-processing techniques to make the images resemble to the public test images, majority of which were cropped in these manners.
+
+reply
+Reply
+Qishen Ha
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@garybios Congrats to you, too! I've tried pseudo once but didn't get good result so I gave up it 😂 Maybe I have done something wrong.
+
+reply
+Reply
+
+This comment has been deleted.

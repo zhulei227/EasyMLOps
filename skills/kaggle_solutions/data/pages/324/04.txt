@@ -1,0 +1,222 @@
+url: https://www.kaggle.com/c/imet-2019-fgvc6/discussion/94817#latest-550074
+fetched: 2026-12-15
+chars: 4889
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Solution | Private 4th — iMet Collection 2019 - FGVC6
+Solution | Private 4th
+
+iMet Collection 2019 - FGVC6
+
+Solution Writeup · 4th place · Jun 12, 2019
+
+Congrats to all the winners. Thanks to Kaggle and hosting team for an interesting competition.
+
+Here is my solution summary.
+
+Pure Classification Model
+
+Because LB scores of our classification models are similar or worse with many other competitors, I briefly describe the configurations.
+
+Dataset: 10 folds CV with Multilabel Iterative Stratification
+Models: se-resnext101, senet154. After last convolution layer, one more fc layer is inserted.
+Augmentation: random resized crop, horizontal flip.
+Loss: class balanced focal loss. But it didn’t improve score compared to the pure focal loss.
+Optimization: AdamW,
+learning rate 0.00025, weight decay 0.01 for se-resnext101.
+learning rate 0.0001, weight decay 0.05 for senet154
+Learning rate schedule: CosineAnnealingLR. T_max 15, eta_min 0.00001
+Input size 320x320. Batch size 24
+
+With above configurations, the LB score of single fold se-resnext101 with hflip TTA was 0.618.
+
+Tag Relevance Prediction
+
+We’ve tried several methods, but all were failed. So we’ve decided to improve prediction methods. We’ve found the method based on the paper improves LB score significantly.
+
+The detailed are the following:
+
+For the training set, the presence probability of label L is defined as 1 – epsilon if the example has label L, otherwise epsilon. The label presence probabilities of test example are the weighted sum over the nearest K train examples.
+
+The weights are determined based on the distances between test and train examples. As a distance metric, 1 – cosine similarity between train and test example is used. The output of the last convolution layer is used as embedding features.
+
+The weights of training example j for an test example i are defined as:
+
+\(\pi_{i,j}=exp(-d * distance(i,j))/\sum exp(-d * distance(i,j')))\)
+
+The probability of class w for test image i is:
+
+\( p(y_{i,w}=1)=\sum \pi_{i,j} * p(y_{j,w})\)
+
+The parameter d and K has been chosen based on the validation score.
+
+With this method, the LB score of single fold se-resnext101 with hflip TTA was 0.634. The average of two predictions is LB 0.650.
+
+Minor improvement
+
+We’ve found the images that have no close images have a low recall. So, we choose thresholds according to the distance from the nearest train image. If it has a higher distance, a lower threshold is assigned. Using this method, LB was improved +0.001~0.002.
+
+Our final submission is an ensemble of 4 folds se-resnext101 and 6 folds senet154.
+
+Thanks.
+
+Authors
+pudae
+
+pudae81
+
+gunjun
+
+kevin0401
+
+arrow_drop_up
+46
+Share
+more_horiz
+Citation
+
+pudae, gunjun. Solution | Private 4th. https://www.kaggle.com/competitions/imet-2019-fgvc6/writeups/pudae-solution-private-4th. 2019. Kaggle
+
+comment
+8 Comments
+1 appreciation comment
+Hotness
+valencebond
+
+Posted 8 years ago
+
+· 137th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing .When use focal loss, performances of different thresholds is almost same, but when use BCEloss, there is a big gap between performances of different thresholds. is that right? by the way, what is the best threshold of your model?
+
+reply
+Reply
+pudae
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+In my case, the score was different depending on the threshold. The best threshold is 0.32 for classification model, 0.15 for tag relevant prediction and 0.22 for the ensemble of them.
+
+reply
+Reply
+valencebond
+
+Posted 8 years ago
+
+· 137th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+thanks a lot，i will try it again
+
+reply
+Reply
+Artyom Palvelev
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! Do you think additional FC layer was helpful? My guess would be, SENet already has enough layers to discriminate everything…
+
+reply
+Reply
+pudae
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+In my case, additional FC layer with dropout 0.5 was helpful. I replaced last linear with linear -> batchnorm -> relu -> dropout -> linear.
+
+reply
+Reply
+jionie
+
+Posted 8 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats and thanks for sharing!! Really impressive prediction method!!
+
+reply
+Reply
+Gary
+
+Posted 8 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Well done and congratulations!! It really didn't occur to me that metric learning would apply to this competition.
+
+reply
+Reply
+Appreciation (1)
+Filemon
+
+Posted 8 years ago
+
+· 86th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats ! Thanks for sharing.

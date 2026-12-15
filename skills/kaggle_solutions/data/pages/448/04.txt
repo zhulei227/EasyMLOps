@@ -1,0 +1,364 @@
+url: https://www.kaggle.com/c/siim-covid19-detection/discussion/264243
+fetched: 2026-12-15
+chars: 9021
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — SIIM-FISABIO-RSNA COVID-19 Detection
+4th place solution
+
+SIIM-FISABIO-RSNA COVID-19 Detection
+
+Solution Writeup · 4th place · Aug 15, 2021
+
+First of all, I would like to thank Kaggle, SIIM, FISABIO & RSNA for this amazing competition and also to this amazing community for constantly sharing. Congratulations to all the winners, medalists, and amazing people of this community.
+
+Thanks to all the members of our team @cdeotte @zaber666 @nexh98 @artemenon. This would not be possible without you. Special thanks to @cdeotte for teaming up with us. We've learned a lot from you. No wonder you're one of the best kagglers.
+
+Data Processing:
+Data-Cleaning: We removed duplicates manually for both classification and detection. Also for detection, instead of taking one image per patient we only removed unannotated images. For this reason, our CV was low comparing most people but we had a good lb correlation.
+Cross-Validation: StratifiedGroupKFold.
+Study-Level:
+Pretraining: We pretrained our models on chexpert. So, all our models use it except(Chris's aux-loss model).
+Models: EfficientnetB6 & EfficientnetB7. (Others models didn't do well for us not even effnetv2, resnet200d, nfnet, vit).
+Loss: CategoricalCrossEntropy.
+Label-Smoothing: 0.01
+Augmentation: HorizontalFlip, VerticalFlip, RandomRotation, CoarseDropout, RandomShift, RandomZoom, Random(Brightness, Contrast), Cutmix-Mixup.
+Scheduler: WarmpupExponentialDecay.
+Image-Size: 512, 640, 768.
+Pseudo-Labeling: BIMCV + RICORD + RSNA.
+Knowledge-Distillation(KD): We used around 5 of our best models to generate soft-labels for it and one of our submissions uses 3 KD models.
+Aux-Loss: One of our submissions uses aux-loss model by @cdeotte which uses FPN and EfficientnetB4 as backbone. You can check out the post here for more details. We also used aux-loss from @hengck23 's discussion and used it for generating soft-labels for KD model.
+Post-Processing: We used geometric-mean to re-rank our confidence score(inspired from @cdeotte's solution of VinBigData here). Our 4cls models were very dominating that this had very little impact on the score. So finally we decided not to use it even though it did improve the CV a little bit. 
+2cls Model:
+
+We used only one 2cls model. Including more didn't have that much impact.
+
+Model: EfficientNetb7
+Image-Size: 640
+External Data: We used RICORD dataset and their labels posted by @raddar from here. We simply took max-voting to get the labels from different annotators.
+Image-Level:
+Pretraining: We pretrained all backbones of detection models.
+External Data: RSNA - opacity only (6k+).
+Models: yolov5x-transformer(thanks to @hengck23 for posting it), yolov5x6, yolov3-spp.
+Augmentation: HorizontalFlip, VerticalFlip, Random(Brightness, Contrast), Mosaic-Mixup.
+Scheduler: WarmpupCosineDecay.
+Image-Size: 512. (Increasing image size worsen our result cuz our backbones were pretrained on 512 image size. We didn't have the time to pretrain on large image-size)
+Ensemble: We used WBF to merge boxes from different models. (thanks for @cdeotte for making it work).
+Post-Processing: We used geometric-mean to re-rank our confidence score(inspired from @cdeotte's solution of VinBigData here). We used both 4cls and 2cls models' prediction here. 
+BBox-Filter: We filtered out abnormal boxes based on their features. This has little effect on the both CV and LB still we kept it.
+Final Submissions:
+
+We tried to keep our two final submissions as different as possible. So two of our submissions use different classification models. When we looked back we noticed our best CV submission doesn't use any pseudo so we tried to incorporate them in our best LB submission. But as we had very little time we went for full data training with BIMCV + RICORD + RSNA pseudo. But we didn't want to take too much risk as we had very few submission left so ensembled full data models with our LB 0.652 submission. For both submissions, 2cls model & detection models are kept the same.
+
+Best CV:
+b6 | 512 | KD
+b6 | 640 | KD
+b7 | 512 | KD
+FPN | b4 | 512 | aux_loss
+Best LB:
+(b6, b7) x (512, 640, 768) - 6 models | BIMCV+RICORD+RSNA pseudo | Full Data
+b6 | 512 | KD
+b6 | 512 | BIMCV+RICORD pseudo
+b6 | 512
+Result:
+CV:
+none	opacity	study	final
+0.823	0.562	0.607	0.635
+LB:
+public/private	none	opacity	study	final
+public	0.810	0.594	0.628	0.654
+private	0.822	0.594	0.592	0.631
+
+Inference Code: https://www.kaggle.com/awsaf49/siim-covid19-detection-final-infer
+
+Thank you for reading such a long post :)
+Authors
+Najibul Haque Sarker
+
+nexh98
+
+Chris Deotte
+
+cdeotte
+
+Bishmoy Paul
+
+artemenon
+
+Zaber Ibn Abdul Hakim
+
+zaber666
+
+Awsaf
+
+awsaf49
+
+arrow_drop_up
+50
+Share
+more_horiz
+Citation
+
+Awsaf, Zaber Ibn Abdul Hakim, Najibul Haque Sarker, Bishmoy Paul, Chris Deotte. 4th place solution. https://www.kaggle.com/competitions/siim-covid19-detection/writeups/rtx-4090-4th-place-solution. 2021. Kaggle
+
+comment
+19 Comments
+Hotness
+Ashutosh Sahay
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Congrats and thanks a lot for this detailed walkthrough. Cheers!
+
+reply
+Reply
+Amin
+
+Posted 5 years ago
+
+· 27th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @awsaf49 and team for maintaning your high position throughout all the competition.
+
+Could you please elaborate more on this? and how much boost did you get from it?
+
+Knowledge-Distillation(KD): We used around 5 of our best models to generate soft-labels for it and one of our submissions uses 3 KD models.
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+We had a bunch of models in the end so we used them for Knowledge Distillation . Here's our tentative improvement,
+
+baseline : 0.38+
+aux-loss : 0.39+
+kd: 0.40+
+reply
+Reply
+raddar
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+nice to see that my external data helped :) max voting for simplicity or did it just work better compared to soft labels - i.e. targets = 1/3, 1/3, 1/3 if different categories?
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Well, we used it as hard labels but @cdeotte thought of using it as soft-labels but somehow we forgot to give it shot. I guess soft-labels would've been better.
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Initially, we tried to use it for 4class it didn't work, but when we used it for 2class it did improve the cv and lb
+
+reply
+Reply
+Ifti
+
+Posted 5 years ago
+
+· 162nd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @awsaf49, @cdeotte, @zaber666, @nexh98, and @artemenon for your winning🎉, Thank you so much for sharing your solution, This is the neatest and clean solution in this competition
+
+reply
+Reply
+Mohamed Iniesta
+
+Posted 5 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Thank you for the explanation, good luck for the next time 🙏
+
+reply
+Reply
+Tom Darmon
+
+Posted 5 years ago
+
+· 58th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hey congrats to all of you !
+
+Everybody that started the competition before the reset of the metric remember your team above 0.410 in the first few weeks, I'm wondering what was the trick to those really fast high score ? Is it the pre-training on the Chexpert dataset ?
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I don't think it was only due to chexpert, our data-split always created lower cv but better lb. Even when I tried public-kernels in our split it scores lower cv but better lb.
+
+reply
+Reply
+Bùi Nhật Trường
+
+Posted 5 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+How do your team "removed duplicates manually for both classification and detection" ? Is this required domain knowledge ?
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+not exactly, finding duplicates wasn't that tough. As duplicates will be from the same patient we had to compare images from the same patients.
+
+reply
+Reply
+Bùi Nhật Trường
+
+Posted 5 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for anwsering and congrats for the gold medal
+
+reply
+Reply
+patriot
+
+Posted 5 years ago
+
+· 603rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations @awsaf49 !!
+
+I have one question.
+
+Did you use the same kfold division for all models when performing knowledge distillation? I would like to hear the wise man's opinion, because I'm worried about leaks when doing knowledge distillation.
+
+reply
+Reply
+Awsaf
+
+Topic Author
+
+Posted 5 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Yes, if you train_labels then you can easily avoid leaks…
+
+reply
+Reply
+4 more replies
+arrow_drop_down

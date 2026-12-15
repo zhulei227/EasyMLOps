@@ -1,0 +1,203 @@
+url: https://www.kaggle.com/c/kuzushiji-recognition/discussion/114764
+fetched: 2026-12-15
+chars: 5178
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Kuzushiji Recognition
+4th place solution
+
+Kuzushiji Recognition
+
+Solution Writeup · 4th place · Oct 30, 2019
+
+Thanks to all for organizers this very interesting competition. Congratulations to all who finished the competition and to the winners.
+
+Below is an overview of my solution. code: https://github.com/linhuifj/kaggle-kuzushiji-recognition method: character detection -> get lines -> line recognition -> postprocessing
+
+Detection A detector is trained to find all words in the input image. Here HTC(Hybrid Task Cascade) is adopted, which is the SOTA two-stage object detection method;
+
+Words are grouped into different lines, using the text line constructing algorithm used by CTPN;
+
+Lines are cropped from the input image for line-wise recognition. When cropping the lines out, each pixel coordinate of "line top" line(the red line in the image below) is recorded for mapping the predicted positions of each word in the cropped line back to the whole page image.
+
+The cropped line images are all non-slant as shown below. 
+
+Recognition The lines extracted from the detection stage are resized (and padded) to dimension 32x800, and fed into a line recognition model. We take the CRNN model for line recognition. For each line, the model has 200 outputs. We trained a six-gram language model by KENLM, and use beam-search to decode the CTC output of the model. The position of each character is calculated by taking account of the coordinate of each line in the original image and the output of CTC.
+
+Post-processing We binarize each image to get the stroke of the words. For each center point calculated by the recognition stage, we find the nearest stroke and set the center point to the coordinate of the found position. This is called "center point adjustment".
+
+Because our lines may overlap and generate duplicate results, we use another script to remove the duplicate outputs.
+
+Interesting Findings
+
+Position Accuracy Use multitask training by adding attention loss will increase the position accuracy of the CTC output. Refer to "JOINT CTC-ATTENTION BASED END TO-END SPEECH RECOGNITION USING MULTI-TASK LEARNING" for model architecture. We found that the output of CTC has a smaller edit distance while the output of attention has higher line accuracy, but smaller edit distance is better for this task. We cannot use more than 2 layers of LSTM or the position of the result will drift and become inaccurate.
+
+Data augmentation Data augmentation is very important for line recognition model. We use CLAHE, Solarize, RandomBrightness, RandomContrast, random scale, random distort for data augmentation. The augmentated lines are shown as follows: 
+
+Regularization Dropout is added between the last layer of cnn and the first layer of lstm. Cutout is also used. The model overfits and oscillates in performance so early stopping is also very important.
+
+Language model Language Model can make a slight improvement in the final score.
+
+Model ensemble We do not use model ensemble.
+
+Logs of score
+
+method	public leaderboard score
+baseline (no dropout, no data augmentation)	0.846
+vgg + ctc + lstm, + data augmentation, no language model, no dropout	0.877
+resnet + ctc	0.885
++ dropout	0.905
++ adjust center	0.915
++ lstm + attention	0.925
++ language model	0.928
+sgd finetune	0.932
++ cutout	0.935
+remove duplicate	0.938
+
+Hardware For detection network, we use 8xm40 for 5 days, and for recognition network, we use 8x2080ti to train for one week.
+
+Author
+kolman
+
+linhui
+
+arrow_drop_up
+21
+Share
+more_horiz
+Citation
+
+kolman. 4th place solution. https://www.kaggle.com/competitions/kuzushiji-recognition/writeups/youdaoocr-4th-place-solution. 2019. Kaggle
+
+comment
+8 Comments
+Hotness
+TheNuttyNetter
+
+Competition Host
+
+Posted 7 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Hello,
+
+Organizer here. If you wouldn't mind, can you say how much time your method takes for inference per-page-image (even a ballpark or rough estimate is fine)?
+
+Best,
+
+Alex.
+
+reply
+Reply
+kolman
+
+Topic Author
+
+Posted 7 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Less than 500ms. It could be much faster if we optimize the code and model.
+
+reply
+Reply
+Gaurav
+
+Posted 6 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi. I'm curious to now that where did you get this 8x2080Ti GPU system from? Do you own this yourself?
+
+reply
+Reply
+Bryce1010
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+There are many better ocr detectors and recognitors , why you choose the base one CRNN?
+
+reply
+Reply
+kolman
+
+Topic Author
+
+Posted 4 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We choose CRNN because it is simple. Yes there are many better detectors and recognizers, so the result could be better.
+
+reply
+Reply
+Rishabh Shukla
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great
+
+reply
+Reply
+bingfeng
+
+Posted 7 years ago
+
+arrow_drop_up
+0
+more_vert
+
+great!
+
+reply
+Reply
+
+This comment has been deleted.
