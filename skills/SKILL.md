@@ -319,6 +319,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | TabularMLP.export_onnx | `easymlops.table.nn.NNBase`（v0.2.21） | torch 模型 → ONNX（双输入 num_x/cat_x，动态 batch，opset 13）：onnxruntime 与 torch 完全一致（实测 6e-08）；无 cat 列模型图仅 num_x；需 torch>=2.4（numpy 2 兼容）+ onnxruntime>=1.19；py3.10 环境全量验证 |
 | DecisionModelPipe laya 真实后端 | `easymlops.llm.decision`（v0.2.21 修复） | laya 本地 ModernBERT 真实推理（convaiinnovations/laya 421M，py3.10 + transformers>=4.48）；_call_laya 归一化 probabilities（嵌在 answers[name] 内→展平顶层，兼容 mock/system_one 顶层格式）；实测退款意图 pred=refund（0.98/0.02）双向语义正确；测试 tests/test_laya_real.py（模型缓存后离线可跑） |
 | export_decision_onnx | `easymlops.llm.export`（v0.2.21） | 决策模型本体 → ONNX（laya agent.model，5 输入 input_ids/attention_mask/marker_pos/marker_mask/qtype → logits/act，opset 14）：实测 logits 6.7e-06 / act 1.2e-03 一致；序列构建借 laya 的 build_sequence/collate_items，后处理同源；需 torch>=2.4 + onnxruntime>=1.19（opset 14 因 scaled_dot_product_attention）；测试 test_decision_onnx.py |
+| py3.10 双环境 | 2026-12 起 | 主 py3.8 + py3.10（vnpy_env_py310）全量验证；py3.10 版本红线：torch==2.4.1（2.14.1 DLL 坏/<2.4 与 numpy2 不兼容）、onnxruntime==1.19.2、dask>=2024.8（旧版 np.round_ 崩）、scipy>=1.15/statsmodels>=0.15/PyWavelets>=1.6（ABI）；spark_hdfs+ts_all 双门禁已过；TSBoxCox 修复 scipy>=1.15 bracket 失败降级 lam=0.5（v0.2.25） |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）

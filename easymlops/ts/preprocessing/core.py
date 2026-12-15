@@ -715,9 +715,16 @@ class TSBoxCox(GroupTSBase):
             if method == "auto":
                 method = "yeojohnson" if (len(values) and values.min() <= 0) else "boxcox"
             if method == "boxcox":
-                lam = float(sps.boxcox_normmax(values)) if len(values) else 0.5
+                try:
+                    lam = float(sps.boxcox_normmax(values)) if len(values) else 0.5
+                except Exception:
+                    # scipy 新版(>=1.15)在退化输入上 bracket 搜索失败 → 回退默认
+                    lam = 0.5
             else:
-                lam = float(sps.yeojohnson_normmax(values)) if len(values) else 0.5
+                try:
+                    lam = float(sps.yeojohnson_normmax(values)) if len(values) else 0.5
+                except Exception:
+                    lam = 0.5
             lam = float(np.clip(lam, *self.LAMBDA_BOUNDS))
             self.lambdas_[col] = (method, lam)
         return self
