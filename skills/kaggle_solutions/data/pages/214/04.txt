@@ -1,0 +1,230 @@
+url: https://www.kaggle.com/c/outbrain-click-prediction/discussion/27926
+fetched: 2026-12-15
+chars: 6982
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — Outbrain Click Prediction
+4th place solution
+
+Outbrain Click Prediction
+
+Solution Writeup · 4th place
+
+Hey there,
+
+Congrats to the winners and thanks a lot for congrats to my side :-)
+
+Sharing details on my solution if anyone is interested, basically it is FFM model averaged for last 5 runs:
+
+Technologies / frameworks:
+
+Early merging of files was done using Python. Basically, I merged all files into train/test/sumission files, then was reading line by line for generating features
+
+All feature generation and statistics building is done using Scala. I found it way faster than Python + I am better with it, especially when it came to parallelization.
+I have also filtered page_views.csv to users seen in train/submission sets, so different statistics would fit in RAM. Size of FFM train file ~180G. RAM required ~ 80G
+
+I have not used hashing for features, each feature seen >=10 times would get its own ID. Submission features unseen features in train are dropped
+
+For numerical features, I have different strategies of dealing with them - bins, log smoothing or leaving as is, best chosen for each, based on validation. Some fields contain single feature, some bag of features. Total number of features is >5M
+
+I added MEAP metric into libffm, so it would stop based on it, not on logloss. Used default parameters of libffm, including k=4
+
+No special approach was taken to deal with leak, removing it reduces model's precision + model learned almost all leaks naturally, so no post processing was required
+
+Most of the features engineering was done on 32Gb laptop, later I used 128Gb RAM machine and for the last week used AWS
+
+What have not worked for me - GBT leaves as features, users clustering , MF of page_views.csv, stacking of FFM. Also, run out of time for stacking ffm->xgboost.
+
+List of features:
+
+country, state, platform, county, pageDocumentCategories,
+pageDocumentEntities, pageDocumentTopics, publisherCTRAdv,
+publisherCTRCamp, publisherCTRDoc, countryCTRAdv, countryCTRCamp,
+countryCTRDoc, stateCTRAdv, stateCTRCamp, stateCTRDoc, countyCTRAdv,
+countyCTRCamp, countyCTRDoc, prevDayCTRAdv, prevDayCTRCamp,
+prevDayCTRDoc, currentDayCTRAdv, currentDayCTRCamp, currentDayCTRDoc,
+nextDayCTRAdv, nextDayCTRCamp, nextDayCTRDoc, currentHourCTRAdv,
+currentHourCTRCamp, currentHourCTRDoc, prevHourCTRAdv,
+prevHourCTRCamp, prevHourCTRDoc, nextHourCTRAdv, nextHourCTRCamp,
+nextHourCTRDoc, publisherSourceCTRAdv, publisherSourceCTRCamp,
+publisherSourceCTRDoc, adId, documentId, campaignId, advertiserId,
+userPageViewsMeta1, userPageViewsMeta2, documentIdViews,
+campaignIdViews, advertiserIdViews, userDocsSeenFromLogToday,
+userPageMeta1SeenToday, userPageMeta2SeenToday,
+userCampSeenFromLogToday, userAdvertisersSeenFromLogToday,
+userDocsSeenFromLogTomorrow, userPageMeta1SeenTomorrow,
+userPageMeta2SeenTomorrow, docStats, documentCategoriesId, advStats,
+documentEntitiesId, documentTopicsId, metaSourceId, metaPublisherId,
+pageDocumentMeta1, pageDocumentMeta2, userClickedThisDocumentTimes,
+userSkippedThisDocumentTimes, userClickedThisCampaignTimes,
+userSkippedThisCampaignTimes, userClickedThisAdvertiserTimes,
+userSkippedThisAdvertiserTimes, hourOfDay, dayNum, dayOfWeek,
+thisAdEntityClickedBefore, daysFromAdDocPublished,
+thisAdEntityClickedBeforeCount, thisAdCategoryClickedBefore,
+thisAdCategoryClickedBeforeCount, userClickedThisAdTimes,
+userSkippedThisAdTimes, userPageViewsDocuments,
+userPageViewsCampaigns, userPageViewsAdvertisers,
+userPageViewsCategories, userPageViewsEntitites, userPageViewsTopics,
+seenThisCategoryInLog, userSeenThisMeta1, userSeenThisMeta2,
+seenThisDocInLog, seenThisCampaignInLog, seenThisAdvInLog, campStats,
+adStats, userCampSeenFromLogTomorrow,
+userAdvertisersSeenFromLogTomorrow, seenThisEntityInLog,
+userAllAdsFreq, nextDocUserClicked, nextCampUserClicked,
+nextAdvUserClicked, userClickedCount, userSkippedCount,
+userClickedCountToday, userDocsClickedToday, userCampClickedToday,
+userAdvertisersClickedToday, seenThisTopicInLog,
+userClickedThisDocFreq, userClickedThisCampFreq,
+userClickedThisAdvFreq, lastPageViewUserSeen, nextPageViewUserSeen,
+lastDocUserClicked, lastCampUserClicked, lastAdvUserClicked
+
+Thanks,
+
+Andrii
+
+Author
+Andrii Cherednychenko
+
+cherednychenko
+
+arrow_drop_up
+30
+Share
+more_horiz
+Citation
+
+Andrii Cherednychenko. 4th place solution. https://www.kaggle.com/competitions/outbrain-click-prediction/writeups/andrii-cherednychenko-4th-place-solution. 2017. Kaggle
+
+comment
+6 Comments
+Hotness
+FengLi
+
+Posted 10 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@Andrii Cherednychenko Thank you for sharing. countryCTRDoc means P(clicked=1|country,document_id) ?. Then you merge it back to test data? If so, some paris are very unique which would case severe overfitting. How did you handle this issue? Thanks
+
+reply
+Reply
+Andrii Cherednychenko
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+@Andrii Cherednychenko Thank you for sharing. countryCTRDoc means P(clicked=1|country,document_id) ?. Then you merge it back to test data? If so, some paris are very unique which would case severe overfitting. How did you handle this issue? Thanks
+
+Yes, formula is correct - clicked / seen. Fighting overfit by taking this feature only when times seen is > 10. Same for all CTR* features
+
+reply
+Reply
+Andrew Minkin
+
+Posted 10 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing so many rich details!
+
+How long did it take to execute your feature engineering and modeling on the final submission and what instance type did you run?
+
+reply
+Reply
+Andrii Cherednychenko
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hey Andrew, sorry for delay with reply.
+
+Time required for feature engineering depends on number of cores, as it is designed to work in parallel, on 6th core machine it would take around 2-3 hours. Amount of data produced > 500G. fast SSD drive used locally and EBS on AWS
+
+Same stuff with training, on 6th core machine, for k=4 it would take maybe 15 hours to train. With x8 large it would definitely take less.
+
+I've been using mostly x4 and x8 RAM optimized instances. Usually 1, rarely 2 in parallel. +local 128G machine (i7-6800) .
+
+Nearly 75% of engineering was done on 32G Alienware laptop however.
+
+Andrii
+
+reply
+Reply
+Andrew Minkin
+
+Posted 10 years ago
+
+· 108th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Great reference info! Thanks again!
+
+reply
+Reply
+Andrii Cherednychenko
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Reviewing what is written and everything seems so easy, but devil is in the details, lot of it :-)
+
+reply
+Reply

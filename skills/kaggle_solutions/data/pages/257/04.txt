@@ -1,0 +1,281 @@
+url: https://www.kaggle.com/c/sp-society-camera-model-identification/discussion/49298
+fetched: 2026-12-15
+chars: 7922
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th place solution — IEEE's Signal Processing Society - Camera Model Identification
+4th place solution
+
+IEEE's Signal Processing Society - Camera Model Identification
+
+Solution Writeup · 4th place · Feb 11, 2018
+
+Here is a brief summary of my steps.
+
+Edit: I only used the central 80% crop of the train data because the boundaries are often statistically very different from the test data. For example, if the original image size is 1000x1000, only the central 800x800 crop is used. This center-cropping applies to train data only, and it gave around 1% higher accuracy than training on the original size.
+
+Finetune a pretrained inception_v3 with random 480x480 crops. The provided training set and Gleb's data were used. My data augmentation include the eight possible manipulations but no transpose, rotation or flipping as I believe they should not help in theory. JPEG compression is always aligned (the 8x8 grid) as I bet re-compressions were done before cropping. This achieved Public LB 0.976 and Private LB 0.972.
+
+Predict the test set ('unalt' images only) using the finetuned model. Use the predicted probabilities as pseudo-labels for test data and merge the test data with the training set. Continue tuning with the merged set. After the pseudo-labeling, the performance improved to Public LB 0.983 and Private LB 0.976.
+
+Group the 'unalt' images in test set by predicted labels and estimate the sensor noise patterns for each camera in test set (totally ten reference patterns). Then match each of the 'unalt' images with the ten reference patterns, and correct the predictions when the correlation between an image and a reference pattern is larger than a certain threshold. I also corrected the 'manip' part by matching their sensor noises with the augmented (by the eight manipulations) reference patterns. The last step gave the largest boost: Public LB 0.986 and Private LB 0.987.
+
+Thanks to Kaggle and IEEE SPS for hosting this interesting competition. Thanks to everyone who generously shared their data and ideas.
+
+Authors
+Hanzhou Wu
+
+usingtc
+
+Guanshuo Xu
+
+wowfattie
+
+arrow_drop_up
+30
+Share
+more_horiz
+Citation
+
+Guanshuo Xu, Hanzhou Wu. 4th place solution. https://www.kaggle.com/competitions/sp-society-camera-model-identification/writeups/guanshuo-xu-4th-place-solution. 2018. Kaggle
+
+comment
+26 Comments
+Hotness
+Matt Kleinsmith
+
+Posted 9 years ago
+
+· 154th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I just want to note that there was no mention of ensembling. If so, this is an even more impressive result. I wonder how Guanshuo Xu would have placed if they used ensembling.
+
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+During competition, I did submit an ensemble result in which I averaged predictions using four inception models (inception_v3, inception_resnet_v2, inception_v4 xception) trained with various crop sizes. The LB result was public0.981/private0.981 (after step 2 of my solution). I don't know how much the improvement would transfer to after step 3. I feared that I would drop out of the 'gold' zone so I did not choose to continue with the ensemble result. The leading teams were just giving me too much pressure.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+jeandebleau
+
+Posted 9 years ago
+
+· 118th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi Guanshuo,
+
+Thanks for sharing that. I used more or less the same approach but could get as far as you. Especially I did not consider using the noise pattern for the altered images.
+
+reply
+Reply
+Yiheng Wang
+
+Posted 9 years ago
+
+· 71st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Hi Guanshuo,
+
+Thanks for sharing. Your methodology is excellent. I am happy to see those top solutions which do not rely too much on "infinite" datasets.
+
+reply
+Reply
+jeandebleau
+
+Posted 9 years ago
+
+· 118th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+A last question, what noise estimation method did you use ?
+
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+"Determining Image Origin and Integrity Using Sensor Noise"
+
+reply
+Reply
+jeandebleau
+
+Posted 9 years ago
+
+· 118th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+So denoised image is estimated with a wavelet denoising filter. It might be worse trying something more accurate like bm3d.
+
+reply
+Reply
+Andrés Miguel Torrubia Sáez
+
+Posted 9 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations on the solution. Really smart and novel 3) idea.
+
+reply
+Reply
+John Feng
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi Guanshuo, I like your ideas. Your solution sounds more meaningful and more scientific than others.
+
+reply
+Reply
+Anselmo Ferreira
+
+Posted 9 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Guanshuo,
+
+I did not understand what do you mean by 'use of the predicted probabilities as pseudo-labels for test data and merge the test data with the training set. ' I mean, the training set has 10 possible labels and you are merging them with the testing which labels are found after test using 10 different probabilities (or maybe the same) as labels? so, this way, after trained again, will your inception_v3 predict 20 classes? what am I not understanding here?
+
+Another thing, which approach did you use to estimate the sensor noise? did you use the mean sensor noise extracted from several images of each camera in the training set?
+
+Congratulations on your brilliant solution!
+
+BTW, if you replaced your Inception_v3 with Xception CNN you could probably win this challenge!
+
+Best wishes!
+
+reply
+Reply
+jeandebleau
+
+Posted 9 years ago
+
+· 118th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What I understood from his description is that you train a network on the training set. You estimate the labels of the test set (eventually select those who have the largest response). You then assign a label to these test images and consider them as additional ground truth.
+
+The PRNU is estimated on the labeled test data, because the PRNU is specific to the particular camera used to take the images.
+
+reply
+Reply
+10 more replies
+arrow_drop_down
+Matt Kleinsmith
+
+Posted 9 years ago
+
+· 154th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Really cool approach.
+
+I also corrected the 'manip' part by matching their sensor noises with the augmented (by the eight manipulations) reference patterns.
+
+What do you mean by "corrected the 'manip' part"? Do you mean you psuedo-labeled the manip images? Or do you mean some manip images were wrongly assigned the 'manip' tag? Or do you mean you inferred which augmentations the organizers applied to each manip image by comparing each manip image's noise pattern to an iconic post-JPEG-compression noise pattern, post-resizing noise pattern, etc?
+
+reply
+Reply
+Guanshuo Xu
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I gathered all the test data with disagreed labels by the two approaches (DL based and sensor noise based). The corrections are done by choosing the labels predicted by the sensor noise based method when the correlation values (between noise estimated by a test image and a reference pattern) is larger than a threshold, otherwise I keep using the DL produced label. To correct the 'manip' part, I first processed the 'unalt' test set by the eight manipulations. For each manipulation and for each camera, one reference pattern were estimated. So we have 10 classes x 8 manips reference patterns. Then, match each 'manip' image with the 80 ref patterns and choose the camera label with the largest correclation.
+
+reply
+Reply

@@ -1,0 +1,682 @@
+url: https://www.kaggle.com/c/statoil-iceberg-classifier-challenge/discussion/48163
+fetched: 2026-12-15
+chars: 14294
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Approach — Statoil/C-CORE Iceberg Classifier Challenge
+4th Place Approach
+
+Statoil/C-CORE Iceberg Classifier Challenge
+
+Solution Writeup · 4th place · Feb 5, 2018
+
+Thanks to everyone for the competition! Our 'best submission' gave score '0.0854' on the private leaderboard, but wasn't selected by us as the score on the public leaderboard was '0.0951'. From the final results one can see that there was a minor shake up within people who stayed on the top, so my guess is it was really hard to be sure about which submission is the best, either due to the size of the training data or outliers in the test set.
+
+Our final solution looks as follows:
+
+Train 5 NNs on image data (excluding incidence angle). Each model is using CV5 with the same split. NN tuning was done in the following areas: 1) NN architecture; 2) best augmentation parameters; 3) best CV5 seed that gives similar scores on all folds.
+Take subset of NNs, with mean prediction that gives the best CV score on train data.
+Group mean predictions from the previous step by incidence angle (train and test data together). For each group calculate the following features: mean prediction, median prediction, total number of samples in a group. During this calculation original train labels can be used to boost precision even further, as long as they don't propagate to the sample predictions itself.
+Run KNN regressor on predictions from step 2) and incidence angle.
+Train LightGBM model on the features from the steps 2), 3) and 4) (only 5 features in total).
+Fine tune LightGBM using CV on train data.
+Clip final probabilities towards interval (0.001, 0.999), mainly as a precaution.
+
+Additional notes:
+
+we ended up using a simple NN architecture from this paper: https://arxiv.org/pdf/1612.00983.pdf
+It's important to skip incidence angle while training NNs in step 1), so that they can prioritize image features.
+It's important to calculate group features in step 3) on both train + test data, to avoid overfitting towards train data distribution.
+it's important to do a proper CV at every step any parameters are tuned in the algorithm.
+the fact that images with similar incident angle have similar object class on them is exploited by LightGBM in step 6), based on features in step 3).
+
+Looking forward to see other solutions!
+
+Code: https://github.com/asydorchuk/kaggle/blob/master/statoil/README.md
+
+Authors
+Kiryl Zhdanovich
+
+zhdanovich
+
+Andrii Sydorchuk
+
+asydorchuk
+
+arrow_drop_up
+110
+Share
+more_horiz
+Citation
+
+Andrii Sydorchuk, Kiryl Zhdanovich. 4th Place Approach. https://www.kaggle.com/competitions/statoil-iceberg-classifier-challenge/writeups/tarslabs-4th-place-approach. 2018. Kaggle
+
+comment
+48 Comments
+10 appreciation comments
+Hotness
+andohuman
+
+Posted 9 years ago
+
+· 1490th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Have you considered making the code open source now that the competition is over ? I'm very new to this and i'm sure a lot of us would appreciate if you released the code.
+
+Thanks for taking time to share your approach !
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Will do, it just needs to be cleaned up a little.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+fly
+
+Posted 9 years ago
+
+arrow_drop_up
+2
+more_vert
+
+could you explain the 3 step in detail. I'm a little confused about the Group predictions from the previous step by incidence angle. But the 1 step say (excluding incidence angle). which step contains the angle feature.
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Please check my reply to Kevin Lu comment.
+
+Step 1) and 2) don't use incidence angle at all. Step 3) uses incidence angle to group together predictions and calculate statistics based on those predictions for objects in the same group. Incidence angle is not used as a feature by itself, just as a groupby key. Please let me know if I should explain it better.
+
+reply
+Reply
+Oscar Takeshita
+
+Posted 9 years ago
+
+· 408th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for the clear and elegant steps. Do you know roughly how the score progresses as you go along the steps?
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Local train CV scores (this are not public leaderboard scores) were like this:
+
+step 1) NN scores range: 0.1886 - 0.1962
+step 2) mean prediction of the best 3 NN models: 0.1838
+step 5) LightGBM score: 0.0920. Yes, data leak related to incidence angle is really important.
+
+Our train CV scores were always a bit higher than PLB score.
+
+reply
+Reply
+Oscar Takeshita
+
+Posted 9 years ago
+
+· 408th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you. I thought my neural net would pick the angle leak by itself but apparently we needed to be a bit more explicit about it.
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Indeed NN is not that good at exploiting data leak properly. I spent a lot of time in the first half of the competition thinking about the best way to use it. Over the timeline of the competition our approach shifted from using it inside the neural network -> applying custom heuristics -> feature engineering + LightGBM.
+
+Another advantage of exploiting incidence angle data leak after neural network is that you can build features that include test set predictions as well.
+
+reply
+Reply
+Wataru Hashimoto
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, great jobs!! Thanks for sharing!
+
+reply
+Reply
+satadru5
+
+Posted 9 years ago
+
+· 912th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations……Nice to see your wining approach…..It will be great if u share ur code base..Thanks
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Please check the link in the end of the post.
+
+reply
+Reply
+NeuroGuy
+
+Posted 9 years ago
+
+· 1156th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very informative. I like the idea of using the NN predictions as new features in a subsequent model. That's not something I got around to in my models. What do you feel step 4 adds? You are smoothing out the predictions to hopefully avoid some outliers?
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Step 4) can be interpreted as: "Your inner circle defines who you are. If everything around you is an iceberg, you are most likely an iceberg too", the same applies to the boats. Step 3) captures statistics only about objects with exactly the same inc_angle, step 4) complements that and looks at surroundings.
+
+reply
+Reply
+mezoganet
+
+Posted 9 years ago
+
+· 441st in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great job !
+
+Impressive, really !
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 9 years ago
+
+· 74th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations and thanks for sharing your solution.
+
+https://www.kaggle.com/c/statoil-iceberg-classifier-challenge/discussion/48147
+
+reply
+Reply
+I.Ovodov
+
+Posted 9 years ago
+
+· 1465th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very interesting approach with group features at stage 3 ! Did you group together samples by angle using some set of bins? What was the bin size and approximate number of samples per bin? How did you select a best value for angle bin size?
+
+And pair of questions more. At stage 1) you trained 5 NNs on 5 folds. And at 2) take "that gives the best CV score on train data". So did you use only a subset of that 5 NNs. How many of them?
+
+And enother one. Did you use on step 4) output of each NN selected above and angle as input parameters for KNN regressor? If so, how did you define distance in that space, combining NN score and angle?
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+There were no bins used, just angle value itself.
+
+Correct the subset of 5 NNs was used. It happened that 3 NNs with the best scores, gave the best result when averaged on train CV.
+
+Step 4) had only averaged predictions: one for each sample. The distance space was defined using inc_angle (1D). Same trick as in step 3) was used: apply true labels of the train data, when it doesn't introduce target label leak.
+
+reply
+Reply
+Kevin Lu
+
+Posted 9 years ago
+
+· 436th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations, and thanks for the write up.
+
+In step 3, what do you mean by "original train labels can be used to boost precision even further, as long as they don't propagate to the sample predictions itself" could you give an example of how you would do that?
+
+Also, when fine-tuning the LightGBM on the training set, do you use the same mean, median and number of samples in some incidence angle group that you calculated in step 3?
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Step 3 explanation. Let's say you have a group of 3 elements with the same incidence angle:
+
+Iceberg from the train. With NN prediction after CV (0.6) and true label (1.0)
+Iceberg from the train. With NN prediction after CV (0.8) and true label (1.0)
+Unknown object from the test. With NN prediction (0.4), true label unknown.
+
+Let's calculate mean of this group. If you use only NN predictions the mean will be the same for all objects: (0.6 + 0.8 + 0.4) / 3 = 0.6. However, if you use true labels of objects the mean will differ on case by case basis:
+
+Object 1 mean = (0.6 + 1.0 + 0.4) / 3 = 0.66. You can take true label of the second sample, but not true label of the first sample.
+Object 2 mean = (1.0 + 0.8 + 0.4) / 3 = 0.73. You can take true label of the first sample, but not the second one.
+Object 3 mean = (1.0 + 1.0 + 0.4) / 3 = 0.8. You can take true labels of the 1st and 2nd samples.
+
+So you can take true label of the object in a group, in case you are not calculating statistics for the object itself, otherwise you introduce significant label leak.
+
+And yes, 3 out of 5 features used in LightGBM, are exactly mean, median and number of samples calculated in the groupby operation.
+
+reply
+Reply
+Andrea
+
+Posted 9 years ago
+
+· 3291st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks a lot for sharing with us your work! Really apprecieated.
+
+reply
+Reply
+Vaibhav
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+congratulations :)
+
+reply
+Reply
+TheGruffalo
+
+Posted 9 years ago
+
+· 446th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing - i learned a tonne from the competition and expect to learn even more from posts like yours now that it is over!
+
+reply
+Reply
+Submarineering
+
+Posted 9 years ago
+
+· 1348th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Andrii ! I am so happy to see you procedure, especially the point 7, where you specify the clipping matter. Finally I hesitated and I choose a clean file. I went down more than 1000 positions. Congratulation and thanks for share.
+
+reply
+Reply
+mezoganet
+
+Posted 9 years ago
+
+· 441st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks a lot !
+
+I did use one of your submission for my mix…
+
+Sorry you’ve gone so deep :-)
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+It's always better to be on the safe side when there are so few training samples.
+
+Apart of that (0.001, 0.999) was giving a small score boost on local CV.
+
+reply
+Reply
+huiqin
+
+Posted 9 years ago
+
+· 182nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations !
+
+reply
+Reply
+chadykamar
+
+Posted 9 years ago
+
+· 357th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the insight, and congrats! :)
+
+reply
+Reply
+BerkerKozan
+
+Posted 9 years ago
+
+· 271st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+When predicting test data from CV models, did u use the models in k_folds, or did you train your model from scratch with all data with the optimum parameters (if then how did you pick the epoch number for example).
+
+reply
+Reply
+Kiryl Zhdanovich
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We tried both approaches. We trained one model per each fold and then took mean for all folds. This approach worked better than train single NN on all data.
+
+reply
+Reply
+Andrii Sydorchuk
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+As Kirill said we tried both approaches. In case of training a single model on all train data, we tried to use test data and test predictions (as targets) to understand when to stop the training. It's reasonable approach, since test predictions are augmented by incidence angle leak.
+
+reply
+Reply
+BerkerKozan
+
+Posted 9 years ago
+
+· 271st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you so much for information :) Congratulations!
+
+reply
+Reply
+fly
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Good job! Congratulations and thanks for sharing!
+
+reply
+Reply
+MakeMLGreateAgain
+
+Posted 9 years ago
+
+· 86th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Nice job, Congratulations!
+
+reply
+Reply
+phantask
+
+Posted 9 years ago
+
+· 289th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Good job! Congratulations and thanks for sharing!
+
+reply
+Reply
+Ed Miller
+
+Posted 9 years ago
+
+· 486th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing! I still have so much to learn!
+
+reply
+Reply
+Appreciation (10)
+Sonny Liu
+
+Posted 9 years ago
+
+· 54th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing and congratulations!
+
+vngasp
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for shared your knowledge.
+
+Quang Nguyen
+
+Posted 9 years ago
+
+· 42nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing
+
+James Coffey
+
+Posted 9 years ago
+
+· 2568th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing!

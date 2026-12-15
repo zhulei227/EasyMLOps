@@ -1,0 +1,701 @@
+url: https://www.kaggle.com/c/avito-demand-prediction/discussion/59881
+fetched: 2026-12-15
+chars: 29263
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+4th Place Solution — Avito Demand Prediction Challenge
+4th Place Solution
+
+Avito Demand Prediction Challenge
+
+Solution Writeup · 4th place · Jun 28, 2018
+
+Edit/update: please also see @jtrotman's writeup in the responses below! :)
+
+Thank you @ Kaggle and Avito - this competition was just awesome. There were so many interesting facets of the data to explore, and this was a rare competition where I wish I had joined earlier and spent even more time with it instead of getting sick of the data by the end. And a huge, huge thank you to my team @neongen, @gphilippis, and @jtrotman. This was a great and inspiring team that I feel very lucky to have been a part of.
+
+Our solution is a lgbm stacker trained on a bunch of good base models and a chunk of our strongest features. Nonlinear stacking and including features for stacking definitely helped. My teammates can share more about that framework and all of the different models that went into the stack (lgbs, nns with lstm, sparse nns, weaker models like ridge), but my part of this thread will focus most on my biggest contribution to the result - a single lgbm model that scores .2175 public /.2213 private and the features that go into this model.
+
+Hyperparameters
+
+Hyperparameter tuning was not my main focus, but I found that very deep trees with a low learning rate worked quite well. Here are the final parameters:
+
+lgb_params = {
+            'boosting_type': 'gbdt',
+            'objective': 'regression',
+            'metric': 'rmse',
+            'learning_rate': 0.01,
+            'num_leaves': 400, 
+            'colsample_bytree': .45
+          }
+
+
+Features
+
+Now to get to the good part and my focus in this competition - features. I ended up with about 800 tabular features (original + engineered), along with 100k tf-idf features for description and title + param_1. Here are the tf-idf settings:
+
+TfidfVectorizer(stop_words=stopwords.words('russian'), 
+                         lowercase=True, ngram_range=(1, 3),
+                         max_features=50000,
+                         sublinear_tf=True)
+
+
+I'd summarize my tabular features by saying that they try to extract as much information as possible using price and the text fields. At first I only used very simple image features like color channels and size, and the image features I added at the end only gave about a .0003 boost.
+
+My core feature ideas:
+
+Price statistics:
+
+It seemed clear early on that price information should have a very import impact on the target. So I wanted to extract price distribution information / statistics on pretty much every basis of aggregation I could come up with (e.g. by category, by category and city, by user_id, by image_top_1, etc.). For a bunch of different aggregates, I took these stats across all records (with duplicate item_ids dropped):
+
+20th percentile
+median
+max
+standard deviation
+skew
+
+Then computed some relative price numbers for each post record with respect to the corresponding aggregate -- this measures how expensive or cheap the item is relative to the grouping
+
+row / 20th percentile, row / median, row / max
+
+These computations are at the core of my FE, including for the ideas just below.
+
+Granular textual aggregates on price:
+
+I believe my most important discovery in this competition was that applying my price statistics features to very specific text groupings worked extremely well, and these features are at the core of my model. Taking price / median price for each post's title alone gave me a big boost. I hypothesize that this may be a way to partially reverse engineer keyword search rankings (e.g. search sorted by price) and that search rankings heavily impact views and therefore deal_probability. Image that you're an avito user looking browsing for items - you search for a few specific keywords (e.g. "red bicycle"), sort by price, and start looking at many of the cheapest options. I've extended the idea to add more value in a few different ways that try to reduce the number of distinct groupings while still being granular enough to capture this level of signal -- I run price statistics on all of the following:
+
+title_noun aggregates: I extract all nouns from each title, normalized them, removed duplicates and sorted them alphabetically, and then used the resulting key as a basis for aggregation
+title_noun_adjs aggregates: same as above, but adding adjectives as well
+title_cluster: using title tf-idf features, I run SVD with 500 components and form 30,000 k-means clusters on these components. k-means is very slow, so I used mini-batch k-means and limited it to 500 components / 30k clusters even though I think more of both may have performed better.
+text_cluster: same as above, but based on a concatenation of title, description, and the param fields.
+
+User semantics:
+
+When you build ML models, it's easy to get stuck in a row-based world and lose sight of the many interesting relationships between the different rows. Normal aggregate feature engineering like column statistics help with this, but I got to a point beyond that where I realized there was still more to be done with the text fields to help capture user characteristics.
+
+Coming off of talkingdata where it saw some success, I had the idea to use matrix factorization for this. So for users in train/test, I concatenated their text fields across all rows (title, desc, params), ran tf-idf -> 300 component SVD, adding these components as features. A performance tip here is to use hashingvectorizer like below rather than straight tf-idf, since it is significantly more memory efficient (at the cost of a bit of accuracy). Set n_features higher than the number of features you really want, since there will be collisions.
+
+print('Applying hash vectorizer then tf-idf to text')
+
+print('Hash Vectorizer')
+hv = HashingVectorizer(stop_words=stopwords.words('russian'), 
+                       lowercase=True, ngram_range=(1, 3),
+                       n_features=200000)
+hv_feats = hv.fit_transform(user_text_df['all_text'])
+
+print('TF-idf transformer')
+tfidf_user_text = TfidfTransformer() 
+tfidf_user_text_feats = tfidf_user_text.fit_transform(hv_feats)
+
+
+Another nice way to capture user-based information from text is with aggregations on meta-textual features like percentage of caps in title, etc. I took a bunch of meta-textual features and computed the same aggregate statistics that I did for price, across each user_id. For example, one of my top 30 features was the rather unfortunately named (by my conventions)
+
+"pct_caps_description_pct_user_id_median:pct_caps_description"
+
+
+This means taking the specific row's percentage of caps in description and dividing it by that user's median percentage of caps in the description. Maybe I should have called it "user shoutiness relative to their norm" instead.
+
+Image Features
+
+For a big part of the competition I thought the images were mostly a red herring. My worldview was very focused on exploiting the possibilities of textual information and thought its relationship with search rankings had a much more dominant effect than the images would. It was very interesting to hear that people were seeing significant gains from good image features, and I think this is the area where I would try to improve my model more if given more time. I used a few very simple features (color channels, size dimensions), and some nice features prepared by my teammates (they could explain in more detail) that gave about a .0003 boost to my model as the final feature addition --
+
+Image blurness
+Color histograms - SVD components and some statistical features
+NIMA - activations, score, stds, and score + std
+
+Aside from features mentioned, I used a bunch of other miscellaneous features similar to those seen in kernels - simple meta-textual features, lat/long + lat/long clusters, avg days a user's post is active and similar stats from the periods data. I did clean and lemmatize title and description before applying tf-idf and some of the other text processing mentioned above, but I believe it made a pretty minor difference.
+
+In addition to lgb I used these features in a few other models, e.g. a neural net that scores .2197 public. Architecture is very similar to what you can see in kernels - biGRU applied to title and description, category embeddings, numerics concatenated and passed through 2 dense layers. It was difficult to close the gap between lgb and NN with this feature set, I think largely because there were many null values as a result of aggregate stats on unique occurrences, and these aggregate stats were among the key features to the lgb. I tried some different imputation strategies, but nothing worked all that well (although I will say that imputing price in a smart way, whether by a groupby-average on some category combinations or by a dedicated price prediction model, improved the NN score by about .001).
+
+Some Comments on Workflow
+
+I want to end on a few comments about workflow that I hope may be useful. What works well in one competition might not be ideal for another, but maybe it's helpful :) I've already written about some of these approaches here: https://www.kaggle.com/c/avito-demand-prediction/discussion/56986#330023
+
+If you do a lot of feature engineering (especially with categorical aggregates), you are likely creating what amounts to a miniature relational database. You don't have to go as heavyweight as creating an actual database, but I found it helpful to create a bunch of feather files for storing aggregate features then merge all the ones I wanted back into the main data to build models. For example I had many feature files like "global_city_features.ftr" that I would merge back into the training dataframe using city as a key. Storing features in a relational manner saves you processing time (run FE once, not every time you model), saves you disk space, and gives you a lot of flexibility for choosing which features to include in a model run (just don't merge them in if you don't want that set).
+
+I used greedy forward feature selection - engineer a new set of related features, add them to my current best model, see if validation result improves. If it doesn't improve, leave them out of the model. This is a fast and fairly reliable (if not optimal) way of selecting for good features to include in a model.
+
+I noticed early on that there was very little variance in RMSE between validation folds (<.0002), so I felt pretty safe testing for feature contributions to my model by evaluating on only one fold at a time. This helped speed up iteration on feature sets.
+
+I've already written a lot and my teammates will have additions to make as well so I'll stop there. If you're not sick of my blabbering and are interested, I'll likely write a blog post about my ideas / approach and share a link here once it's up. I hope this was a useful read, and happy kaggling!
+
+Authors
+Computer says no
+
+gphilippis
+
+James Trotman
+
+jtrotman
+
+Joe Eddy
+
+aquatic
+
+neongen
+
+neongen
+
+arrow_drop_up
+115
+Share
+more_horiz
+Citation
+
+neongen, Computer says no, Joe Eddy, James Trotman. 4th Place Solution. https://www.kaggle.com/competitions/avito-demand-prediction/writeups/wave-in-the-distance-at-the-top-4th-place-solution. 2018. Kaggle
+
+comment
+31 Comments
+1 appreciation comment
+Hotness
+James Trotman
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+13
+more_vert
+
+Thanks Joe – here’s a quick write up of what I did and our path to teaming up. I’ll avoid mentioning what @neongen and @gphilippis did so these two posts together still only describe half the ensemble!
+
+My general approach was to start stacking straight away, using a LightGBM stacker, testing new features in there along with a growing set of level 1 models. Just a plain 5 fold CV lead to the same 0.004 public LB delta others had mentioned, with very reliable correlation.
+
+I started off with sparse nets on word/char trigrams with custom tokenisation (using pymorphy2) and interactions, inspired by the top two Mercari solutions, mainly because they are much faster to train and I thought they’d make a good start, these reached 0.2200 in CV. I also tried one BiGRU & categorical embedding network based on the fasttext-russian-2m shared vectors, but did not work on it much and it stayed at 0.2245. Occasionally I’d build the LightGBM model as a standalone (with deeper trees), removing it’s L1 model prediction features, adding some tf-idf / SVD features, and adding that in as a new L1 model helped.
+
+I generated hundreds of features, here are a selection…
+
+Photos
+
+Inspired by this great share of VGG16 features I decided to use Kaggle Kernels to do all the image feature engineering, just a simple loop over the jpg files and dump the generated features into Python pickles for download, 6 hours runtime and 1Gb of space (and a GPU if you want!) is more than enough.
+
+VGG16 features
+
+I tried adding these (raw and log scaled) to sparse nets as extra inputs and got slight improvements. Also tried predicting the category using softmax (cars & clothing were very predictable), and summarised those predictions, thinking it might pick up on mistakes, e.g. a confident picture of a car in a clothing listing or many other combinations.
+
+Color Histograms
+
+(just the RGB histograms with 32 bins per channel).
+
+SVD on normalised histograms down to 12 columns
+mean bin for each of R/G/B
+KL divergence between all of R/B, R/G etc.
+
+This surprised me – it weighed in at about 0.0004 with the feature set I had at the time.
+
+ImageHash Hashes
+
+ahash, dhash, phash, used for counts of images with same hash. Then aggregating over users, i.e. has a user listed something with a widely copied photo? Or are all their images unique?
+
+Basic Info
+
+Simply open the file and get the [width, height] dimensions, then the file size info from the ZipFile API – from this you can get to a pixel count and bytes_per_pixel which is a rough measure of image quality. (The CRC from the ZipFile API is also useful to use as another ‘hash’ like above.)
+
+After teaming, we went looking for more features and I adapted my Kernel code to generate these :
+
+NIMA
+
+The model that Dieter kindly shared in the external data thread was small enough to run in a Kernel, scoring ~70 images per second single threaded with a GPU. The best of those features was the lower bound on the aesthetic score i.e. score_mean-score_stdv.
+
+Image keypoints
+
+Shared here by Nooh – I used a range of thresholds, 5 and 10 worked much better than higher ones.
+
+Train / Test Active
+
+The shared avg_days_up_user and avg_times_up_user features from aggregated-features-lightgbm proved very strong, I thought they were acting as a safe approximate form of user_id target coding. There were many deal_probability==0 training rows and this probably comes from held-back evidence Avito has that the item was at some point re-listed. If a user re-lists things a lot they’re probably not getting many deals…
+
+To expand on that I built a few models on train_active and test_active combined (only unique items), and scored them on train & test to make new features. I chunked the files based on parent_category_name and created sparse feature sets for LightGBM, running similar loops:
+
+Predict Re-list Probability:
+Predict if item_id appears more than once, using categories & tf-idf on titles with different tokenisations.
+Predict Log Price:
+Similar features: predict the log of the price, remove 0 / NA prices from training, but scoring for all train/test rows.
+
+These features helped a lot, the pred_relist_probability feature has 0.32 correlation to deal_probability, and user_id_max_pred_relist_prob was a top-3 feature in one base model.
+
+Adding pred_log_price gained about 0.0002 in CV and adding the interaction log1p(price)-pred_log_price as well as aggregations like user_id_mean_pred_log_price_diff added the same again.
+
+Text Stats
+
+I had old code from the Renthop competition I could use here, I tried looking for things tf-idf / tokenisation type processing might miss, like turning descriptions into a kind of Morse code, e.g. replacing non exclamation marks with ‘a’ and summarizing the length of the string, and also using it as a new category, but this was a flop. It’s possible there were better things to find here, but it didn’t make the cut… Simpler punctuation counts and stats were enough.
+
+Simple title token statistics, word appearance counts transformed into probabilities and summed to give a naive title appearance probability helped to give some diversity, with a resulting spectrum of [ common .. rare ] words that overlaps in the middle. e.g. is there one rare word in the title or a few? The probabilities were from global counts in all of train_active, test_active, train and test combined, and also per category, e.g. p(see_word | category==Transport).
+
+Another view was: reduce the titles per category with tf-idf / SVD and compute centroids, then cosine distance to the category centroid: is it a ‘normal’ (common) listing for the category?
+
+One last trick: groupby user_id and zip their concatenated item descriptions, then take the length of the zipped encoding (trying both lowercase / original case). Then divide that by a user's listing count to give a compression ratio of their descriptions: are they repetitive or not? This might add a little something extra, but I liked Joe’s user semantics idea much more.
+
+Matrix Factorizations
+
+Some categorical combinations were small enough to do a full SVD and use the first N eigenvectors as features for tree models, for example [user_id, category_name_param_1 ], reducing listing counts (log1p scaled) with np.linalg.svd and using the first 12 vectors of each. The user_id vectors were the intended use: a ‘category’ space for each user describing what they list, but the category_name_param_1 space over user_id’s was used much more heavily by LGB, perhaps capturing category/param_1 combinations that are mainly ‘company’ listings versus ‘private’ listings in a better way.
+
+Team Up
+
+Before we teamed I guessed from my prospective team-mates past forum posts (e.g. by neongen and by Joe ) that we’d used quite different approaches and we merged as neighbouring top 10 entries on the leaderboard.
+
+A blend of our best solutions at 0.2161 and 0.2163 gave 0.2151, and combining all our L1 models (~40 by the end) into an LGB stacker with 240 features overall reached 0.2139. This is a great demonstration of diverse approaches combining well. We reached that peak after a few days and got stuck - perhaps converging a bit – finding improvements proved very hard.
+
+This was my first time teaming up here and my teammates @aquatic, @neongen and @gphilippis are shining examples of exactly what you'd want from teammates, a relentless source of ideas to discuss and a constant flow of new L1 models! Thank you all guys, this was a great experience.
+
+Finally, thanks to Kaggle and Avito for hosting this competition – there were so many sources of variance to explore and surprises along the way, it’s both fun and great practice at honing ML intuition.
+
+reply
+Reply
+KishoreNeduri
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats!!!
+
+reply
+Reply
+EV
+
+Posted 8 years ago
+
+· 91st in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Congrats on your 4th place finish. Thanks for posting such a detailed solution. I used a strategy quite similar to your's in terms of determining price competitiveness in a peer group. Obviously you went quite far with that approach, and I now see what else I could have done (i.e. lots of things) Yeah, k-means at these data sizes is indeed slow. I discovered https://github.com/src-d/kmcuda along the way and that was blazingly fast on a GPU. I split the data by category_name before forming clusters so that further reduced my computation time.
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks! Your approach is very nice, thanks for sharing it and the link - I'll have to check this out, it looks great.
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 8 years ago
+
+· 179th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @eigenvector for that fast k-means link. I will definitely use it in the future.
+
+reply
+Reply
+Giba
+
+Posted 8 years ago
+
+· 29th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Great solution. Congrats!!!
+
+reply
+Reply
+Samrat Pandiri
+
+Posted 8 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats Joe and thanks for the detailed solution… BTW, congratulations for becoming a Kaggle Master….
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks Samrat!
+
+reply
+Reply
+Vadym
+
+Posted 8 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Thanks! Cool solution and great write-up!
+
+reply
+Reply
+PrasunMishra
+
+Posted 8 years ago
+
+· 529th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations Joe! This is a fantastic achievement. I see that you have LGB num_leaves as 400. A couple of other successful solutions also went deep into depth/num_leaves while my conventional wisdom says that it will result in overfitting. In fact, most of the public kernels were around 5 depths and 2**5-1 (num_leaves=31). Any thoughts on this? Any decision criteria you suggest for this hyper parameter?
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Thanks Prasun! I was surprised by this too - I've usually seen shallow trees (3-8 max depth) work best for boosting. Thousandvoices went all the way to 1024 leaves! Tree depth is definitely very problem dependent, and one way to think about it intuitively is that it controls the level of feature interactivity that's allowed. With a massive number of low signal sparse features (from something like tf-idf, in my case 100k sparse features), it's sensible to me that trees need to go deep to properly capture the multitude of very specific interactions like word usages. Also, I think there's a lot of granularity in this prediction problem in general - specific target values are associated with multi-level category combinations as well as the very particular items that fall within those combinations and the very specific traits of those items relative to their peers (e.g. why granular price aggregate features work well). Another thing worth mentioning is that LGB uses a leaf-wise tree growing algorithm, which allows it to capitalize on going extremely deep if there's better information gain to be had that way.
+
+I think the reasons I've outlined can be used to an extent as an intuitive decision criterion, but at the end of the day your best answer will always be from proper validation. When you start building a gradient boosting model, try pushing the max depth up until you stop seeing validation improvement, and narrow it down to a reasonable choice in something like a binary-style search. E.g. try depth 3, 8, 15, discover 8 works better than 3 and 15, check around 8 until you find the right balance.
+
+reply
+Reply
+pocket
+
+Posted 8 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Hi Joe and James, thank you for your detailed writeup, and congratulation on your 4th place!
+Two question to Joe,
+1) Why did you choose tf-idf and svd as the matrix factorization method of categorical data?
+Coming from talkingdata, my first instinct was to use LDA(talkingdata 1st place solution) on label-encoded categories.
+2) You chose 500 for SVD, 30000 for kmeans, 50000 for tfidf. How did you tune the numbers?
+Was it trial and error on you local CV? Or did those numbers come intuitively?
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks pocket!
+
+1) My approach only used matrix factorization of text data, not categorical (applied the tf-idf to the concatenation of title, description, params1-3). I tried some user-level categorical factorization too but it didn't seem to add anything (but see James' post, he saw success with flipping it to category-level factorization across users). I chose tf-idf -> SVD because it's the classic approach used for latent semantic analysis on text / the easiest one for me to implement and tune, but it's very possible that LDA would have worked well for this too. LDA would have been a nice thing to try with more time. Also, it's possible that just sparse counts/tf-idf without factorization is more optimal (should have tried this). Thousandvoices used raw countvectorizer on user-concatenated titles, for example.
+
+2) I used a combination of intuition, model feedback, and time/space tradeoff decisions. With tf-idf I found that going up to 3-grams and 50k features gave a validation boost over simpler settings, but I think going higher than that had diminishing returns. For SVD components, values in the hundreds are a common heuristic for semantic models, but for the clustering process k-means run time scales with number of features and number of clusters, so too many of either makes things very slow. I tried fewer clusters at first and found it to not work well, and from my work with aggregating on title nouns I had additional evidence that very specific text groupings worked well. So I chose 30k as a tradeoff between granularity and excessive run time for the k-means algorithm, and found it to work better. For what it's worth, the text clustering didn't add much over the noun and noun+adjective aggregates, and I think it's possible that even much more than 30k clusters would have been preferable.
+
+reply
+Reply
+pocket
+
+Posted 8 years ago
+
+· 15th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for the detailed response!
+It is always a pleasure to read your posts.
+Hope you will keep contributing to the community in the future as well :)
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the kind words pocket! I'm very glad if my posts are useful.
+
+reply
+Reply
+btk1
+
+Posted 8 years ago
+
+· 769th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations and thanks for the post!
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 8 years ago
+
+· 179th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congratulations @Joe Eddy and team. Thanks for sharing.
+
+reply
+Reply
+Serigne
+
+Posted 8 years ago
+
+arrow_drop_up
+2
+more_vert
+
+Really impressive and thorough features engeneering. Congrats Joe Eddy and your team !
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks Serigne!
+
+reply
+Reply
+Peter Hurford
+
+Posted 8 years ago
+
+· 14th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Very interesting and impressive feature engineering work. I'd love to read that blog post.
+
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks so much Peter! And congrats, looking forward to reading your team's approach if you share :)
+
+reply
+Reply
+Johnny Liu
+
+Posted 8 years ago
+
+· 107th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Price statistics
+
+row / 20th percentile, row / median, row / max Thanks for sharing. In this part, do you mean that you use row divide 20th percentile
+reply
+Reply
+Joe Eddy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+The idea was to get features that capture price characteristics relative to a grouping. So for example, I want to know how expensive an item is vs. other items that share the same image_top_1 category. To get a feature like that, I first compute aggregate statistics for the category - its 20th percentile, median etc. Then for each individual item I merge in the aggregate statistic as a new column, and divide the item's price by the value of that column (that's what I mean by row / 20th percentile). Then it would look like df['price_pct_image_top_1_20thp:price'] = df['price'] / df['image_top_1_20thp:price'].
+
+Hope that's clear :)
+
+reply
+Reply
+alup
+
+Posted 8 years ago
+
+· 47th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats! Really impressive!
+
+reply
+Reply
+apgeorg
+
+Posted 8 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Congrats and thx for the nice writeup :)
+
+reply
+Reply
+den3b
+
+Posted 8 years ago
+
+· 42nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Great solution. Congrats!
+
+reply
+Reply
+gufra
+
+Posted 8 years ago
+
+· 142nd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Granular textual aggregates idea is GREAT! thanks for share your thoughts about that !
+
+reply
+Reply
+nicapotato
+
+Posted 8 years ago
+
+· 325th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Fantastic.. Any chance on the code going public? I am particularly interested in your detailed feature engineering :D
+
+reply
+Reply
+corochann
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congrats!
+
+reply
+Reply
+
+This comment has been deleted.
+
+Appreciation (1)
+Eric Vos
+
+Posted 8 years ago
+
+· 403rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratulations. Thanks for sharing.

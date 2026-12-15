@@ -1,0 +1,818 @@
+url: https://www.kaggle.com/c/the-nature-conservancy-fisheries-monitoring/discussion/31538
+fetched: 2026-12-15
+chars: 36333
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Solution Sharing and Congratulations — The Nature Conservancy Fisheries Monitoring
+Solution Sharing and Congratulations
+
+The Nature Conservancy Fisheries Monitoring
+
+Solution Writeup · 4th place · Apr 19, 2017
+
+Big congratulations to our top five winners, especially Paulo Pinto and 24TH for steadily climbing the leaderboard and jumping to #1 and #2 by clear margins. Private scores are way worse and it's a pretty major shakeup--if anyone has the shakeup metric script comparing to other competitions please run it.
+
+Our team Chicken of the Sea (#6 private) used an ensemble of ssd with extra data from imagenet, faster-rcnn in caffe, tensorflow, and mxnet, and straight image classification on crops with some standard architectures vgg, resnet, xception, and inception. See below for more details from Dmytro, Xulei, and me. We had a really fun team.
+
+Update 1: Both Paulo's and 24TH's position may be in jeopardy. Paulo has openly discussed that his uploaded model does not match his #1 solution, and according to the old-style leaderboard 24TH has not uploaded one at all. Combined with a fair bit of frustration, the KDM (Kaggle Drama Metric) for this competition appears to be high. Stay tuned, and in the meantime, Happy Easter!
+
+Update 2: After describing the situation to my wife, she immediately responded: "They need to stick to the rules." Looks like that's exactly what happened. Congratulations to bobutis and team TROLL, Liuftvafas, clsfishbetter/frankman, x_enhanced_AI, and final medal winners. It's been a valuable learning experience for all of us. Please continue to post as you are able--this problem appears to be right on the edge of current CNN capabilities and is a good one to study.
+
+Authors
+Russ Wolfinger
+
+sasrdw
+
+XuleiYang
+
+yangxulei
+
+dragonfly90217
+
+dragonfly90217
+
+Dmytro Poplavskiy
+
+dmytropoplavskiy
+
+arrow_drop_up
+32
+Share
+more_horiz
+Citation
+
+Russ Wolfinger, dragonfly90217, Dmytro Poplavskiy, XuleiYang. Solution Sharing and Congratulations. https://www.kaggle.com/competitions/the-nature-conservancy-fisheries-monitoring/writeups/chicken-of-the-sea-solution-sharing-and-congratula. 2017. Kaggle
+
+comment
+66 Comments
+Hotness
+Felix Yu
+
+Posted 10 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+37
+more_vert
+
+Congratulation to the winners! This is by no means an easy competition I am sure all of you have spent a lot of time and effort into it. I used many of the methods covered in this thread, and a few of my own. The biggest mistake I've made is not using new boats for validating my classification models until the last few days before stage 1 ends. I somehow thought the private set would at least retain a portion of existing boats. I even devised a scheme to incorporate "full boat predictions" to the ensemble model as "prior" to smooth out probabilities for uncertain images. For those who are interested, feel free to check out my blog post below which includes a detailed account of my approaches and thoughts on this competition.
+
+https://flyyufelix.github.io/2017/04/16/kaggle-nature-conservancy.html
+
+reply
+Reply
+bestfitting
+
+Posted 10 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Felix,quite familiar with your name!Thanks for your detailed,helpful solution.
+I tried SSD,FPN, and I did not use it in final models too .as to the limitation of DeepLearning you said,I tried to localize parts of fishes,but I have no time to tune and simulate “common sense” that human possesses.I think FPN,part-based model will help if we tried earlier.
+After reading all the solutions ,I realized that we all spent so much time on this competition.
+
+reply
+Reply
+8 more replies
+arrow_drop_down
++4
+Dmytro Poplavskiy
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+15
+more_vert
+
+For my solution I used the modified SSD port to keras for detection and ensemble of xception, resnet50 and inception_v3 models for classification.
+
+It's my first competition and the first time I have done machine learning. Before the competition I watched the ML coursera course by Andrew Ng‎, and during competition I started watching the excellent cs231n and http://course.fast.ai courses. Thank you Jeremey Horward for the course. I used the keras library with tensorflow backend, it's very beginner frendly framework, but I missed a few good architectures as not everything is ported to keras. As I'm very new to ML, be careful with trusting my conclusions but I hope it may still be useful.
+
+I tried not to use any leaks as much as possible, I believe it would be agains the purpose of the competition and may harm the score for the 2nd stage if very different dataset used, as it happended. I decided not to run the classification networks on the full image as it would likely find all the possible leaks and rely on them.
+
+For detection I used the modified port of SSD from https://github.com/rykov8/ssd_keras, I changed the resolution to 512x300 to maintain the aspect ratio and recalculated prior boxes. I also played with the cost function to encourage network to reach the precision/recall balance I wanted, as I had another network for classification including NoF, I'd like SSD to have more false positives than to miss fish.
+
+I also trained another version with resnet50 head instead of VGG and removed the smallest size SSD branch (it produced smaller rects than usual fish size). I received sligtly worse result but when ensembled with the original VGG based version, the result was improved quite a bit.
+
+After detection, I trained another custom conv network for finding fish orientation so classification network always received fish with the same orienation. It predicted one of 12 sectors of 30 deg fish head points to. The benefit of fish orientation wan not very large but it was positive and this part of pipeline worked fast so I decided to keep it.
+
+The next stage was classification using imagenet pretrained and fine tuned networks available in keras: xception, inception_v3 and original resnet50. I checked which one worked better and use weighted average.
+
+After the classification, it was necessary to generate submission line from the set of crop candidates. I first calculated fish/no_fish ratio for the whole image. For individual crops, fish/no-fish ratio was the geometric mean of detection and category networks results, and the final no-fish ratio was multiplication of the top 3 crops no-fish ratios.
+
+After no-fish part is decided, fish part of submission line was the weighted average of top 4 crops with a few tweaks. To handle cases with multiple fishes, if I found confidently shark, dol, lag or other - I ignored other ALB fishes. I have seen a number of images when fish without parts (like LAG without head or head only, ALB on the table etc) should be ignored for the final submission, so I trained another network to decide should particular fish be used for final submission or not. It helped to improve stage1 score, but I don't think it helped with stage2.
+
+Than I distributed 2% over all the categories, similar to clipping to 0.25%
+
+Training dataset wise I tried to do as much data augmentation as I could. At the end of competition I started to use extra data from imagenet, and I think it helped with the second stage.
+
+After finding my loss to be much lower than during submission, I found I validated on almost the same images as I trained, so I generated custom set of folds so similar images are placed into the same fold. More details on the separate post: https://www.kaggle.com/c/the-nature-conservancy-fisheries-monitoring/discussion/31538#174994
+
+For SSD dataset, I rotated and scaled images and modified brightness, saturation, contrast, added noise etc. To calculate bounding rects after rotation, I masked fish, rotated mask the same way and re-calculated bounding box for the mask. I used the same modification for external data except of different scale sizes distribution, so resulting fish size distribution matches the original dataset.
+
+To train classification networks I used a lot of augmentation as well (I wish I used more, I have not expected image quality to be so much worse in the second stage). For each training sample I randomly rotated, scalled, changed contrast/saturation/brightness/white balance. It may be quite slow, so it's useful to prepare every batch on multiple threads so GPU is 100% loaded. For NoFish samples, I selected random crop from both no-fish and fish images, as long as it does not overlap with fish crops.
+
+To workaround uneven fish categories distribution, I have not used the whole dataset as 1 epoch but for each sample I selected randomly category and than selected randomly one of crops with this category. It helped a bit but network still preferred ALB as it has seen much bigger variety of it. Adding external data helped.
+
+For labeling dataset including fish masks I implemented the simple Qt application. I can share it if anyone is interested but it's specific to this competition and has to be modified to be useful for anything else.
+
+I tried to implement other approaches, like having a single end-to-end convolution network with multiple branches, but it was not working as well as simpler detection+classification pipeline.
+
+reply
+Reply
+Hilal Shaath
+
+Posted 10 years ago
+
+· 298th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you for the wonderful resources!
+
+reply
+Reply
+Liuftvafas
+
+Posted 10 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+10
+more_vert
+
+My submission with score 1.16 on the private leaderboard is a single FasterRCNN pretrained VGG16 model fine-tuned on 11-fold cross validation. The folds contained images form different cameras to generalize on new boats or cameras. Predictions from 11 models were simply averaged.
+
+My best submission with score 1.09 was a geometric mean of above model and 10 variations in detection frameworks, CNN architectures, bbox generation, and.. random seeds. Surprisingly, those variations were tuned to public leaderboard only, no cross validation was used. Disclaimer: do not repeat this in other challenges, it's totally wrong.
+
+Also used things that usually work:
+
+NoF probability calculated as 1-sum(other_fish_probabilities).
+Clamping probabilities to [0.02; 0.98].
+Training/Testing images augmentation: flip, vflip, rot90.
+Pretrained Resnet101, VGG16.
+Bounding boxes as rectangles containing fishes / bounding boxes as squares generated from points where fish head and tails ends / bounding boxes as single rectangle merged from multiple fishes.
+Early stopping when validation set was not used.
+reply
+Reply
+small yellow duck
+
+Posted 10 years ago
+
+· 83rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Did you train just the dense layers of your VGG16 or the conv layers too?
+
+reply
+Reply
+Liuftvafas
+
+Posted 10 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I used the default training scripts which freeze first two blocks of conv layers.
+
+reply
+Reply
+Zsolt Vadaszi
+
+Posted 10 years ago
+
+· 9th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+Congrats to the winners and thanks sharing your solution and experience.
+
+Mine uses Faster R-CNN with VGG for detection, a custom CNN for fish alignment and an ensemble of VGG16, ResNet50 and DenseNet161 for classification. The detector is made up of a cascade of eight detectors, the subsequent ones taking no fish images of the former - the ones with better mAP being first. The aligner was trained from scratch on 128px grayscale images. It predicts the fish head and tail, fairly well but many times interchanging them, and rotates the fish horizontaly. The aligned images are square sized so they retain more background clutter then the bbox ones, still this helped quite a bit. The classifier is made up an an ensemble of eight models, the mean of these gives the final prediction. All use pretrained models which I fine-tuned, mainly their affine, conv4 and conv5 layers. I used Caffe and Python for all.
+
+This was my first Kaggle competition and first ML project of any kind - my aim was to put in practice things learned in online courses like ML, NN, cs231n over the last year and to try out many different architectures. Being my first project I spent quite a lot of time putting the whole pipeline together - from training data augmentation to emitting the submission file.
+
+A lot of time I spent cleaning up the data due to mislabeling, learning how to differentiate these fishes, then accepting the fact that I myself cannot due to poor quality so many images had. I also used about 20% of external images for training both the detectors and the classifiers, I think it helped. I tried to balance the inequality in the number of images from different cameras with lot of augmentation - random rotations, zooming/shifting, salt-pepper noise, gamma changes. For this I prepared "recipes" of different proportions, trained and cross validated on these. I think I should have spent more time on cross validation - used in the beginning but towards the end I selected my models mainly on how well their saliency map conveyed fishiness, striving for models that conveyed more details I tought to be relevant.
+
+I had big expectations to Spatial Transformer Networks but proved mediocre at the end. I used STNs with 2 and 4 heads, similarly as they were used in the fine-grained classification of birds. I even tried to retain its localization head only and substitute the googLeNet based classifiers with VGG16, quite some monstrous thing came out that ate a lot of memory, but did not worked up to the expectations. Still it was interesting to notice how well it learned to attend without any supervision to parts of fish relevant in classification, nice!
+
+Unfortunately only in the last two days I tried DenseNets, these worked quite well, especially the 161 type, after only few hours of training gave a boost of 0.074 on the LB. They seemed to overfit slower on same datasets and their salicency map looked promising too.
+
+Another thing that worked nicely was replacing pool5 with an SPP layer withing a VGG16. Seems that more varied features out of the SPP and DenseNets helped quite a lot (what a surprise).
+
+I missed out on trying the newer Inception v3 or v4 architectures, could not find pretrained models for Caffe and was not willing to train them from scratch and a promising thing called Neural Activation Constellations: Unsupervised Part Model Discovery with Convolutional Networks - this was in the last month and think I lost the zeal.
+
+All in all was a nice, challenging project to learn on, thanks The Nature Conservancy.
+
+reply
+Reply
+bestfitting
+
+Posted 10 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for you share,It saved my time to introduce my story.I did a lot of similar jobs as your,but I did not use outer images,I also pay attention to STN,but I guess it will not useful so I did not have a try.As to difference ,I did not use DenseNets but I used resnet101,I tried inception v3/v4,but did not use them because I can not freeze the train result due to random seed.I did a lots of job on detect network,segment network,part-based rcnn,part stack cnn…and my models can localize fins,heads,tails quite well or I can say almost perfect.I only use a small part of models(some resnet101 based RCNNs with different argument strategy and 4 classification models only) in final uploaded files because many of them are difficult to retrain (data preparation,computation resources limited,random seed …).And as I said in other thread,I make some mistakes on ensemble scripts,which cost a lot.
+
+
+reply
+Reply
+7 more replies
+arrow_drop_down
+Rand Xie
+
+Posted 10 years ago
+
+· 12th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+My approach is pretty empirical, which is based on my intuition. I hope to develop a more scientific approach to quantify network uncertainty after the competitions.
+
+At the beginning of the competition, I realized that the data set is very small so fine-tuning on existing network weight is necessary. Meanwhile, I find that there are test stage 2 so I need to formulate the problem as an object detection problem to handle unknown situations. I did not use boat ID since I don't think it is the right way to go. Once the problem has been formulated, I read many literature on object detection and found a few candidates in this area.
+
+I have tried SSD, YOLO, py-rcnn, py-rfcn, pvanet for object detection. The final detection workflow was a combination of py-RFCN(resnet-50 and resnet-101, using OHEM) and pvanet. Furthermore, I used Xception in Keras to directly classify the whole images without any detection. Lastly, I trained a binary pure fish detector using Keras-Resnet 50.
+
+When generating prediction, I rotated the images several times and averaged the outputs (same operation as data augmentation in the training). I added dropout layer to resnet-50/resnet-101 since the original protocol does not have any dropout. The final output probability is summation of py-RFCN, py-pvanet and Xception. Then I calibrate this output using the resnet-50 pure fish detector.
+
+It is my first time to do vision problem. I have learnt a lot from this competition. Thanks for all the discussions and kernels. What makes me sad is that I currently rank 15 while the gold medal is awarded to first 14 (if my calculation is correct)….lol
+
+reply
+Reply
+bestfitting
+
+Posted 10 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Well done as this is your first computer vision competition,don't be frustrated if you can not get a gold one.There are a lot of competitions at kaggle waiting for us.
+According to my experiences,sometimes we need both skills and luck.
+
+reply
+Reply
+Craig Glastonbury
+
+Posted 10 years ago
+
+· 30th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+For what it's worth:
+
+We implemented overfeat and YOLO to detect fish. Our primary detection algorithm was YOLO. We then ran 8 different bags of Overfeat to recover images that had no bounding box predictions - This was probably our single largest improvement (~0.06). We noticed that our validation loss was always much higher when validating on 'new boats' - boats that were unique and therefore held out. We think that if we selected a model trained like this, it would have resulted in a top 10 position.
+
+The major problem for our classification model (which was InceptionV3) was distinguishing BET vs ALB. We had also tried inception freezing 2 of the blocks (172 layers), Resnet50 and VGG. Our best performance was InceptionV3.
+
+reply
+Reply
+Krzysztof Dziedzic
+
+Posted 10 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+We have used our own implementation of Faster RCNN's region proposal network with VGG initialization for detection and ResNet50 (trained on crops) for classification. We have used k-folds cross-validation, each fold contained images from single camera ( obtained via clustering based on features extracted from VGG16 trained on whole images ) - it was probably a large mistake, cause any validation fold did not contain images from all classes, our validation losses were ranging from 0.6 - 1.0 depending on the fold. We have not also ensembled detectors - only one was used which I belive could give significant improvement. For training detector we have used only images provided by the organizers and for classification also some data from imagenet which was posted in the forum. Finally we have averaged predictions from 7 models - each one with identical architecture, but trained with different camera as valid set, also trick known from State Farm Distracted Drivers ( obtaining the image sequences using kNN and averaging predictions for each sequence instead of treating each image independently ) has been applied together with scaling probbilities so that the distribution of the predictions would converge to the distribution of the training set. Congrats to the winners again and happy easter ( if you care about it :) ) guys and girls!
+
+reply
+Reply
+24th
+
+Posted 10 years ago
+
+arrow_drop_up
+4
+more_vert
+
+Thank you for the congratulations. In my opinion, this task is actually an object detection and classification problem. Thus, annotations of training images are essential. I annotated the bounding box ground truths for training images(a huge project) and did data augmentation(flip, rotation, crop) during Faster R-CNN + ResNet-101 training to generate accurate RoIs for each image. I added some more layers to extract translation-variant sub-region features for each RoI to pursue a better localization performance. After that, I trained an image classification model for fish category classification using the annotated RoI cropped images and more data from imagenet and their flip, rotation, crop. Object detection models are easily influenced by the context information around RoIs. While most of the training images in this task are in similar scenes, simply training an object detection model will easily go overfitting to stg1 training data, which are different from stg2 testing data or future application cases. So the cropped RoI image classification model regardless of context info is crucial in this task. Despite of that, it is hard for the trained models in this task to perform well in real time situation because of the lack of training data and the running time speed.
+
+reply
+Reply
+Paulo Pinto
+
+Posted 10 years ago
+
+arrow_drop_up
+4
+more_vert
+
+Thank you for the congratulations, but I recommend that you prepare to receive a prize, because my model, (posted for the second stage of the competition), was incorrect. I was not prepared to win. My expectation was the Top 15, as happened in the first stage.
+
+reply
+Reply
+Gleb Anferov
+
+Posted 10 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats with the 1st place anyway =) Can you share any hints on how to succeed? Thanks
+
+reply
+Reply
+4 more replies
+arrow_drop_down
+bobutis
+
+Posted 10 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+So it seems Faster R-CNN and SSD are the dominant approaches. Not surprising considering the paper by Google https://arxiv.org/pdf/1611.10012.pdf.
+
+reply
+Reply
+Russ Wolfinger
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks bobutis, great reference. I wonder what the comparisons they did would look like using these fish data. Also wondering if anyone had any success here with R-FCN.
+
+reply
+Reply
+bobutis
+
+Posted 10 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We did use R-FCN with ResNet-101, but it's weight was very small, added it just to increase the variety of models, as the variety would have been very small otherwise :|
+
+reply
+Reply
+XuleiYang
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thank you Dmytro for the sharing. Below is mine though it seems not work well in the second stage.
+
+Stage-1: classification plus training data cleaning 1) Using vgg16 on original fish data, average of 10 models, and get 0.9x, my first trial 2) Discard the mis-labelled images, using resnet50 on cleaned fish data, average of 10 models, and get 0.7x, the best one without fish detection.
+
+Stage-2: fish detection 1) Using the head-tail annotations from forum to generate ROI fish images 2) Using ROI fish images to train a faster RCNN model 3) Using trained faster RCNN model to generate ROI fish images for testing set, only using the object with highest score value 4) Detect the fish and save fish ROI in local folder
+
+Stage-3: combination 1)Load the best classification results from stage-1, denoted by rst_1 2)Using training ROI fish images to train a resnet_roi model 3)Using trained resnet_roi model to classify saved ROI fish images, denoted by rst_2 4)Refine rst_1 by (rst_1+rst_2)/2.0 if found fish in saved ROI fish images.
+
+reply
+Reply
+small yellow duck
+
+Posted 10 years ago
+
+· 83rd in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+This was a pretty humbling competition. Even the best algorithms do not really perform at what I would guess is a useful level. Anyone else want to share their insights as to why the results are so dismal?
+
+One challenge in this competition was to create an informative CV scheme. Like Liuftvafas, I determined that the CV splits should group images from the same camera/perspective together. I think this was a reliable way to determine if the algorithm was overfitting (as soon as I started using it I became pretty demoralized by how bad my results were).
+
+My feeling was that more than just the top few layers of resnet required adjustment in order to extract useful fish features, but that leaving a whole bunch of parameters free just meant that the algorithm cheerfully overfit. I think this problem demonstrates that we need to develop some new strategies for extending CNNs to small data sets.
+
+I think if I were to try another strategy, I would try to make an intermediary algorithm that could build a binary/reduced-colour/cartoon mask for the fish and a secondary algorithm that could make a prediction based on the mask. Another possibility would be an algorithm that generates positions of informative points on the fish (nose, tips of fins, points where fins join body) and use this reduced-dimension data to generate class predictions. I also wondered about having an algorithm try to build a 3d model of each fish class and then have it map each image to a projection of each of the "platonic ideal" classes might be interesting to try.
+
+One other thing I tried was to make a siamese network that examined both the image to be labeled as well as 10 of the most similar images (as measured with median(sum((image_i - image_j)**2), axis=colour)). Visual inspection suggested this was fairly effective at identifying images from a series. However, I had a hard time evaluating whether or not this improved my algorithm as the CV scores across 5 folds varied from 1.3 - 1.9 and these scores didn't always improve on the scores obtained by examining lone images.
+
+reply
+Reply
+bobutis
+
+Posted 10 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+The models were required to solve a very complicated generalization problem - given very few samples of fishes at particular viewpoints (SHARK and LAG had pretty much 2 or 3 different samples if not counting the video frames themselves) it had to generalize to a wide variety of viewpoints and lighting conditions, some of which were extremely hard.
+
+Compare this to popular object detection benchmarks (PascalVOC, ImageNet, COCO), where there are much more samples (that actually differ among themselves) per class and the test images usually have good quality - well lit scenes, no significant blur or bad weather conditions.
+
+To make the solution more practical for the The Nature Conservancy two options are available - solve the scientific problem of few sample generalization that the whole world is now trying to solve and more or less is failing, or just annotate more data, especially the hard cases. I'm pretty sure our own model without additional tuning could be made more or less practical (even though it obviously depends on what is considered practical) just given more data.
+
+reply
+Reply
+pEman
+
+Posted 10 years ago
+
+· 330th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats to the winners and top performers.
+
+To me this competition was truly frustrating but it was truly awesome for a couple of key reasons:
+
+They expose the limits of current Deep Net approaches for image recognition tasks when sample data is sparse, repetitive and not representative of the true images it will encounter in real time. A common case of Dataset shift (and its special cases). We knew (known for a while actually) this was a problem in machine learning in general and this serves as a painful and very healthy reminder that we have a lot of work to do still in with our deep learning approaches to obtain better generalization performance. A lot of this pain could have easily been avoided with better training sets but it would be hard to decipher whether models were simply overfitting the context of the images and not understanding how to actually differentiate different species of fish.
+
+If any problem domains should be able to deal with Dataset shift first it would be image recognition and other perceptual problem domains. As a human I am easily able to identify the fish regardless of the images and image context, in other domains that dataset shift arises like human behavioral modeling or stock market modeling, how to deal with dataset shift is not so apparent or promising due to omitted variable biases introduced in our modeling techniques that depend on limited information. This is not so in an image. An image and set of images may contain many different objects or points of interest but by comparison, very FEW "concepts" that relate those points of interest and objects together. The idea of Concept/One Shot/Zero Shot learning come to mind here. With very few images and annotated data our nets ought to be able to learn the "concept" what a fish is and not just overfit on contextual pixels which is basically what happened to all of our models. I think the approaches that attempt to learn concepts should/would perform best on datasets like this.
+
+All in all this was an awesome competition in my opinion despite how desperately frustrating it was for me to overfit over and over again despite so many different approaches. :D
+
+reply
+Reply
+JeffH
+
+Posted 10 years ago
+
+· 168th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What is an SSD model?
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+SSD: Single Shot MultiBox Detector https://arxiv.org/abs/1512.02325
+
+I used the keras port: https://github.com/rykov8/ssd_keras
+
+reply
+Reply
+Gleb Anferov
+
+Posted 10 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+@bobutis, @Dmytro Poplavskiy
+
+Many thanks for your comments, great ideas!
+
+reply
+Reply
+Gleb Anferov
+
+Posted 10 years ago
+
+· 37th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats and thanks a lot for sharing your ideas!
+
+I am kinda new and really interested to know how to make cross validation in such cases as this one in order to be somehow confident in your results? =)
+
+From my understanding using standard k-fold didn't help much due to the difference in train and test images. One thought is to look at sample of predicted test (let's say 500 images classified by hand) but it could be a problem as it was mentioned earlier it's very hard to distinguish ALB and BET.
+
+Thanks!!
+
+reply
+Reply
+bobutis
+
+Posted 10 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+As we knew that our models will have to generalize across different cameras, it was necessary to perform validation between different cameras too. Our team had two validation sets - one had 2 held-out cameras, another one - 3. We knew the distribution of fishes in each of the cameras and the 2 or 3 held-out cameras were chosen so that there would be every type of fish in a particular validation "fold".
+
+Making the model to perform well on both of these validation folds was quite a challenge though, as they turned out to be very different - one had relatively large fishes, so the optimal size of the image to test upon was around ~250 (smaller side length), another one mostly had small fishes, so the optimal test image size was around 800-1000.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+XuleiYang
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Combination of full image classification results with detected fish ROIs classification results seems did not work well, since the stage 2 testing images are quite different from the training and stage 1 testing images.
+
+reply
+Reply
+StuartLu
+
+Posted 10 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats. Did you do any pre-process when using extra data. Like only using fins and tails?
+
+reply
+Reply
+Russ Wolfinger
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Nope, just tried to match the seven classes we have. Will add we did use fairly heavy data augmentation with the standard tricks like flipping and rotating.
+
+reply
+Reply
+StuartLu
+
+Posted 10 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the explanation.
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+The only differene I can think about - during training SSD based fish detection, I used different set of image scalling during augmentation, so distribution of relative fish size is approximately the same as for original training data. In most cases, for external data fish occupies much more space than on boat images.
+
+reply
+Reply
+thamngapwei
+
+Posted 10 years ago
+
+· 150th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats to the winners of this competition, this is the second competition I take in kaggle, an extremely difficult challenge for me, especially for fish classification part. I use yolo-v2 for fish detection, pretrained models of keras for fish classification. The biggest problem for me is, the validation set almost means nothing, I think this is cause by small data + ambiguous class(even human are hard to tell) + lack diversity + ultra imbalance.
+
+At the end, I do not have a robust way to find out which solution really work wells by looking at the result of validation data. Almost every experiments has to depend on the results after submit, this challenge bring me lots of frustration and many valuable knowledge, I am very happy I got a chance to the methods in this competition and hope I can learn how to deal with a far from ideal data set like this one in the future.
+
+ps : There are more than 2000 team participate this competition, why there are only 390 teams are listed?
+
+reply
+Reply
+
+Posted 10 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Can you comment on the effect of size of the image taken as input for training and did you finetune the imagenet models or trained it from the bottom ?
+
+reply
+Reply
+apgeorg
+
+Posted 10 years ago
+
+· 106th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats to the winners!! Now we all need the details how you did it :) Thank you Russ W for sharing.
+
+reply
+Reply
+
+Posted 10 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi, I am new in the field of deep learning, I was wondering what kind of ensembling method did you use in your submission. I am always confused about ensembling in particular.
+
+reply
+Reply
+Russ Wolfinger
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+When we formed our team we just took a simple average of our best models on the logit scale and it provided a nice jump on the public leaderboard. As time and submissions permitted, we then tuned the weights a little.
+
+reply
+Reply
+Hilal Shaath
+
+Posted 10 years ago
+
+· 298th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thank you Russ for sharing the solution, it is very helpful!
+
+reply
+Reply
+Jiwei Liu
+
+Posted 10 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Impressive! What score is your best single model?
+
+reply
+Reply
+Russ Wolfinger
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Well, shucks, our bsm is actually 1.12, better than our ensemble and would have put us up one place on the LB (assuming others stay where they are, which isn't quite fair). With this harsh move from public to private I guess a lot of folks did not pick their best submission.
+
+reply
+Reply
+goodmorningdave
+
+Posted 10 years ago
+
+· 118th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+What was your best single model?
+
+reply
+Reply
+Russ Wolfinger
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+That would be the SSD model by Dmytro--very impressive work from a first-time competitor.
+
+reply
+Reply
+Shujian Liu
+
+Posted 10 years ago
+
+· 152nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats!
+
+reply
+Reply

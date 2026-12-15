@@ -1,0 +1,922 @@
+url: https://www.kaggle.com/c/rossmann-store-sales/discussion/17896#101487
+fetched: 2026-12-15
+chars: 51668
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+​
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Will Cukierski · Featured Prediction Competition · 11 years ago
+Rossmann Store Sales
+
+Forecast sales using store, promotion, and competitor data
+
+Rossmann Store Sales
+Late Submission
+more_horiz
+Overview
+Data
+Code
+Models
+Discussion
+Leaderboard
+Rules
+Moustafa Alzantot · 1143rd in this Competition · Posted 11 years ago
+arrow_drop_up
+31
+more_vert
+Share your solution
+
+Hi,
+
+Thanks everyone for playing too hard, the competition was a lot of fun and I hope you enjoyed it too.
+
+I am pretty interested in hearing about what approaches did you try to solve this problem:
+
+I have been using two models : xgboost and MLP with one hidden layer.
+
+Their scores on the public leaderboad were: 0.10919 (for xgboost) and 0.11031 (for MLP), and using gemoetric mean to ensemble the results leads to 0.10240 putting me near to 290th in the public leaderboad.
+
+However, my score on the private leaderboard much lower (0.12221 putting me at 1222 th).
+
+I was using python xgboost and Keras for the MLP.
+
+I am looking forward to hear about your approaches too.
+
+Thanks, Moustafa
+
+Please sign in to reply to this topic.
+
+comment
+104 Comments
+2 appreciation comments
+Hotness
+Gert
+
+Posted 11 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+161
+more_vert
+
+Congratulations to the other winners, and thanks to everyone who gave me feedback on my improving scores during the competition. That felt really good!
+
+My approach consisted of an ensemble of xgboost models - the best 'individual' model scores around 0.1058 on the private LB; what I did in a nutshell:
+
+Lots of feature engineering, like:
+
+centrality measures (mostly median) on sales of the same store/weekday/promo during last 3, 6, 12 and 24 months (some spread measures too but they were more prone to overfitting)
+linear model (ridge) predictions for each store on weekday/promo/dayssince2000 on last 3 and 12 months to help the tree model extrapolate
+number of schoolholidays this week, last week and next week
+aggregates by store (avg sales per customer, promo sales ratio, saturday sales ratio, holiday sales ratio)
+daycounters (before, during and after) for things like position within promo cycle, promo2 cycle, summerholidays and refurbishments
+
+External data that were posted to the forum by others (big thanks!):
+
+maxtemp and precipmm from the weather files by state
+
+summerholiday start dates
+
+Extensive feature selection
+
+I used the LB only to check progress and measure overfit, and found it possible to do extreme things without overfitting my validation set that consisted of the last 6 weeks of the train set; I even generated lots of models on random subsets of features and calculated errors on pairs of models (over 500*250 pairs) to keep the best pairs, ensemble them and reduce them using backward elimination. In the end I combined features from most of the selected models together into one model (dropping the individual models) and that gave me an extra improvement on top.
+
+I have been struggling which time features to include; in earlier versions of my model, year and day of month resulted in overfit. When the number of other features increased, it was ok to include them again (together with month, week of year and day of year to capture annual seasonality)
+
+Finally I included:
+
+An extra set of models that were only trained on months May to September (from all years).
+
+A separate set of models that do not use data from the most recent month - to create predictions for September. To my surprise the difference in performance of those models was quite small (<0.001) and they also boosted the predictions for August.
+
+To conclude this post, a nice story about how I found the time to do all the feature engineering: I was in a bungalowpark with my kids and they were only interested to stay in the bungalow or in the swimming pool. I was getting bored and there was only a very expensive internet connection, so I didn't have the opportunity to submit models - but was forced to concentrate on internal validation. And that helped me a lot, so thanks to my kids for giving their dad a really nice Kaggle holiday!
+
+Russ Wolfinger
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+29
+more_vert
+
+Hey Kagglers!
+
+Here’s a description of my solution (rank 36 public, 4 private) along with some questions for the winners at the bottom on their impressive results.
+
+Overview and Set Up
+
+Like most of you I used an ensemble of xgboost models, a geometric weighted average of around six models with each having no more than 25 features. The time-series cross-sectional (aka panel) structure of these data brings a Pandora’s box of good features, and I see now I only partially opened it.
+
+For CV, I started out using the last six weeks as a holdout, but got stuck for a while and concerned about the high scores from the first week of July 2015 (especially July 4, a hot Saturday with low sales). So I ended up switching to the final three weeks. Local scores on it were typically close to LB scores, but I did encounter some models that were inconsistent. The LB had me singing http://www.azlyrics.com/lyrics/eagles/witchywoman.html at times.
+
+For outliers, I ended up filtering out training observations with sales < 900. The seven points with sales < 500 were troublesome but seemed to help some of my early models.
+
+For features, I spent some time with basic feature engineering but more on feature selection, wielding Occam’s Razor hoping it did not turn into Sweeney Todd’s. My best single model (0.09727 public, 0.10713 private, just glimpsing Gertland) has only 22 features:
+
+c("WeekOfMonth","month","week","day","Store","Promo","DayOfWeek","year","SchoolHoliday","CompDist0","CompOpenSince0","Promo2Since0","MeanLogSalesByStore","MeanLogSalesByState","MeanLogSalesByStateHoliday","MeanLogSalesByAssortment","MeanLogSalesByPromoInterval","MeanLogSalesByStorePromoDOW","MeanLogCustByStorePromoDOW","MeanLogSalesBySchoolHoliday2Type","Max_TemperatureC","SONNENSCHEINDAUER")
+
+
+The last one came from DWD and gave me a LOL: if your model is feeling gloomy just add a little sunshine! To be safe I computed the mean features without using the holdout data while doing CV then switched to the full training data when building a submission. The last mean feature was constructed using types of school holidays from the link kindly provided by Tobias Wolfanger (he and I must be distant cousins ;). The simplicity of the models likely helped them to generalize, especially with the nadir of sales occurring near the public-private split point.
+
+XGBoost Details
+
+I modeled sales on the log scale and used a custom objective function:
+
+RMSPE_Objective2 <- function(preds, dtrain) {
+  labels <- getinfo(dtrain, "label")
+  elabs <- exp(as.numeric(labels))
+  epreds <- exp(as.numeric(preds))
+  eratio <- epreds/elabs
+  hess <- eratio**2
+  grad <- hess - eratio
+  return(list(grad = grad, hess = hess))
+}
+
+
+Note the Hessian here is not correct as it ignores the chain rule; it is flatter than the correct one and seemed to perform better.
+
+I did a fair bit of tuning and settled in on the following parameters:
+
+param <- list(objective = RMSPE_Objective2, eta = 0.01, max_depth = 11, 
+              subsample = 0.9, colsample_bytree = 0.3, min_child_weight = 20)
+
+
+with 20K rounds and early stop 900. Each run took 6-7 hours on some old Windows servers and to make things more difficult there was some instability in results so I ended up averaging results from 3 different seeds. At one point I had 36 concurrent R sessions running :).
+
+To estimate linear adjustment factors I used
+
+dh$Sales1 <- dh$Sales/1000
+fit <- lm(Sales1~Pred,data=dh,weights=1/Sales1^2)
+print(summary(fit))
+
+
+on the holdout results, took the intercept and slope estimates, and applied them to the corresponding LB predictions. Typical values were -0.05 and 0.995 respectively.
+
+I made simple ensembles as time moved along using the best performing models.
+
+Things that Did Not Work So Well
+Transformations other than log (original scale with weights, reciprocal, shifted log, Johnson Su)
+Google trends
+Correct Hessian and lamba = 0.13
+Mapping stores within a state
+Detrending
+Software
+JMP: data exploration, graphics, quick interactive analyses, submission checking and ensembling
+SAS: data preparation, linear and time-series modeling
+R: xgboost
+Questions for Winners
+Did you model sales on the log scale?
+How did you handle outliers?
+What xgboost parms did you use?
+What RMSPE scores did you obtain locally?
+
+Thanks for a fun, frustrating (at times), and fulfilling competition!
+
+Cheng Guo
+
+Posted 11 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+22
+more_vert
+
+The features we use besides the raw train.csv and store.csv features are:
+
+Number of weeks/months since competition/promo2.
+Number and the nearest promo2/state_holiday/school_holiday for the previous and next 7 days.
+Store_state, weather and google trend external data shared by dune_dweller, MCFG and Tobias Wolfanger respectively on the forum.
+
+We only use neural network to get the final result. To effectively incorporate category features, we proposed category embedding to encode category features using learnt vectors. Like semantic embedding in natural language processing category embedding enables us to express and learn the complex relations of different categories in a multi-dimensional vector space. This helps to deal with data sparsity and overfitting. The neural network we use has 3 fully connected layers on top of all embeddings and other non-category features. The final submission is an average of the predictions of 10 networks. We will write a paper to describe the method in more detail as it can be easily generalized to many similar problems. We also would like to share the code here if possible.
+
+Congratulations to the other winners! Thanks a lot to those generously sharing their insights! Also thank Kaggle and Rossmann organizers for providing such an interesting competition.
+
+Willie Liao
+
+Posted 11 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+19
+more_vert
+linear model (ridge) predictions for each store on weekday/promo/dayssince2000 on last 3 and 12 months to help the tree model extrapolate
+
+Just wanted to highlight how crucial this was. As an example, my xgboost model and time series model would rank >1000 on both the public and private leaderboard when done individually. But xgboost stacked on top of time series would get around the 35th place on the private leaderboard (it would still be >1000 on the public leaderboard due to that one overfitted script). Averaging some other models got me to 26th.
+
+I fitted various time series models for Aug-Sep in 2014 and 2015. The promo lift for each store in each day of week was estimated using 2013 data and removed from the promo days. I tried sales including zeros, sales with NA instead of zeros, zero days filled with the day before, and log of sales. Models include:
+
+arima
+exponential smoothing
+exponential smoothing with seasonal components
+arima with covariates
+
+See Hyndman's blog for example. Repeat the above for also removing holiday effects.
+
+On top of the time series add in a whole bunch of features and let xgboost sort it out. Some examples:
+
+Instead of store number, use store rank based on 2013 history. Same transformation for day of week. The idea is to make tree splits more effective rather than just making it a categorical variable.
+Add Christmas shopping days as a holiday type.
+Counters to track days since last open and last promo. Just occurred to me that days till next open and next promo should be useful too.
+External data like google trends and weather posted by others. These probably aren't too important.
+Bishwarup B
+
+Posted 11 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+18
+more_vert
+
+We are quite happy to see that we moved 28 positions up in the private LB even after a total of 367 submissions which apparently looks like a massive LB overfit. ​The data being of temporal nature was hard to cross-validate locally so we were just referring to the public LB as another fold since that was the closest approximation of the private LB. Here is our solution in a nutshell:
+
+1. Feature engineering: Regular features +
+
+-- week of the year
+
+-- quarter of the year
+
+-- week start date (day)
+
+-- week end date (day)
+
+-- week of month
+
+-- refurbishment flag
+
+-- days before refurbishment - the idea was there must be some type of announcement before refurbishments before the stores in BY went close for a period of time which in turn could have affected the regular trend.
+
+-- days since refurb
+
+-- Median sales at store-dayOfWeek level
+
+-- receipt - ratio of total sales for a store in the store-state-storetype-assortment cluster
+
+-- a variable combining different storetypes and assortments
+
+-- historical quadratic trend for each stores
+
+-- special day flag - improvisation on state holiday with extended holidays - like Assumption of Mary and May day have different effect on sales.
+
+-- Is previous holiday
+
+-- Is next holiday
+
+-- total school holidays in a week/month
+
+-- is schoolholiday in a adjacent state
+
+-- Sales per customer at store level
+
+-- Sales per customer at store - day of week level
+
+-- Ratio of sales for each week day with and without promo (after outlier clean up)
+
+-- median customer at store level
+
+-- median customer at store & day of week level
+
+-- SaturdayRatio for weeks with and without promo ( for a few stores saturday sales were higher than Mondays when there were no promo)
+
+-- SundayRatio as above
+
+-- PromoInterval window - coded 1, 2, 3 for each month in the promo2 cycle and same for days
+
+-- marking stores for which a competition entered within the course of the given time frame
+
+-- Flag for weeks before, on and after X-mas, new years eve
+
+-- holidayfactor, a factor indicating the effect of holiday on nearby period
+
+-- competition factor
+
+-- kmeans cluster of stores based on sale
+
+-- days to next open
+
+-- daily variation of sales with and without promo at day of week- store level
+
+-- daily variation of sales with and without promo at month- store level
+
+-- a few other relevant stuff
+
+external features:
+
+-- state
+
+-- weather (maxtemp, mintemp, maxprec, rain, snow etc.)
+
+-- google trends
+
+Models tested:
+
+-- XGB (more than 50 models with different feature subsets) - R xgboost
+
+-- XGB per store (4 models with different features) - R xgboost
+
+-- auto-arima with and without fourier terms - R forecast
+
+-- XGB with auto-arima stacked predictions - R xgboost & forecast
+
+-- XGB on the residuals of auto-arima at store level - R xgboost
+
+-- Neural network - python Keras
+
+-- RF - R & Sklearn
+
+-- ET - SKlearn
+
+The best public LB model was a harmonic mean of 7 xgb models with different features along with a individual xgb at store level and some post processing for a few special stores.
+
+Thanks to Rossmann and Kaggle for hosting such an interesting contest. I would also like to thank both of my teammates for their excellent effort and valuable inputs and request them to add anything I have probably missed above.
+
+@ Gert - just one word - Awesome! Congrats to other winners as well :)
+
+Hancel PV
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi Bishwarup, Amazing to see your feature engineering and the results it produced ! Congrats.
+
+I had one question, as I'm working on a similar problem. When you incorporate features like week of the year, week of the month, which of the two approaches do you recommend and why ?
+
+One hot encoding - for instance, week of month ( have 5 columns, wom_1, wom_2, and so on, ) and one hot encode them
+
+Use Normalized numbers for the same. - for instance ( have a single column named week_of_month ) and have 1/5, 2/5, 3/5 …as numerical values ?
+
+Feel free to mention other approaches if any.
+
+I'm using XGBoost Regressor for time series forecasting. Thanks in advance !
+
+catman
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+When dealing with categorical features its better to encode your data somehow, as it represents the relationship better. Only exception, when the dimension after encoding would be too high. But there are many other encoding methods for categorical features. Have a look at this comparison, where you can check the performance of each: https://www.kdnuggets.com/2015/12/beyond-one-hot-exploration-categorical-variables.html
+
+Hancel PV
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Thank you @mbenyo. Will look into this. I had the High Dimensionality issue, when I supplied External Regressors to R's auto.arima(), whereas Sklearn handled it without any fuss.
+
+Gabe
+
+Posted 11 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+12
+more_vert
+
+Public: 39th, Private: 45th
+
+I realized after writing everything out it got a bit long, but at least it I found it very useful for myself to recap everything I did. Hopefully somebody else also finds it of interest :)
+
+I tried a number of different models, although spent most of my time on a select few.
+
+Models:
+
+On the full dataset I tried xgboost, random forest, and neural networks. For some reason, I never got great results from random forest and neural networks so I ended up not really using them much (granted I didn't spend too much time tweaking them and I also might not have let them run as long as necessary). I mainly used the xgboost results, which gave me my best single model (public: 0.10211, private: 0.11726). I started from this xgboost script but changed most of the data preprocessing with my own. I didn't tweak the parameters much nor did I spend too much time with xgboost, so I assume any possible improvements over the original script are due to feature engineering
+
+A lot of my time was spent modeling each store individually. For this I used auto.arima, plus neural networks & random forest with autoregressive modifications (wanted to extend this to the full data like inversion described but didn't have the time). These performed average on the public LB and a good bit worse on the private data:
+
+ARIMA public: 0.11835, private: 0.14323
+Ar-NN public: 0.11345, private: 0.14465
+Ar-RF public: 0.11360, private: 0.12246
+
+A simple average of the three models yielded 0.10336 & 0.12340 (with slight improvement in the private LB without ARIMA, 0.10392 & 0.12157). I do find it interesting how much worse these performed on the private LB.
+
+I saw some modest gains (~0.002 in LB) by averaging models weighted by their errors per store (calculated on the last 8 weeks of the training data). This was motivated by the fact some stores seemed to be modeled better by xgboost while the time series models worked better for others (MarDo also mentioned seeing an improvement here). I also attached a comparison of the error per store my models got testing on June & July 2015. Curiously, my time series models actually performed better—on average—than XGB for those months (0.1140545 & 0.1216057 respectively), opposite from the LB results (and they were trained and forecasted in the exact same way). XGB did perform much better for a handful of store though.
+
+Something I didn't think of (but is such a great simple idea!) was subtracting some small amount (~100) from the forecasts as has been mentioned in this thread. Testing it now, all of my submissions would have benefited from that.
+
+My best "well motivated" model scored 0.09712 & 0.11262 in the public and private LB, respectively (0.09774 & 0.11016 if I had subtracted 100). This was a simple average of the Ar-NN and the Ar-RF (but dropping the ARIMA forecast), and then a weighted average by store error with the XGB forecast.
+
+I called the previous model "well motivated" because my top performing submission was actually a much less thought out, "throw everything plus the kitchen sink" approach. I grabbed every submission I had made previously as long as it got less than 0.1 in the public LB (this included both simple and complex combinations of my models, some included averages with public scripts, some were very similar submissions with only slightly teaks). I just blindly grabbed them all, calculated the median of all the forecasts and submitted that. It turned out to be my best submission in both the public and private LB, 0.09610 public and 0.11185 private (0.09834 & 0.11107 if I had subtracted 100).
+
+Preprocessing:
+
+I spent a good amount of time creating a preprocessing pipeline, calculating various things for each store and creating new features. I didn't have either the man-hours nor the CPU time to do significant CV and detailed analysis of everything that I added, so I can't say at this point what had the biggest impact. But globally things seemed to help so I was content enough.
+
+Of the many things I calculated for each store, these are the main ones I used in some way:
+
+Labels for start/mid/end of the month
+Added Fourier terms to account for yearly seasonality
+Determined day competition opened (0-942, 0 if before 01/01/2013) and used this to label l if there was competition on a given date for a given store
+Determined day promo 2 started and used it same as above
+Labels for Promo2 end dates. Since Promo2 was a recurring promotion that started anew on the onths given by PromoInterval, I marked the last couple of days of the previous month, figuring people might try to use them right before the coupons expired. This seemed to be the case from visual inspection of at least some stores.
+Labels for Promo2 end dates that coincided with Promo1. Just an explicit interaction term, since from visual examination it appeared to occur.
+Number of Sundays opened to separate stores that didn't close on Sundays
+Re-sorted store ID by various store properties (state, open Sunday, assortment, store type, etc). Did this towards the very end of the competition; since I didn't spend time clustering things previously, it was just a quick and dirty fix in the hope it might help XGB (motivated by explanations here and here
+Labeled refurbished stores & dates when at least 5 days were closed in a row. I used this to create labels for right before and after the closure (and actually just realized I there was a bug in my code and I didn't create this label for the test set…)
+Labeled the week before Easter, since sales appeared to be consistently higher
+Labeled the 2 weeks leading up to Christmas, since sales also were higher then
+Created some lagged variables, like previous (next) day closed
+Put together some code to calculate (seasonal) lags for a series and iteratively forecast (individual) stores with neural networks and random forest (in the style of ARIMA models)
+
+From external data, I used the list of States and the max temperature and weather events for the corresponding locations.
+
+I also did a little bit of data cleaning, mainly to have appropriately formatted data for the time series models.
+
+Worked with log-transformed data
+Store 988 had data missing for 01/01/2013
+Store 622 had NAs for "open" in the test set that should have been 0 (and thus can affect sales prior to the refurbishing)
+Some stores had Open=1 with Sales=0 and a handful of stores also had a few customers (<10) and zero Sales, so changed both of those.
+For the stores missing 6 months in 2014, removed first 5 days of 2015 to align the weekdays before and after the gap. Then "ignored" the fact there was missing data as far as the time series models were concerned
+Removed closed days from data for XGB, but left them in for the time series models
+
+A lot of my time was also spent manually looking at a handful of individual stores, the residuals from fitted and predicted values, and the corresponding (partial) autocorrelation functions. All of which I found quite useful in guiding my modeling.
+
+Thanks for all the helpful information posted here and in other threads, and congratulations to the winners!
+
+model_comp_per_store_rev.pdf
+Gert
+
+Posted 11 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+12
+more_vert
+linear model (ridge) predictions for each store on weekday/promo/dayssince2000 on last 3 and 12 months to help the tree model extrapolate
+
+Does that mean fitting data to a linear model to fill in missing observations? I would appreciate some clarification on this step.
+
+It is not to fill in missing observations. The linear model predicts the sales. The gradient boosting model uses the linear model prediction as one of its features. Doing so, you get the best of both worlds (extrapolation from the linear world and complex interactions from the tree world)
+
+WhizWilde
+
+Posted 11 years ago
+
+· 183rd in this Competition
+
+arrow_drop_up
+12
+more_vert
+
+So… First, I am very surprised by the final standing even if I expected a little shakeup on the board, I did not expected to be part of it, just thinking about the top.
+I finally ended 195 on private LB while I was 1371 on public LB. This is nothing but for me it is the biggest gratification I could have, as it is my first top 10%.
+
+I did not did that on my own, indeed, because even after a few courses about python and ML python on codeschool and codecademy, I had a hard time to feel that I could do something real with what I knew, as exercises are usually overly easy.
+But I received boatloads of good advices by the kindest people around here, so I was able to make something of it.
+So thanks to FoxTrot, Dune Dweller, Cast42, Paso, Scirpus, Neil Slater, ML, Tushar Tilwankar and everyone who shared insights and codes here (especially Chenlong Chen for his RPMSE calculation function, which he kindly shared while being first, and which helped a lot everyone here. A great example of fair-play…), or who helped me personally. It greatly motivated me and even if I don't rank very well, I have to repay this at least with thanks, because advices were good, I am the only one at fault for not making better of it.
+
+I really wanted to not use weka this time (I always feel limited and frustrated in the end, this is a good tool, but it lacks good boosting algorithms), and go all out on python.
+I had hard time to figure out some basic problems like how to get some time variables (monthdelta and so on), but increased quality over time, finding different solutions for the same problem (I feel I will have to re-read this many times to learn again better now that I have to go forward).
+Maybe my final code is filled with imprecisions and small mistakes (I will post it to get feedbacks). I am not even sure that my best submissions on private LB were selected, because I had similarly ranking submissions that were generated with a script that contained some mistake, and it made no sense for me submitting this, even if I had a hard time to get back to similar scores. But maybe that helped me in the end.
+
+I will modestly (I know I had a lot of Luck) share the ideas I struggled to implement, or to define if they were good or not. I think it will help at least guys like me (at least for motivation to not withdraw if not for technical insights;)).
+
+I am not still so sure of what really worked the best, as with internal validation, I sometimes had vastly better error scores that my final script, but since the split I used was random, i could not really compare since the split on private lb was time based. I chose to stay on random split because as I did a lot of tries, I wanted to prevent overfitting a particular period, and as some factors like "store" was already a way to overfit, it was a mean to compensate this. in the end I chose the best scores because there was the least difference between train and validation sets, not because of the error. It is maybe stupid, by I will explain it a little later (in the part about xgb settings)…
+
+I mostly engineered features even before I got a working script. I first tried rf and gbm and it was not stellar, but around 0.13 so I did not felt so bad. When I finally got xgboost to work on my computer, I had little improvements until I create some more features and tested a lot of combinations (I still don't know what worked, but I kept track of this so I will update when submission private score will be released):
+
+-'ActiveCompetition'/'InPromo2': based on competition opening/promo2 start date. Was a bit tricky at first to do this. A little redundant with 'CompetitionOpenSinceXmonthsWhereX' and 'Promo2SinceXmonthsWhereX', which was no more binary but an integer and I felt, captured more nuances, so I dropped it.
+
+-'CompetitionDistance': I tweaked this by setting it to 0 for dates before competition opening. I did the same for promo2 for dates before promo2 start.
+
+-'Promo2Month' was based on promo interval, it was the month in the cycle of 3 months…
+
+-'CompetitionDistanceCategory': i tried this lately. I added this feature that made broader categories than competition distance, by setting a number for it that was roughly the number of minutes that you would take to go from one shop to another. That did not helped much in my opinion. Maybe the numbers were ill chosen. Or that was a bad idea overall.
+
+-'AnyPromoActive': was a boolean for each dates, to see whether there was Promo or Promo2 active at that moment.
+
+-'Weekends': I dropped this quickly.
+
+-Total year sales/customer: I wanted to see if there was a trend that these totals could reveal (a store above the other could be either with a superior mean or with more outlier, but I wanted to feed the data to the models. I was disappointed;))
+
+-'Exceptional sales/customer day': was first a boolean then an integer. I compared the sales/customers of the day to the mean obtained by groupby with ['Store','Promo','DayOfWeek'], dividing by SD. If it was more than 2SD away from the mean it was deemed exceptional (standard stat trick).
+But while it helped getting better scores, I dropped it because i felt it was stupid: it could not really contribute to private LB score, since for test set it was NA. But I kept the idea and made a few variants, based on other groupbys, that could thus be generalized even for the test set.
+
+What I struggled a lot with was grouping. Indeed I used Foxtrot/Dune Dweller store_DoW_select=['Store','Promo','DayOfWeek'] at first and stayed on it for a long time.
+I added medians, standard deviation, and did the same for customers. But I dropped frequently customers and one of my earliest best scores was without this.
+But I also grouped by ['StoreType','Assortment','Promo','Promo2Month','DayOfWeek'] and maybe a few more features. If promo was important, promo2 had to be too. So I tested both 'InPromo2' and 'Promo2Month'.
+I also used this for individual stores, but I used storetypes and assortment because I had an idea that I could compare individual stores to their own categories to see whether they were "exceptional" for sales; customers for means or medians or SD, and so on.
+I made a lot of tries but this did not felt the type assortment grouping made something by itself, so I only used the exceptional attributes after a while.
+Finally I got back to groupy by ['Store','Promo','DayOfWeek'] but did comparable means/medians/SD for customers, and repeated the process by grouping by ['Store','Promo','monthOfYear'].
+(I did not want to go too specific using DayOfYear, I felt aniway it could be wronged because of some shifts in the years. I used Weekofyear too but can't really say if it helped)
+I finally got back to my "exceptional stores" idea by comparing sales means for a store during the month and the days of the week by using the following,
+using a symetric relation. Somehow, it improved my model.
+
+data['Special_month_sales']=np.round((data['store_month_sales_means']-data['store_DoW_sales_means'])/data['store_DoW_sales_std'],1)
+
+data['Special_month_customers']=np.round((data['store_month_customers_means']-data['store_DoW_customers_means'])/data['store_DoW_customers_std'],1)
+
+data['Special_day_sales']=np.round((data['store_DoW_sales_means']-data['store_month_sales_means'])/data['store_month_sales_std'],1)
+
+data['Special_day_customers']=np.round((data['store_DoW_customers_means']-data['store_month_customers_means'])/data['store_month_customers_std'],1)
+
+The second thing I worked a lot was XGBoost settings. -I found that settings close to default parameters were performing better for my sets/features than what I first read on the forum.
+
+-I tested various eta (Starting this coursera Andrew Ng's ML got me some inspiration too, thanks to him;)),depths, child weights, subsamples and colsample_by_trees, as well as various seeds).
+
+High depths (close to 100) took too long and were apparently overfitting. It was better going from slightly below default 5 to 30. My best were default 6 with no minimal child weight or 8-15 with a child weight set. Child weights set at low values (between 10 and 30) helped not including too much outliers and generalize better, as well as subsample. Colsample felt mixed. I wanted to keep most of my features for the tree splits, so used this scarcely.
+
+-num_boost_round and early_stopping_rounds were usually adapted to what I saw with current parameters (mostly eta). If I saw it could go on, I increased the limit. I was usually around 2 or 3 thousands, but in the end I tried higher etas and shorter runs around 200 or 350. I had an idea that it could help stay in the range where valid score was closer to train score (in my latest models, I often had better valid scores compared to train score for a very long time during the xgb run, so I tried to go in the area where train and test were the closest without train sores being too low…)
+
+What I would have liked to test: Well, there were a lot to do. use the regional positions and weather, economical trends, special events (football cups, elections and so on), also annual population variations and migratory movements…
+But I did the most I could with the time I had. I was very dedicated at first, but had to be away for 3/4 weeks, and when I came back with only 4 weeks left, I felt it would be better to try make the best of what was already working than to try to implement something I was not feeling good enough to code (maybe I was wrong, as in the end it was greatly facilitated by Nicolas Gaude and some others).
+Also, for special events, I preferred to avoid this as there were not much, so capturing the trends was difficult and could spoil the main generalization.
+I would have liked to implement some "time" features like "days until/from long close/refurbishment", but I could not figure out how to code it… while it was maybe very simple. I also wanted to drop "store" id in the end, because for me it makes no sense for a predictive model to have it once you have used it to generalize some sales means to the data set, but I feared that it would be too important for LB score. So in the end, I played for the competition more than the "real world solution", contrarily to what I have done with the mistaken scripts.
+
+The final single model reached 0.011478 without ML's 0.984 correction, which got me 0.011232. In the weekend i had no time and computer to play with xgb, so I made a few ensembles with geometric means (Thanks Neil Slater;)) on the 10 best submissions created with both my latest scripts, that I felt had no major mistakes (I had some better but there were algorithm mistakes). I had the best luck with the top 5, while the ten gave not so bad score (0.011384 and 0.011349); and use the 0.984 factor on the top5 ensemble which brought me to 0.011106. I tried ensembling top2 but even including the 0.984 factor it was 0.011352.
+
+Besides everything I learnt about ML and coding, I feel like I have still to improve in "organization", as I lost track of my first few models that were very simple and without bad mistakes (I did these while struggling with my own features based on dates) yet performed well, so I chose not to use them in my final solution. I think this is very very important and I will try before my next competition to build a function that can keep these tracks for me to automate this (only way to do it well while not losing your time).
+
+Stanislav Sopov
+
+Posted 11 years ago
+
+· 33rd in this Competition
+
+arrow_drop_up
+12
+more_vert
+
+Hello! Thanks for this great competition!
+
+We have 33'th place in the private LB and 237'th on the public. We haven't got any external data, and didn't any clearing (removing outliers, etc.)
+
+The big problem in this competition is - how to validate model. We have found, that the good approach is - validate model on the last 6 weeks.
+
+My final model is: 0.5 * xgb1 + 0.111 * glmnet + 0.222 * xgb2 + (0.5 - 0.111 - 0.222) * svm
+
+xgb1 - xgboost, which is trained on the data for ALL stores (during the period from the start to the 2015-01-01)
+
+glmnet, xgb2, svm - trained on the data for each store (one store - one model, validation was for each store too).
+
+The difference of the models, which are trained on the data for each store (glmnet, xgb2, svm) between LB and CV was small: ~0.001 (0.109/0.110 for xgb2 and svm, 0.112/0.113 for glmnet)
+
+raddar
+
+Posted 11 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+10
+more_vert
+
+For our models, we included stacked xgboost Poisson regression on Customers. Interested if anyone went this way?
+
+As for other interesting tricks, one was "payday loans" feature engineering. We noticed that if the month {28,29,30} is Monday, OR {28} day is either Thursday of Friday - there were evident increase in Sales. So one could reason that people are taking short-term loans before their paydays to buy stuff (hypthetical assumption:))
+
+As for another trick. We mapped over 600 stores to coordinates (so un-anononymizing the data, sorry Rossmann), and then used closest weather DWD data. <= sadly this did not improve our models just by using state airport data. But still was interesting stuff.
+
+Willie Liao
+
+Posted 11 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+9
+more_vert
+
+Thank you, Gert, for teaching me a new method! I would never have thought about this approach at all!
+
+linear model (ridge) predictions for each store on weekday/promo/dayssince2000 on last 3 and 12 months to help the tree model extrapolate
+
+Does that mean fitting data to a linear model to fill in missing observations? I would appreciate some clarification on this step.
+
+It is not to fill in missing observations. The linear model predicts the sales. The gradient boosting model uses the linear model prediction as one of its features. Doing so, you get the best of both worlds (extrapolation from the linear world and complex interactions from the tree world)
+
+I thought about responding, but didn't really have anything to add to Gert's answer. Not only did he dominate the leaderboards, he's doing so the in forums too!
+
+Seriously though, congrats to Gert and thanks for sharing your methodologies.
+
+RG
+
+Posted 11 years ago
+
+· 165th in this Competition
+
+arrow_drop_up
+9
+more_vert
+
+I used three models 1) XGB - 5 fold CV (0.103 CV score) - Random Split of data. 2) RF - 3 fold CV (0.113 CV score) same data as XGB, 3) Auto Arima - average of 3 models with no alpha, alpha=0.1, and alpha=0.3 (CV - 0.110). Ensemble the models with Geometric mean with 0.7 weight to XGB and 0.15 to both RF and TS.
+
+In the end, I subtracted 100 (edit:changed from 50) from my submissions to compensate for lower score RMSPE gives to low values of Sales. (Not sure why I choose 100. It boosted my rank by > 100 positions on public leaderboard)
+
+Public LB rank - 258 / Private LB rank - 173
+
+Matias Thayer
+
+Posted 11 years ago
+
+· 95th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+I did a two level model. Firtst level using several xgb and a couple of knn and glmnet, and 2nd level with a time series(forecast package of R). Also, I blended that model with normal xgb and a time series model. It got me to the 95th position. Anyway I think I over-fitted on the public LB for being greedy.
+
+Here are some clearly useful features that I found: First day of Promo, last day without Promo, some summarization on weather (e.g. amount of hail in the last 7 days), and 3 additional sales averages by different break downs
+
+David Bobillot
+
+Posted 11 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Congrats to Gert, all prize winners, and newly crowned masters!
+
+My solution comprised of a 5 model ensemble:
+
+top public script (xgboost) (public .103 | private .120)
+
+personal top scoring xgboost model built with data from all stores (public .104 | private .120)
+
+xgboost - individual store models (public .105 | private .113)
+
+sklearn GradientBoostingRegressor - individual store models (public .105 | private .119)
+
+support vector regression (rbf kernel) - individual store models (public .109 | private .116)
+
+I finished 23rd, with many submission scoring below 0.11 on the private lb (which would have finished 12th). Unfortunately, I overfit my ensemble weights. I also reduced all predictions in my final ensemble by 2 percent which gives a good boost.
+
+For feature engineering: I did not use any external data. Some useful features were: -Day / week in Month -Month, Quarter, Year -Week in year -Promo, Open, and Holiday - all offset by 1 day in both directions (i.e. yesterday and tomorrow) -Number of Days Open in Week
+
+Something to Consider: it appears that linear models (i.e. svr) may outperform tree-based models as forecasts go further into the future. So, it may be useful making the ensemble weights time dependent.
+
+Gert
+
+Posted 11 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+You got a very nice compact model there Russ! I also tried to log transform features on average sales, but for me the original scale worked better (on cv)
+
+Did you model sales on the log scale?
+How did you handle outliers?
+What xgboost parms did you use?
+What RMSPE scores did you obtain locally?
+Yes, with regular mse as optimization criterion.
+I did not remove any outliers (I didn't even look at them until last Saturday, then it made me decide to add a feature on refurbishments).
+eta 0.02, ntrees 5000, colsample 0.3, subsample 0.9 (python xgboost); but I spent almost no time on tuning.
+best individual model: 0.099; final ensemble: 0.097 (on the last 6 weeks of the trainset)
+Johan Manders
+
+Posted 11 years ago
+
+· 72nd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Choosing your submissions wisely… Man oh man, choosing your two submissions can be heartbreaker. When you realize that you would have been in the top 10 if you just had selected one of your simple single models, submitted more than a week ago, instead of keeping on blending and averaging to ‘prevent’ overfitting and reaching the 70+ place… that is really a bummer.
+
+But here is what I did using iPython, Pandas and XGBoost:
+
+Features:
+
+StoreType and Assortment to categories
+Date to Day, Week, Month, Year and Day of Year
+CompetitionOpenSinceYear + CompetitionOpenSinceMonth to Int
+Removed Sales outliers that were 3 standard deviation away from the median
+Average Sales per Day per Store
+Average Customers per Day per Store
+Average Sales per Customer per Day per Store
+Added daily Google Trends data for ‘Rossmann’ in Germany * (SalesPerDay / 50)
+Added States from ‘Putting stores on the map’ (Thanks dune_dweller!)
+Added Airtemp, PeakWindMax, Rain, Sunshine and Snow per State
+
+Split data:
+
+Random split data 0.9 / 0.1
+
+Train with XGBoost:
+
+max_depth : 12
+eta : 0.0095
+subsample : 0.8
+colsample_bytree : 0.7
+
+To get a worse score, just blend this with variations that do not have some of the features ;)
+
+Michael Maguire
+
+Posted 11 years ago
+
+· 82nd in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+I used an ensemble of 27 individual models (4 Auto Arima, 4 H2O deeplearning, 2 Random Forest Regressors and the rest XGBoost). I varied the feature sets between models, included engineered features like average sales per customer, effects promos, holidays, etc, and varied the outliers that I left out of the training set. I also included a feature that labelled week types to differentiate the higher sales weeks from the lower sales weeks and holiday weeks. The models ranged from .104 to .125 on the Public LB. I didn't use any external data and my final submission was the 0.985 * mean of 27 models.
+
+Public LB - 111/ Private LB - 85
+
+Deepak Kaushik
+
+Posted 4 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi @thawatt can you please explain what are few pros and cons of model addition ? Is it a good practice to add multiple models or it works for particular type of problem.
+
+if you can suggest some good study material regarding the same. it will be really helpful
+
+Icedragon
+
+Posted 11 years ago
+
+· 364th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+xgboost * 0.9 + randomForest (ranger package) * 0.085
+
+-> position 407
+
+Gert
+
+Posted 11 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+6
+more_vert
+linear model (ridge) predictions for each store on weekday/promo/dayssince2000 on last 3 and 12 months to help the tree model extrapolate Could you add some more details on why you decided to do this, specifically, using days since 2000 in the model, how it helps tree model extrapolate, and why use weekday instead of say just using day of week? Trying to get an intuition behind this important insight.
+
+I decided to do this, because tree based models will usually only predict values within the range that has been observed in the trainset. A linear model (using days since 2000 as a covariate) has a parameter for the average change of sales during 1 day, and applies that weight to extrapolate sales values outside the trainset range (for dates that are after the trainset period). For me there is no difference between weekday and day of week.
+
+fwagner
+
+Posted 11 years ago
+
+· 171st in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Hi, I started with no knowlede in xgboost, randomForest, H20 .. but thanks to the public avaiable xgboost R (and python) script it was a very good start.
+
+In the first steps I used methodes of explorative data analyses ( visulazie data, dependencys clustering by hand and methods like kmeans, combining, selecting by features s.o. ) This shows me, that closed stores were ignored in the sumbission file also that some stores were not included in the test set. Other characteristics of these data were shown in the forum.
+
+I tried xgboost and randomForest but had unfornatelly no time for other methods.
+
+Finally I used a combination of 3 xgboost models and weight them by score. That got me the 180 th place.
+
+Anton Lebedevich
+
+Posted 11 years ago
+
+· 66th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+Public: 166th, Private: 66th
+
+R, averaged 2 models: xgboost on all stores, glmnet per store with alpha=1 (lasso regularization), both on log(Sales), with 0.985 correction
+
+Crossvalidation as described at the end of https://www.otexts.org/fpp/2/5 used for selecting glmnet lambda (modified cv.glmnet).
+
+Feature engineering:
+
+5 fourier terms generated by forecast::fourier with frequency=365;
+days and log(days) since beginning of train set to capture trends;
+exponential growth before / decay after events like starting promo, state holidays of different length;
+binary features of different length which took value 1 several days before/after events like start/end of promo, promo2, state holidays, refurbishments;
+binary features like ClosesTomorrow, WasClosedYesterday, WasClosedOnSunday;
+day of week, day of month, month number, year as categorical for xbgoost and n-1 binary features for glmnet (described at https://www.otexts.org/fpp/5/2 ).
+
+For some stores with large error on CV dropped data before manually selected (by staring at Sales time series graphs) changepoints.
+
+Dropped stores missing in test set for xgb train set.
+
+Dropped outliers in train set for glmnet. Outliers selected by > 2.5 * median absolute residual from lm trained on small set of features per store.
+
+Initially I used 10 CV folds with 6 weeks length cut from the end of train set with 2 weeks step (~4.5 months total) but then found that closest to 2014 folds produce large errors for stores with missing in 2014 data. Then switched to 15 folds with 3 days step to not get too close to 2014 which improved predictions for those stores.
+
+0.985 correction was insignificant on CV (effect was less than rmspe sd from different folds) but helped on LB both private and public.
+
+Pairwise feature combinations had positive effect for glmnet on CV but didn't work on LB.
+
+arima and tbats were worse than glmnet on the same features, didn't use them.
+
+Bishwarup B
+
+Posted 11 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+@WhizWilde: By leakage, he means the summary statistics like avg/ median sales per customer etc. were derived using the whole train set which could provide towards a mapping between the train and validation set while doing cross validation. However, the mapping being absent between the validation and test set, the discrepancy between the local CV and LB is likely to grow further and provide misleading results some times.
+
+In many previous competitions, people have extracted these features in batches only in course of doing cross validation to prevent such leakage and render the validation set distribution identical to that of the test set. It's only when the submissions were generated, such feature were ( and theoretically should be) extracted using the whole training data.
+
+Gert
+
+Posted 11 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Would you be willing to share some details about how you did validation? Did you do a time slice or randomly selected CV, for instance?
+
+I had a time slice: last 6 weeks of the train set. From the first model to the last, the difference between this validation set and the public LB score has always been about .009 (better on LB). I think many people had validation issues because of leakage - i.e. features that are (in)directly calculated from the sales or customers in the validation set.
+
+Johan Manders
+
+Posted 11 years ago
+
+· 72nd in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+For those who are interested, I posted one of my solutions that would get you to the 13th place without any external data:
+
+https://goo.gl/3A3iZD
+
+It is an iPython Notebook and uses XGBoost.
+
+Hope it is useful for some of you guys!
+
+Alexander Bauer
+
+Posted 11 years ago
+
+· 67th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I used an ensemble of 3 xgboost models (straight average) ending up 67 on private leaderboard. Apart from the mentioned feature engineering steps like aggregates on Sales and Customers per Store, Weekday, Promo, and the RMSPE correction factor of 0.985, I did a few things that were not mentioned yet:
+
+PCA vectors of Store time-series: I took the sales time-series of each store as a row vector of a feature matrix, removed columns with any missing data, and projected on first 4 principal components for each store. I used this as additional features for one of the xgboost model in the ensemble. Apparently helped the xgboost model to group similar Stores together, similar to the aggregation features.
+Detrending and normalization of Sales: In order to overcome the bad extrapolation capabilities of trees, in one of the models I detrended the logSales for each store using linear regression on DaysSince2000, and standardized it to zero mean and variance. I trained an xgboost model on this and reversed the standardization and detrending to get the predictions. I guess the effect is similar to the stacking an xgboost on top of a linear regression.
+
+Congratulations to all the winners, and thanks to everyone who shared their approach on the forum, I learned a lot!

@@ -1,0 +1,552 @@
+url: https://www.kaggle.com/c/data-science-bowl-2018/discussion/55118
+fetched: 2026-12-15
+chars: 17030
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Our solution, 4th place on the private LB — 2018 Data Science Bowl
+Our solution, 4th place on the private LB
+
+2018 Data Science Bowl
+
+Solution Writeup · 4th place · Aug 17, 2018
+
+In our team we have evaluated both UNet and Mask-RCNN based solution, but for us Unet worked significantly better so we used Unet based model for submission.
+
+The UNet based solution is inspired by the Deep Watershed Transform paper: https://arxiv.org/pdf/1611.08303.pdf
+
+For each pixels, we predicted the x,y components of vector pointing from the instance border like described in the DWT paper and predicted the mask, watershed levels and nuclei centers using the second connected UNet.
+
+Attached the diagram with our model
+
+Overall Unet predict the mask pretty well but it was necessary to find a way to reliably segment nuclei.
+
+Approaches we tried
+
+The first approach was to predict using the single UNet model:
+
+Mask, BCE + DICE loss
+Nuclei centers with 3x3 patches around the center of mass as a training label, BCE loss
+Area of nuclei used to normalize loss from vectors for large and small nuclei
+X,Y of vector to the center of nuclei, MSE loss normalized by nuclei area
+
+For touching nuclei the vector value to the centers changes sign, so it changes sharply and the loss is the biggest on the nuclei border which forces model to learn to separate instances. The postprocessing was quite straightforward:
+
+Find the centers of nuclei using predicted centers output, expecting the area of each prediction to be approx 9.0 (matring area of 3x3 training patch)
+For each pixel in predicted masc, assign it to the cluster nearest to position predicted vector to the center points to.
+
+This approach worked and scored over 0.5 on the public leaderboard.
+
+Improvement:
+
+The second approach was to try the deep watershed transform idea to predict watershed energy levels (mask eroded by different offsets) by predicting intermediate unit vector fields pointing from the nearest border pixel. Instead of training 3 independent models for segmentation, vector field and watershed energy predictions I used the single UNet to predict everything. With the seeds we used the continuous areas after applying the threshold over the sum of energy levels, in the similar way to the DWT paper. The result was slightly better.
+
+Improvement:
+
+Use the predicted centers as seeds for watershed transform instead of the energy level with threshold. The score improvement was more significant comparing to switching to DWT.
+
+Improvement:
+
+Predict only vector fields with the first UNet, concatenated predicted fields with the last layer used to predictions of all the other fields using another UNet. This has little to no impact on predicted masks and the energy levels but helped to significantly improve the quality of predicted nuclei centers.
+
+Improvement:
+
+Simple mean ensembling of 8 TTA flips/rotations had very small but consistent improvement.
+
+Improvement:
+
+Better postprocessing, the idea - since for prediction the center values we are using the 3x3 path of area 9, we can expect the total area of predicted center to be close to 9 as well, even for cases of complex connected nuclei hard to predict. This allowed to do following post processing improvements:
+
+After watershed transform from detected centers, check for missing large masks with the total center prediction > ~5.0, and add them.
+Instances with the total center value integral > 9.0 * 1.5 are most likely have two nuclei connected but with very hard to predict centers. Split centers to two clusters using KNN and re-run watershed.
+We tried the similar approach to topcoder team of estimating IOU using information about the shape and other predicted instance properties and run optimiser for the score to decide if particular instance should be included to submission or not, but the quality of IOU prediction was not sufficient for this to work reliably. Instead we calculated IOU between masks of the ensemble and individual TTA variants. If the median IOU is low, it means different models predicted different shapes and it’s better to exclude such mask from submission to avoid penalty at high IOU thresholds.
+Extra data used
+
+We added extra annotated datasets listed in the forum thread and annotated some images, mostly color histology images. We also used synthetic data to generate more cases of touching and overlapped nuclei.
+
+Final model details
+
+Attached an example of the early model predictions, including predicted vectors, centers and energy levels.
+
+We tried to use the imagenet pretrained models as UNet encoders but the result was the same or worse comparing to UNet trained from scratch.
+
+For unet encoders we used Conv2d - BN - Relu - Conv2d - Relu Decoders: Upsample/concatenate - Conv2d - Relu
+
+We used quite a large number of filters (64/128) even on the high resolution levels as model had to predict many outputs but increased number of filters less than twice as we did not have as much complex semantic informations as with models trained on imagenet.
+
+Unet1 was 6 levels deep (decreased the resolution 2x 6 times) while Unet2 was 4 levels deep.
+
+As input we used B/W image or H channel of HED stain decomposition. H worked slightly better for histology images but slightly worse for some other stains. For the final submission we ensembled 4 models trained on B/W images and 2 on H channel.
+
+We trained on 256x256 patches with significant level of augmentations and predicted on 1024 pixels tiles with 128 pix overlap on each side. We used the “SAME” padding and relied on the large tiles padding and overlap to avoid corner effects.
+
+At the end of competition we tried to train a model predicting only data used for post processing without vector fields and the result was significantly worse. Significantly reducing the loss of vectors to the center of nuclei had a little impact to the results, so most likely vectors from corners are more important. Even while not directly used, it helped to better predict centers and watershed energy levels.
+
+Solution source code
+
+Authors
+Russ Wolfinger
+
+sasrdw
+
+bobutis
+
+bobutis
+
+Dmytro Poplavskiy
+
+dmytropoplavskiy
+
+Iryna
+
+irynap
+
+arrow_drop_up
+115
+Share
+more_horiz
+Project Files
+table_chart
+Vector unet.png
+get_app
+table_chart
+nuclei_descr.png
+get_app
+Download All
+Citation
+
+Russ Wolfinger, Dmytro Poplavskiy, bobutis, Iryna. Our solution, 4th place on the private LB. https://www.kaggle.com/competitions/data-science-bowl-2018/writeups/nuclear-vision-our-solution-4th-place-on-the-priva. 2018. Kaggle
+
+comment
+32 Comments
+1 appreciation comment
+Hotness
+Russ Wolfinger
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+I'm really proud of my teammate Dmytro for this very innovative and detailed approach. We are thinking "W-Net" is indeed a better name, especially since the English letter "W" is pronounced "Double U" and it appears compatible with https://arxiv.org/abs/1711.08506. With watershed in there too we might should even call it "W2-Net", but "W2" is also the name of the wages/tax form in the U.S. and we don't want to go anywhere near that!
+
+reply
+Reply
+Selim Seferbekov
+
+Posted 9 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Totally agree! I was really surprised that such a good result could be achieved with a model trained from scratch.
+
+reply
+Reply
+William Green
+
+Posted 9 years ago
+
+· 256th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congrats! The name is very catchy and clever.
+
+reply
+Reply
+Liam Finnie
+
+Posted 9 years ago
+
+· 55th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+@Dmytro, thank you very much for sharing your approach, a fascinating read. I just read the DWT paper you mentioned (happened to be from the same University I went to), I wish I had known about this at the beginning of this competition! The idea of using different energy levels to help with object segmentation is pretty powerful, and is actually similar in concept to the method described in the original Unet paper: Unet research paper
+
+The original Unet paper gave the highest weight to the object border pixels (so, similar to energy level 1 from the DWT paper). However, DWT seems more powerful, since it has many more energy levels - and using different energy levels for the cut based on the object size sounds like it might be helpful for this competition too (did you try this approach, based on the average predicted nuclei size?).
+
+Our U-Net ended up being pretty basic compared to your approach, but our team was still pretty happy with our results in this competition, since this was the first Kaggle competition for most of us (we teamed with @CPMP in the final 3 days, who shared many great ideas for improvements that we ran out of time to implement, sadly).
+
+Thanks again for sharing!
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Hi Liam,
+
+I tried to use different thresholds using different watershed energy levels but overall it worked better to use predicted centers.
+
+What is interesting, asking model to predict the vectors from the border like in the DWT paper improved the centers predictions. Allowing model to process such vectors further with a greater receptive field of the second unet, helped to improve predicted centers slightly more.
+
+reply
+Reply
+CPMP
+
+Posted 9 years ago
+
+· 55th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+we teamed with @CPMP in the final 3 days, who shared many great ideas for improvements that we ran out of time to implement, sadly
+
+I don't want that people think our final score is just due to my ideas. My own solo submission scored way lower than our team submission.
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Source code for our solution is available at github: https://github.com/pdima/kaggle_2018_data_science_bowl_solution
+
+reply
+Reply
+Samrat Saha
+
+Posted 9 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats @Dmytro Poplavskiy awesome work.
+
+reply
+Reply
+eagle4
+
+Posted 9 years ago
+
+· 200th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Impressive work once again.
+
+reply
+Reply
+Vicky
+
+Posted 9 years ago
+
+arrow_drop_up
+-6
+more_vert
+
+Hi, Your post is good. Its so useful for me about Data Science. Data Science Training in Bangalore
+
+reply
+Reply
+Alexandre Delazeri
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+HI, what extra data did you use?
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+We annotated a number of diverse external images, usually just a few images per type to validate how well model predicts the new types of images and add them to the training dataset
+
+reply
+Reply
+Eduardo Rocha de Andrade
+
+Posted 8 years ago
+
+· 441st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi @dmytropoplavskiy, congratulations for the great work! Please, correct me if I'm wrong, in the end (final model) you did not need the area prediction, right? Because you were already predicting the normalized angle vectors like the DWT paper, correct?
+
+So you only need mask, eroded mask and centers for watershed (the angle vector helped indirectly from what I understood), is this correct?
+
+Thank you
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 8 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+This is correct, I hoped the area would give another signal for the model to predict nuclei size, but the impact was negligible.
+
+reply
+Reply
+YaGana Sheriff-Hussaini
+
+Posted 8 years ago
+
+· 252nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations @Dmytro Poplavskiy, thanks for sharing your solution and code.
+
+reply
+Reply
+Andy Zhang
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi Dmytro, great job and thanks for sharing your methods. You decribed your first approach as: "The first approach was to predict using the single UNet model: Mask, BCE + DICE loss Nuclei centers with 3x3 patches around the center of mass as a training label, BCE loss Area of nuclei used to normalize loss from vectors for large and small nuclei X,Y of vector to the center of nuclei, MSE loss normalized by nuclei area"
+
+My questions is how, did you predict the area of nuclei? What were your training labels? Were they masks that contained the numeral value or their respective areas?
+
+Thank you for your time
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Andy,
+
+I predicted the per pixel area value as one of UNET output layers using mae as a loss, but the main reason for using area was to normalize the loss of vector predicted to nuclei center, otherwise the mistake of center vector prediction for large nuclei would be penalized much more comparing to small nuclei.
+
+I have not seen significant improvements from making the model to predict the area alone.
+
+reply
+Reply
+Bhavy Singhal
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Nice work…
+
+reply
+Reply
+theNickName
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Great exploratory approach! I'm guessing also adding predictions for diagonal vectors, not just x and y, would add a slight additional boost.
+
+I think, one of the things W-nets (double-U-Nets, or some other multiple of them, of course) should add vs just going deeper in a U-net is a better positional accuracy of features. I also tried a W-net, though it's a bit tricky, especially the way I sometimes tried it, putting it as a residual. Sometimes it just exploded. I'm guessing it might be a good idea to try later in a segmentation task to make a multibranching net with nodes having branches that go upscale, downscale and same scale. Sort of combining U-nets and sub-U-nets going a different depth from different depth and merging them at different depths.
+
+reply
+Reply
+Oscar Takeshita
+
+Posted 9 years ago
+
+· 258th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Congratulations and thanks for sharing this clear presentation. What language/tool did you use to implement the x,y vector computing layer?
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+The model itself is written in keras, but to prepare vector labels I used scipy.ndimage.morphology
+
+scipy.ndimage.morphology.distance_transform_edt() is very useful to find distance and direction to the border as it can return the index of the nearest pixel outside of mask:
+
+edt, inds = scipy.ndimage.morphology.distance_transform_edt(crop_smooth, return_distances=True, return_indices=True)
+border_vector = np.array([
+    np.expand_dims(np.arange(0, rows), axis=1) - inds[0],
+    np.expand_dims(np.arange(0, cols), axis=0) - inds[1]])
+
+border_vector_norm = border_vector / (np.linalg.norm(border_vector, axis=0, keepdims=True) + 1e-5)
+res_crop[:, :, 0] = border_vector_norm[0]
+res_crop[:, :, 1] = border_vector_norm[1]
+
+
+Vector to the center is easier to calculate, it's a difference of the pixel position and the mask center of mass:
+
+ center_of_mass = scipy.ndimage.measurements.center_of_mass(crop)
+ current_offset_field = np.zeros((CROP_SIZE, CROP_SIZE, 2))
+ current_offset_field[:, :, 0] = np.expand_dims(center_of_mass[0] - np.arange(0, CROP_SIZE), axis=1)
+ current_offset_field[:, :, 1] = np.expand_dims(center_of_mass[1] - np.arange(0, CROP_SIZE), axis=0)
+
+reply
+Reply
+Oscar Takeshita
+
+Posted 9 years ago
+
+· 258th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you very much for the clarification. I saw the paper during the competition but didn't come up with a good way to implement it. It makes sense how your team did it.
+
+reply
+Reply
+CPMP
+
+Posted 9 years ago
+
+· 55th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing, and congrats on the result!
+
+After watershed transform from detected centers, check for missing large masks with the total center prediction > ~5.0, and add them.
+
+Can you explain this a bit more? How do you define 'missed masks' given you don't have the masks when predicting?
+
+reply
+Reply
+Dmytro Poplavskiy
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My algorithm to select nuclei centers as seeds for watershed may have missed some nuclei if it's of complex form or uncertain shape while the integral of predicted center over nuclei area is still close to expected value of 9.0
+
+Such cases were easy to detect and fix by looking for connected areas of the mask (I used one of predicted energy levels) not included into resulting set of instances masks after the watershed transform.
+
+reply
+Reply
+7 more replies
+arrow_drop_down
+Appreciation (1)
+Luis Moneda
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing, Dmytro! :D

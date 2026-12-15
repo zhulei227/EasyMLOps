@@ -1,0 +1,555 @@
+url: https://www.kaggle.com/c/allstate-claims-severity/discussion/26411
+fetched: 2026-12-15
+chars: 15215
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+My approach — Allstate Claims Severity
+My approach
+
+Allstate Claims Severity
+
+Solution Writeup · 4th place
+
+I'm really curious to hear from the rest of the top 10, but I'll go first:
+
+First, I started with the best public script, in particular the XGBoost scripts and keras scripts that were floating around. Picking the best tuned single model didn't seem to matter a whole lot, e.g. I used one of the the PB LB 1108 XG scripts and never got around to running the 1106 one (maybe that was my mistake!). I edited most of the keras scripts to run 10 CV folds and 10 bags, and most of the XGBoost scripts to use 10 folds and no bags.
+I modified each public script to generate stacked predictions, if it didn't already. All the keras script generated stacked predictions, but I had to modify some of the XGBoost scripts to generate stacked predictions. This was key.
+Next, I generated a bunch of different datasets to run through those scripts. This was the part where I got a bit creative. I can go into more detail here later, but I did things like PCA on all the numeric variables, PCA on all the categorical variables, PCA on all the numeric + categorical variables, all the numeric variables differences and ratios, all the categorical variable interactions, etc.
+Steps #2 and #3 were my core loop. Generate new datasets, and then run them through my XGBoost and Keras scripts to generate stacked predictions and test-set predictions. New datasets usually gave me more lift than tuning my models.
+After a few iterations, I'd end up with a bunch of models with stacked predictions and test-set predictions. Before any ensembling, I ran these models through wilcox.test in R, to make sure the stacked predictions were similar to the test set predictions. Anything with a p.value of less than .10 I dropped from my ensemble. Sometimes this step indicated models where I'd done something silly, like forgetting to un-transform the test-set predictions.
+Then I took the set of remaining stacked predictions, and ran PCA on them. I added the first PCA component to the stacked predictions and the test set predictions.
+Now for the key step. I ran the stacked predictions through the optim() function in R, to find linear weights that minimized MAE. I used the BFGS solver for optim.
+Later in the competition, I split the stacked predictions into thirds, based on the PC1 component, and used optim on each third. I then applied these 3 sets of weights to the test set, based on the PC1 component for the test set. I'm not sure if this helped or hurt me at the end of the competition; it may have been unnecessary complexity.
+I also added some L1 regularization to my call to the optim function. I simple added mean(abs(w))*(a penalty factor) to the objective function for optimizing the weights. I'm pretty sure this regularization helped at the end of the competition.
+I made 2 subs at the end: my best leaderboard score, and my best local CV score. I think my best local CV score ended up being the best on the private LB. Based on the small shakeup at the end of the competition, I'm happy I made one sub with my best local CV. Trust your cross-validation!
+
+Once I see the public vs private LB for all my subs, I'll have more details on what helped or what hurt.
+
+Author
+Zach
+
+zachmayer
+
+arrow_drop_up
+50
+Share
+more_horiz
+Citation
+
+Zach. My approach. https://www.kaggle.com/competitions/allstate-claims-severity/writeups/zach-my-approach. 2016. Kaggle
+
+comment
+23 Comments
+Hotness
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+9
+more_vert
+
+Also, another piece of advice: don't be afraid to be messy. My final folder for this competition has something like 100 r and python scripts in it. I basically made a new script for everything I tried. This made it a lot easier to backtrack when I needed to.
+
+Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+
+(and use git!)
+
+reply
+Reply
+Vladimir Iglovikov
+
+Posted 10 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+
+(and use git!)
+
+Link to the repository? :)
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Link to the repository? :)
+
+I gotta put it all up on github (was using a local repo).
+
+reply
+Reply
+Tilii
+
+Posted 10 years ago
+
+· 47th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Also, another piece of advice: don't be afraid to be messy. My final folder for this competition has something like 100 r and python scripts in it. I basically made a new script for everything I tried. This made it a lot easier to backtrack when I needed to.
+
+Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+
+(and use git!)
+
+My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+
+That's why I never could publish a nice post-mortem for this competition like Vladimir did. Props for that, by the way.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+
+This is the first book on my holiday reading list, lol: http://timharford.com/books/messy/
+
+reply
+Reply
+Tilii
+
+Posted 10 years ago
+
+· 47th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+
+This is the first book on my holiday reading list, lol: http://timharford.com/books/messy/
+
+You just made $20 for Tim Harford. Let's hope I read it before the holidays are over, or else I'll start the New Year with my guilt undiminished over the state of my garage, basement, office …
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Also, I let my weights go negative. I think since all my models were so highly correlated, allowing negative weights allowed the optimizer to find a better solution.
+
+reply
+Reply
+Vladimir Iglovikov
+
+Posted 10 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+3
+more_vert
+Just to verify, only models that you used are xgb and NN?
+Do you have statistics on how different version of the dataset affected first level model performance?
+What is your best final CV score?
+Did you come to this idea of using PCA during stacking in this competition or it is based on the previous experience with some other problem that I can read about?
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+Just to verify, only models that you used are xgb and NN?
+Do you have statistics on how different version of the dataset affected first level model performance?
+What is your best final CV score?
+Did you come to this idea of using PCA during stacking in this competition or it is based on the previous experience with some other problem that I can read about?
+I also ran some glmnet models on some of my datasets, but I think 95% of my score was XGB and keras scripts.
+I don't. Many of my datasets gave worst first level models but still helped the ensemble.
+1115.2134 +/- 8.9
+I thought that doing PCA, and then optimizing on the PCA components would help the BFGS solver. It didn't. But then adding the first PCA component to the mix did, so I kept that.
+
+/edit: changed 90% to 95%. I relied pretty heavily on XGB + keras, but I did tweak the keras scripts (e.g. adding highway layers to some).
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+One follow up: I started with a simple stacking model: BFGS to find the weights that minimize MAE. I then slowly made that stack more complicated, first by adding the PC1 component, then by adding L1 regularization, and finally splitting into thirds based on the first PC component.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Also, I think what got me to #4 was "lots of (diverse) models" + "BFGS on the stacked predictions." Everything else is probably noise.
+
+reply
+Reply
+Ben Gorman
+
+Posted 10 years ago
+
+· 609th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congrats on making it to Grand Master, Zach!
+
+What kind of hardware setup did you use? I entered the competition late with the expectation of running everything on my laptop - bad idea. Trying to decide if I should learn AWS, another cloud service, or just buy a second machine for running models that take hours to train.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Congrats on making it to Grand Master, Zach!
+
+What kind of hardware setup did you use? I entered the competition late with the expectation of running everything on my laptop - bad idea. Trying to decide if I should learn AWS, another cloud service, or just buy a second machine for running models that take hours to train.
+
+Thanks! I did all my data prep and ran all my ensembles on my 2 year old macbook pro, with a core i7 processor and 16 GB of RAM. Macs have really good memory management, and I've been really happy with this laptop for kaggle (unfortunately it has an AMD, rather than NVIDIA GPU).
+
+I also ran a lot of XGBoost models on my laptop.
+
+For the keras models, I ran them on a workstation with an NVIDIA GPU, which I also used to run a bunch of variants of XGBoost towards the end of the competition.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Also, one more follow up! Trust your local CV! I make 2 subs at the end, my best local CV, and my best public LB. The best public LB did a lot worse on the private LB, while my local CV still did pretty well.
+
+In hindsight, when my local CV started to diverge from the public LB, I should have stopped looking at the LB.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Also, I played around with some of the keras scripts to generate new models. One thing that I think helped a little was adding ~20 highway layers after the 3 layer public script. Again, this model itself was worse on the LB, but contributed to my blend.
+
+reply
+Reply
+SkyLibrary
+
+Posted 10 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for sharing, never thought about using highway layers myself… Congrats on becoming grandmaster!
+
+Also, I played around with some of the keras scripts to generate new models. One thing that I think helped a little was adding ~20 highway layers after the 3 layer public script. Again, this model itself was worse on the LB, but contributed to my blend.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congrats on becoming grandmaster!
+
+Thanks!
+
+reply
+Reply
+Yang Yang
+
+Posted 10 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Sorry for the bad question and thank you again!
+
+Never thought using PCA in this way , learned a lot!
+
+reply
+Reply
+Yang Yang
+
+Posted 10 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Congratz! I really learned a lot from you.
+
+Will you explain a little bit of the rationale of why you heavily used PCA in this competition (generate new date set & 1st PC used in ensembling etc ) rather than try other different models in the first level?
+
+I thought using dimension reduction like PCA will lose information and it's better not to use it if not for the limit of computational capability.( i am new with it :)
+
+Thank you
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Congratz! I really learned a lot from you.
+
+Will you explain a little bit of the rationale of why you heavily used PCA in this competition (generate new date set & 1st PC used in ensembling etc ) rather than try other different models in the first level?
+
+I thought using dimension reduction like PCA will lose information and it's better not to use it if not for the limit of computational capability.( i am new with it :)
+
+Thank you
+
+I really only used PCA to add diversity to my level 1 models. (I wouldn't call it heavy usage). So most of my models were on the raw data. Some of my models were on the PCA transformed data. Some of my models were on the raw data + PCA variables, etc.
+
+PCA is a different way of representing the data, so you get a different model. Even if you lose information, the new model can contribute to your ensemble.
+
+Using it in ensembling is a red herring. I don't think adding the PC1 component to my ensemble made much of a difference. The optimizer mostly used the model's stacked predicitons
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+If you buy a workstation, I'd say you want these things, in this order:
+
+A NVIDIA GPU for keras (even an older one. An old GPU can give you 5x-10x speedup for keras models)
+Lots of RAM
+Many processors for XGBoost (4 old processors is better than one new)
+An SSD for faster data loading
+reply
+Reply
+RickyTall
+
+Posted 10 years ago
+
+· 2889th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Zach,
+
+Congratulations on an impressive result. At a lot of your steps, I found myself asking 'why?' Then that lead me to the question 'how much of this could be automated?'
+
+Ps. My brother graduated from Dartmouth in Econ.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+'how much of this could be automated?'
+
+I work for a company that tries to automate most of these steps :-D
+
+reply
+Reply
+Yizhi
+
+Posted 10 years ago
+
+· 168th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+What does step6 mean? And how many stacked predictions you got for ensemble? Thanks.
+
+reply
+Reply
+Zach
+
+Topic Author
+
+Posted 10 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+What does step6 mean? And how many stacked predictions you got for ensemble? Thanks.
+
+I did PCA on the stacked predicitons, and then added the first principle component to the stacked predictions before optimizing. I had 59 models in my final blend + the first PC component of those models.
+
+reply
+Reply
+modkzs
+
+Posted 10 years ago
+
+· 121st in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Could you explain what's PC1?
+
+reply
+Reply
+Vladimir Iglovikov
+
+Posted 10 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Could you explain what's PC1? First principal component?
+
+reply
+Reply

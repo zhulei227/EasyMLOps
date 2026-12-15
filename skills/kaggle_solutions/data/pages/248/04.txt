@@ -1,0 +1,1031 @@
+url: https://www.kaggle.com/c/passenger-screening-algorithm-challenge/discussion/45805#261490
+fetched: 2026-12-15
+chars: 56247
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Post Competition Architecture Discussion — Passenger Screening Algorithm Challenge
+Post Competition Architecture Discussion
+
+Passenger Screening Algorithm Challenge
+
+Solution Writeup · 10th place · Apr 11, 2018
+
+Now that the competition is over let's have a place to discuss our architecture, findings, and hindsight?
+
+Edit: Here's my 10th place solution: https://github.com/ShayanPersonal/Kaggle-Passenger-Screening-Challenge-Solution
+
+Author
+Moejoe
+
+moejoe
+
+arrow_drop_up
+19
+Share
+more_horiz
+Citation
+
+mo. Post Competition Architecture Discussion. https://www.kaggle.com/competitions/passenger-screening-algorithm-challenge/writeups/moejoe-post-competition-architecture-discussion. 2017. Kaggle
+
+comment
+85 Comments
+Hotness
+idle_speculation
+
+Posted 9 years ago
+
+· 1st in this Competition
+
+arrow_drop_up
+25
+more_vert
+
+My final submission was a little complicated, but basically it boils down to 5 variations on the strategy outlined below. The differences were mainly in which pre-trained ImageNet model was used, what amount of augmentation was applied, size of the threat zones, and what ended up in the 3rd color channel.
+
+Model Input
+
+Of the various formats, only the APS was used. Neither of the A3D formats seemed to add anything and generating an image from the AHI is still a mystery to me.
+
+With only ~1,200 scans and 23ish subjects, augmentation seemed critical for a model to generalize to new subjects. For me this involved rotations, translations, contrast and brightness adjustment, horizontal reflection, and gaussian blur. In addition, ~800 more scans were generated from the training scans by using GIMP. Mostly this involved transforming and transplanting a threat object from one location to another or from one scan to another.
+
+The scans are all monochrome whereas the pre-trained ImageNet models accept three channel color input. Triplicating the the monochrome scan for each channel was one option, but it seemed like a waste. To make use of the multiple scans per subject, I took the average and standard deviation per pixel of ten similar scans of the subject and placed them in the other two color channels. This had the aesthetically pleasing effect of making the threats stand out in a nice red color.
+https://kaggle2.blob.core.windows.net/forum-message-attachments/261052/8101/model_input.png
+Of course the solution needed to be fully automated, so selecting similar scans needed to automated as well. The easy way is to take the average absolute difference per pixel between each of the ~1,200 scans. Whichever ten scans have the smallest distance could be used. I found that a VGG-style deep autoencoder worked a little better, but the idea is essentially the same.
+
+Model Design
+
+Initially I had started with a 17-target MVCNN similar to what Moejoe (Shayan) described in this thread, but eventually I found that splitting the image up into four overlapping zones worked a little better. Potentially the improvement was due to using a higher resolution on each of the smaller threat zones or possibly due to eliminating irrelevant information from other parts of the scan. In any case this split the model into four components roughly aimed at: Arms (1-4), Chest (5-7,17), Waist (8-12), and Feet (13-16).
+https://kaggle2.blob.core.windows.net/forum-message-attachments/261052/8102/model_zones.png
+Each of the four component models had a similar design. They took 8 of 16 equally spaced images from the whole APS scan and fed them into a pre-trained ImageNet model, resnet-50 for instance, whose weights were shared over the different inputs. Given that we are asking the model to not just predict the threat's existence but also the location, we want to preserve spatial information so in contrast to MVCNN, which takes the maximum of all the outputs, here we just concatenate the outputs together. This leads to a very large number of channels which need to be reduced using a 1x1 convolution. After that we have a very standard top design with a few dense layers. Some small amount of dropout was needed in the last few layer to prevent the model from overfitting.
+imagehttps://kaggle2.blob.core.windows.net/forum-message-attachments/261052/8103/model_diagram2.jpg
+
+Prediction/Calibration
+
+Test time augmentation was helpful here. All the augmentation applied to the training images was applied here at three checkpoints for each of the models. It was probably overkill, but predictions were made for each zone model on each scan around 100 times. All the various predictions were just averaged.
+
+Calibrating predictions to generalize well to new subjects was also helpful. For this a 5-fold cross-validation was performed, with scans from any particular subject all in the same fold. Using the out-of-sample scores from cross-validation and the original labels before any corrections, a LightGBM model was built. This LightGBM model was then applied to the stage-2 predictions.
+
+model_input.png
+model_zones.png
+model_diagram2.jpg
+reply
+Reply
+Stefan Wild
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for the great description and vizualization. It's amazing to see how the way you analyzed and augmented the data made all the difference, here. I had multiple models that were very similar to what you were doing, but never got past 0.25 LB (stage1 data). Congratulations on the first place!
+
+Did you ever try or consider using the .a3daps scans to augment? I tried using 8 equally spaced angles and then randomly shifting -2 to +2 steps (same for all 8 angles), but didn't see much of an effect on the model's ability to generalize.
+
+reply
+Reply
+15 more replies
+arrow_drop_down
++4
+Yusaku Sako
+
+Posted 9 years ago
+
+· 22nd in this Competition
+
+arrow_drop_up
+9
+more_vert
+
+I started out with APS images first.
+I used various CNNs (VGG, Resnet, Densenet, etc) that have been pretrained with ImageNet weights as featurizers by stripping out their classification layers.
+For each scan, forward passes were made on the CNN to create feature maps for all 16 views, and those feature maps were flattened and concatenated into a single vector to be fed into LightGBM for classification.
+As LightGBM does not support multi-label output, each of the 17 zones were trained/eval'd separately.
+This got me to ~0.19 on the public LB when I used Densenet 121 as the featurizer. I did not expect this to work too well as ImageNet and TSA images are very different. Also, some threats were very difficult to see in APS due to occlusion and how projections seem to be computed.
+
+Then I started looking at A3D and thought to myself that segmenting out into various zone groups would help with classification, because:
+
+Cassifiers that solely focus on its assigned specific zone group can be created, rather than having the network figure out what to focus on
+More samples can be fed because mirroring can be performed independently on the body part in question
+By eliminating other parts, threats can be seen more easily (you get a clear shot at the zone(s) in question.)
+
+I ended up with 6 classifiers for the following zone groups: arms, legs, chest-back, torso, waist, and crotch.
+The "arms" classifier will get trained on right arm images, left arm images, and their horizontal mirrors to output 2 labels (i.e., whether a threat exists in the upper arm and/or lower arm.)
+The "legs" classifier will be trained in a similar fashion to output 3 labels for detecting threats on the thigh, knee, and foot zones. Others were trained to output a single label (i.e., binary classifiers.)
+
+I experimented by training Conv3D-based classifiers on the segmented zone groups, but this did not work so well, and I ended up creating a variant of the Multi-View CNN (https://arxiv.org/pdf/1505.00880.pdf) except I used a learnable convolution layer instead of a view pooling layer. Train-time augmentation was limited to horizontal flips, and test-time augmentation was limited to 2 combinations of horizontal flips and averaging out the predictions. No trimming of predictions were performed (boy, the models gave very confident predictions so perhaps I should have looked into this a little more to minimize the penalty on mistakes.)
+This approach got me to ~0.019 on the public LB, and ~0.089 on the private LB.
+
+My final approach was preprocessing heavy due to all segmentation done based on the center of mass and assumed
+body proportions, then rotating the zone groups in 3D to create 2D projections (I actually ended up implementing multiple methods of 2D projections, as simply doing "max" on the collapsed axis would sometimes hide certain threats that appear on one side only.) Also, training was very compute intensive since there were 6 separate networks to cover all the zone groups. And I actually trained multiple networks for each zone group for ensembling, so a total of 38 networks were trained when it was all said and done.
+
+Looking at other competitors posts, I feel a bit shocked and a little embarrassed to find that some did better with a much simpler and elegant pipeline of predicting all 17 labels simultaneously without any segmentation or even ensembling! I didn't even try that because I had strong convictions in my intuitions (that I unfortunately did not bother to validate.)
+
+I learned a lot in this competition!
+
+Explore wider before settling down on a method (I feel that I turned down my "learning rate" or "temperature" too quickly and did not get good coverage on the solution space.)
+Before building a complex pipeline, try out and validate simpler solutions first.
+Be very thoughtful in setting up local CV. I did not other to separate out subjects when creating folds, unlike other wise competitors did.
+reply
+Reply
+Dmitry Kovba
+
+Posted 9 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Separating subjects when creating training/validation folds could make huge difference on the stage 2 results. I didn’t do it as well :(
+
+reply
+Reply
+Kevin H
+
+Posted 9 years ago
+
+· 26th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+As promised, I'll post my architecture. Obviously it must have over-fit to the stage 1 participants. In hindsight I should have split my validation by individual people. But anyway I guess it was my first real competition and I learned a valuable lesson for next time I do a 2 stager :P
+
+Normalization
+
+I used only aps samples. Height was the most variable feature, so I stretched each person to be the same height. I chose the height based on the highest pixel above a certain threshold, it actually worked extremely well and reliably. Once normalized, I created crop locations for each zone in each rotation, skipping occluded channels.
+
+Augmentation
+
+I doubled the sample size by including mirror images. My crop areas were 160x160 pixels, but in the actual training, I randomly sampled 128x128 crops from that larger area to sample random translations.
+
+Architecture
+
+Each zone had a different fully convolutional network. I couldn't use vanilla convolutions since there is no spatial locality between rotations, so I created an 'Independent Convolution' layer that partitions the rotations and applies the same convolutions independently to each rotation. I had 5 layers of convolutions and pooling before a single dense layer that combines the partitions.
+
+None of my networks had more than 14,000 parameters, usually a lot less. Keeping a low parameter count was how I avoided over-fitting (at least to the stage 1 validation I guess). Although it was different for each zone, here's how a typical network looks:
+
+_________________________________________________________________
+Layer (type)                 Output Shape              Param #
+=================================================================
+input                        (None, 14, 128, 128)      0
+_________________________________________________________________
+ind_conv2d_1 (IndConv2D)     (None, 168, 124, 124)     312
+_________________________________________________________________
+max_pooling2d_1 (MaxPooling2 (None, 168, 62, 62)       0
+_________________________________________________________________
+activation_1 (Activation)    (None, 168, 62, 62)       0
+_________________________________________________________________
+ind_conv2d_2 (IndConv2D)     (None, 168, 60, 60)       1308
+_________________________________________________________________
+max_pooling2d_2 (MaxPooling2 (None, 168, 30, 30)       0
+_________________________________________________________________
+activation_2 (Activation)    (None, 168, 30, 30)       0
+_________________________________________________________________
+ind_conv2d_3 (IndConv2D)     (None, 168, 28, 28)       1308
+_________________________________________________________________
+max_pooling2d_3 (MaxPooling2 (None, 168, 14, 14)       0
+_________________________________________________________________
+activation_3 (Activation)    (None, 168, 14, 14)       0
+_________________________________________________________________
+ind_conv2d_4 (IndConv2D)     (None, 168, 12, 12)       1308
+_________________________________________________________________
+max_pooling2d_4 (MaxPooling2 (None, 168, 6, 6)         0
+_________________________________________________________________
+activation_4 (Activation)    (None, 168, 6, 6)         0
+_________________________________________________________________
+ind_conv2d_5 (IndConv2D)     (None, 168, 4, 4)         1308
+_________________________________________________________________
+flatten_1 (Flatten)          (None, 2688)              0
+_________________________________________________________________
+dropout_1 (Dropout)          (None, 2688)              0
+_________________________________________________________________
+dense_1 (Dense)              (None, 1)                 2689
+_________________________________________________________________
+activation_5 (Activation)    (None, 1)                 0
+=================================================================
+Total params: 8,233
+
+Hyperparameter Optimization
+
+The only hyper-parameters I would tune were the amount of dropout at the dense layer and the number of kernels in the convolutions, which was the same for every layer.
+
+Ensembleling
+
+I didn't use ensembling in the traditional sense. Instead of using multiple models, I just also ran the mirror image through the same model (mirroring the results) as well as 9 different translations for each. Then I averaged the results, which had to be done pre-sigmoid for statistical correctness.
+
+Conclusion
+
+The low parameter count and low stage 1 score gave me too much confidence that "it couldn't possibly be over-fitting" but obviously in hindsight I should have tested how well it generalized to an unseen body by re-splitting the data.
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Kevin,
+Congratulations, a great score nevertheless! And thanks for the write up.
+I wonder what exactly your 'Independent Convolution' is about. Is it convolution on the image section of one particular threat zone? Which is different for each of the 16 views?
+
+reply
+Reply
+5 more replies
+arrow_drop_down
+Sean Soleyman
+
+Posted 9 years ago
+
+· 29th in this Competition
+
+arrow_drop_up
+8
+more_vert
+
+Congratulations to everyone who participated in this challenging and suspenseful competition!
+
+I used a multi-view CNN custom ResNet that looks at the entire image (without any pre-segmentation) and outputs 17 probabilities. I used the .aps dataset downsampled to half-resolution.
+
+My stage1 score (around 0.025) was much better than my stage2 score (0.13589). This must be because the subjects in the stage1 training set were the same as those in the stage1 test set, but the subjects in the stage2 set were completely different people.
+
+During the optimization process, I used regular cross-validation. After reading comments from others, it has become clear to me that the correct way to do cross validation was to first group all of the instances depicting the same person, and then randomly assign each group of instances to a cross validation set.
+
+I had suspected that this would be an issue, but could not have imagined that it would make such a huge difference between stage1 and stage2 performance. I think there are two possible mechanisms that could explain this:
+
+Since my net does not use pre-segmentation, it probably determines the threat zones by identifying landmark features. For example, it might identify a threat between the hand and elbow, and therefore determine that the threat lies in the forearm region. However, different people have different-looking hands and elbows. This may have prevented my net from properly identifying landmarks in stage2.
+
+It is also possible that the net learns to whitelist certain objects that would otherwise be identified as threats. The Bob Marley lookalike from stage2 is a perfect example. If the stage1 training set had included someone with this type of hair, the net would most likely have learned to specifically avoid labeling dreadlocks as a threat.
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I have really banged my head against walls for how other got so much better than I, with or without overfitting I don't care. Can you describe some more details how you got to 0.025? I never got past 0.11,.. See my writeup elsewhere in this thread fo rmy architecture.
+
+reply
+Reply
+5 more replies
+arrow_drop_down
+James Requa
+
+Posted 9 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+7
+more_vert
+
+Initially, I started out by using a combination of both the aps and a3daps files. Rather than use all 16 and 64 "views" from each body scan format, I instead selected 8 prominent views i.e. front-center, front-left, etc. from both files and then further segmented and cropped out all 17 zones into equal 100x100 square images. I then concatenated these into a 400x400 "mosaic" for each passenger/zone combo. This was fed to my model that generated a binary classification. Using this strategy I was able to achieve .03 logloss on stage 1 test set. Like others have echoed on the forum threads, I too found that if I left out the aps images I would end up with lower accuracy yet I did observe that I got better accuracy when having a3daps images included in the mix rather than just using aps by itself since not all threats were visible in all cases.
+
+With around 2 weeks left in the competition I tried using the a3d images to see if I could improve my score further. I found that I couldn't get good results using a 3d convnet, so instead I tried a different strategy which was to treat all image slices as separate images to feed to the model in a sequence. So for each passenger/subject there was a total of 310 slices (step-size of 2 pixels and clipping everything over 620 which was mostly noise). I also segmented by zone. With this strategy I was surprised that I was able to get as low as .005 logloss on stage 1 test set (this also corresponded with my local validation loss). This was using just a single model (DenseNet169) and one 15% validation hold out. Not only was it much easier for my model to locate and classify the threats, using this strategy also really helped me with segmentation because I could also see patterns in the data like exactly how long a threat was and which image slices were most confident etc. This high score in stage 1 gave me enough confidence that I should abandon my first strategy and only use a3d images for stage 2. In hindsight, I can now see this was not such a good idea as my score ended up dropping to 0.17 on stage 2!! After reviewing my predictions, I can see that some new features of the passengers introduced in stage 2 (that didn't exist in stage 1 training set or test set) caused my model to generate a large number of false positives in a few isolated zones. Had my model at least seen examples of something similar I think it probably would have scored much higher as it would have learned to whitelist some of those new features in stage 2 (i.e. dreadlocks, suspender clips, etc.) that looked very similar to threats in stage 1 training set.
+
+While I am quite disappointed in my final result, but overall I think this was a really interesting challenge and was a great learning experience for me!! Hopefully someone here can also learn from my mistakes!
+
+reply
+Reply
+James Thornton
+
+Posted 9 years ago
+
+· 19th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Overall, I concatenated threat zone crops from the aps files into "threat plates" and trained an ensemble of ResNet50 (Imagenet weights) using those. I normalized the data by cropping each of the 16 images around a certain threshold and resizing that to be the full image, so that threat zone locations would be more consistent. Beyond that, there were two key insights behind my solution:
+
+Exploit the symmetry of the human body. By switching and horizontally flipping certain images I could use the same crops for right and left forearm, right and left shin, etc. Thus I doubled the size of the dataset and only needed 9 networks for a full segmentation approach.
+
+Clipping. Based on the math of the log loss error function, on an inaccurate prediction, overconfidence will be penalized really harshly. So I clipped my predictions to the [0.015, 0.985] interval and this took me from bronze to silver.
+
+I really appreciate all the help I got when I asked! I think the community spirit is one of the greatest aspects of Kaggle. Here's a repo with more info and my code - https://github.com/jamespeterthornton/DHS
+
+reply
+Reply
+
+Posted 9 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hello, Thanks for sharing. I don't have enough hardware to retrain the ResNet50, so can you share the re-trained ResNet50 model weights?
+
+reply
+Reply
+Moejoe
+
+Topic Author
+
+Posted 9 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Edit: https://github.com/ShayanPersonal/Kaggle-Passenger-Screening-Challenge-Solution
+Here's my code.
+
+In my first attempts I tried to use MVCNN on a3daps files and downsampled inputs to a 3rd of the original resolution. This was getting about 0.10 on the original test data. I never tried 3D convolutions as I thought it'd be too slow and memory hungry.
+
+I found I got better results by using a3d files and maintaining the original resolution (and lowering the batch size considerably so it would fit in memory). I tried combining a3d and a3daps by throwing them in separate channels but I found it caused overfitting.
+
+Later on I dropped MVCNN and went with a custom architecture where each view is fed through a pretrained ResNet-50 CNN and each feature map is pyramid pooled (to find objects/features of differing size) and fed to a LSTM with attention. My pyramid pooling doesn't actually use pooling layers but instead passes the last feature map through a 1x1, 3x3, and 5x5 convolution with stride 1, 2, and 3 respectively. I use a form of attention for CNNs that I apply to the feature map before the pyramid pooling. To make it run on my 1080 ti I increased the stride of the first couple layers from 2 to 3, which probably has a similar affect as decreasing the resolution but loses less information. I trained with SGD with a cosine annealing schedule. This was getting around 0.015 on the original test data.
+
+I didn't use any segmentation and had my model predict on all 17 zones at once. In hindsight maybe I should have segmented as it could allow me to train with higher resolution and focus attention on relevant zones at the cost of speed, but I was also worried that the people in the stage 2 data would be drastically different and the segmentations would be wrong. I also probably shouldn't have done experimental things like CNN attention and cosine annealing but then again maybe the risk paid off and they helped.
+
+Regrettably I didn't use ensembling. Just didn't have the time to train more models or think it would be too important. But looks like it could have made a difference.
+
+But in the end I'm still very satisfied with my score, and congratulations to everyone!
+
+reply
+Reply
+Wensu
+
+Posted 9 years ago
+
+· 64th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Moejoe,
+Thanks for sharing your experience and thoughts. I wonder how did you decide which zone the threats locate If you did not use any segmentation. Thanks.
+
+reply
+Reply
+10 more replies
+arrow_drop_down
++2
+teedrz
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+I decided to approach this competition from the viewpoint of object detection. I annotated a subset of the training images by drawing bounding boxes around the threats in the aps images (I spent maybe 8 hrs on this). I then trained Faster-RCNN using the annotated images, with the label of each object being its location on the body. This way the network would learn to both detect objects and label them based on their location all in one go.
+
+For each aps image there are 16 viewpoints. I ran the object detector over each viewpoint in the aps image, to generate a set of candidate object detections, with each detection having a probability over each body location. I took the maximum of all the detections for each body location to get a final 17 dimensional confidence vector. I then took the 17d confidence vector for each viewpoint to get a 16x17 matrix. I used this to train an 17 gradient boosted classifiers (one for each body location) to get better calibrated probabilities.
+
+The only data augmentation I performed was doing a horizontal flip of the images while training the object detector. This actually will change the label. For example, if a threat is labeled "right ankle" then after flipping it will then be labeled "left ankle".
+
+I decided on using an object detector due to the limited size of the dataset and the small number of unique individuals. Faster-RCNN is a two stage object detector. In the first stage, it recognizes potential threats; the second stage labels the threats/decides if they are not true threats. I thought that this built in attention mechanism would help to prevent overfitting by forcing the network to focus on the threats.
+
+My final model consisted of an ensemble of 5 models. Each model using 80% of the data to train the object detector and then the final 20% to train the boosted classifier. I then averaged the predictions over each individual model. However, ensembling did not really seem help the performance of my model in any significant way.
+
+Now some things that I tried that didn't work. I spent some time trying to use the 3d data. I used a 3d inflated convolutional network based on the vgg16 architecture. This just means that I turned each 2d convolution into a 3d convolution and initialized the weights of each 3d convolution by stacking the weights of the pretrained vgg model. I then tried to use this network to perform 3d object detection. This best I was able to do was around 0.06 on my validation set as opposed to 0.025 using my 2d model.
+
+reply
+Reply
+Oleg Trott
+
+Posted 9 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks, deedrz, and congrats! Were those networks pre-trained on ImageNet?
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the writeup and congrats on the win!
+
+Did you consider ensembling the two models: the 3D conv and the 2D conv? I'd think the two models are fairly orthogonal?
+
+reply
+Reply
+teedrz
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yep, the networks were pre-trained on ImageNet, I just replicated each image to get the 3 channel input. And Bastiaan, I think your right, combining the 2d and 3d models would've been a good thing to try
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+My architecture:
+I worked with APS only, an MVCNN on all 16 views concurrently while also multi-task learning, in hopes of better generalization. I had 6 resnet-like layers on each view, then a average pooling to put all 16 views together and another 2 resnet-like layers then it split in two: 1) 4 layer resnet to train on the 17 threat labels and 2) a 4 layer resnet to train on the gender of the subject (which I manually labeled on the training data using PCA). I reduced the input images resolution with a factor 2 and used random crop and zoom to compensate for that. I also had the first two conv layers with a stride 2 to reduce the data.
+
+An interesting trick I found useful: You can revolve the weights from each of the view pillars. Take the weights from the 6 resnet layers of view 0 and put them in the layers of view 1, from view 1 to 2 and so on, finally put view 16 layers into view 0. If you do this every 20 epochs you'd expect you'll have to learn pretty much from start every time, but somewhat to my surprice the network doesn't lose it's ability much. Instead it prevents overfitting as shown by the test-cross entropy which never surpassed my training cross entropy.
+
+Another interesting trick, I suppose most people have figured out is image mirroring for data augmentation. You have to be somewhat careful as the labels change too, e.g. a left arm threat becomes a right arm threat. Moreover the order of the APS views needs to be reversed to keep the subject as a left rotating subject. If you do that, mirror the image, reverse the views and mirror the labels you basically double the dataset. Sort of a standard trick, but with a little more to it in the case here, due to the nature of the data.
+
+I worked on a single GPU and couldn't get my batch size above 4, nor could I increase my network size, both due to memory constraints. Increasing the network size didn't seem to help much anyway. I'm not sure how much the gender training helped for model generalization. I did not test on proper test splits (proper as in separate subjects and threats for different folds), but my stage 1 score was 0.12 to 0.16 in stage 2.
+
+Things I would add next time:
+1) 5 fold training with proper separation of subjects and some boosted tree method to combine them
+2) Also separate threats, but I have no idea how
+3) Reduce image resolution more in the beginning
+4) More GPU's or different hardware to get a bigger model
+
+I don't think any of this will get me the winning model, wonder what the big difference is, what I'm missing. Hope to learn it here!
+
+reply
+Reply
+numericLee
+
+Posted 9 years ago
+
+· 54th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+we used exclusively A3DAPS (generally 7 of the 64 views), training with a 7 layer model on individual views and then combining the views using a separate model.
+Ensemble: our logistic regression also incorporated some home-brewed algorithms (using morphology and transforms) which added predictivity in some cases over the ML results.
+VGG16 was hard to use on my desktop, it crashed often unless we throttled back the batch size significantly
+we had som e success training multiple zones together using left right symmetry
+feeding all views at once also crashed my desktop (16GB of RAM), I would appreciate feedback how people made that work.
+I am surprised that some contestants had success with 100 x100 crops. we generaly needed to go 225-300 wide depending on the zone and view
+Our model seemed to work very well on 11 zones and poorly on 6 zones: arms(4), groin, and upperchest. The arm regions were noisy. I would be interested in strategies for those zones. We tried to rotate all arms to vertical but saw no improvement. Did anyone use gender recognition to facilitate groin and upperchest?
+Did anyone use cross-zone models? In the training set there was a slight inverse correlation among zones (ie a passenger with contraband in 2 other zones was less likely to have it in a third zone)
+
+reply
+Reply
+Oleg Trott
+
+Posted 9 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+5
+more_vert
+
+My CV was 0.032-ish (No subject was in multiple CV folds, of course).
+
+The big surprise in Stage2 was the guy with massive dreadlocks, like no one had in the training dataset. They looked a lot like some of the bombs in the training scans instead, except for the fact that they adjoined his head. My model was understandably suspicious. I had calculated that that would cost me 0.01 on the score, and it seems like it did.
+
+If I could have seen the Stage2 data for just 10 minutes, before finalizing the model, I would have reduced the confidence of zone 6 & 7 predictions, and negated most of the 0.01 damage, but the predictions are supposed to be fully automatic (or such was my understanding).
+
+reply
+Reply
+James Requa
+
+Posted 9 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+Congrats Oleg on placing 5th in this comp, thats very impressive!
+
+Glad you mentioned about this guy and that I'm not the only one who had issues with it. The dreadlocks were the main culprit for pretty much all of my false positives in zones 17, 6 and 7. My model also had problems with the guy with the suspenders near the metal clips (zones 8 & 10). Like you say, if this wasn't a two stage comp I would have made some adjustments to my model's sensitivity/threat thresholds to mitigate this but since I didn't anticipate needing to do this in the model upload so I couldn't make those changes.
+
+Oleg Trott wrote
+
+My CV was 0.032-ish (No subject was in multiple CV folds, of course).
+
+The big surprise in Stage2 was the guy with massive dreadlocks, like no one had in the training dataset. They looked a lot like some of the bombs in the training scans instead, except for the fact that they adjoined his head. My model was understandably suspicious. I had calculated that that would cost me 0.01 on the score, and it seems like it did.
+
+If I could have seen the Stage2 data for just 10 minutes, before finalizing the model, I would have reduced the confidence of zone 6 & 7 predictions, and negated most of the 0.01 damage, but the predictions are supposed to be fully automatic (or such was my understanding).
+
+reply
+Reply
+4 more replies
+arrow_drop_down
+Sukjae Cho
+
+Posted 9 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+At first, I went through aps images and I felt that many threats seem to be hard to find, so I decided to go with a3d.
+I used APS to identify each person and make train/val set - I manually annotated a few persons at first and let NN to classify the person. But later I found that PCA can do same thing easily from discussion board :(
+
+When I tried to feed a3d data, the data size was too big - so I scaled down to 1/4 on each dimension and cut down mostly empty areas on front/back/side/top). I could see the threats even after 1/4 scale, so I assumed that 1/4 dowscaling doesn't reduce the accuracy much. And I adjusted vertical scale little bit for each image so that the head sits on similar position(no ML, just simple image processing). Even after scaling down, only 2-3 batches fit into 1080Ti.
+
+Next, I fed the data into resnet-like 3D convolution. All data is fed to 3 blocks of identify block. Then output is splitted into 17 zones(with some overlap) and connected to per-zone 3D CNN(two blocks of identify block). It is quite simple network with not much parameters, so it just takes 10 minutes per epoch and the loss stablized around 80-130 epochs. Interesting thing is that I tried to share same per-zone network for symmetric zones(like left arm and right arm), but it came out worse. I think keeping separate network for two sides made some ensemble effects.
+
+I used basic augmentation like rotation, zoom, shift, flip left-right.
+
+I tried to separate each body part and put each part into the network, but it did much worse. I guess it's because NN losses context of body and have trouble finding whether the thread is the part of body or not.
+
+I didn't try much other experiments due to lack of time/resources. In hindsight, I wish I put little bit more time.
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing! How did you "split the data into 17 zones with some overlap"? You're not referring to segmentation, do you?
+
+reply
+Reply
+Sukjae Cho
+
+Posted 9 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+It's not segmentation, but just trick to reduce computation since 3D convolution requires a lot even at 1/4 scale.
+After 3 resnet block for the whole body, output dimensions are like 10(front-back) x 12(left-right) x 18(foot-hands) x # of last layer filters. I just slice this output to 17 zones - for example, I sliced it like x[2:6, 2:4, 0:1, :] for left feet, so this per-zone CNN only see small area only on center-left-bottom part.
+
+I think the network will eventually figure out the area of interest even if I didn't use this per-zone network, but it will require network with much more capacities and more training time.
+
+reply
+Reply
+Murray Miron
+
+Posted 9 years ago
+
+· 46th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I used both the .aps and .a3daps files for a public leaderboard score of 0.09559, and a private score of 0.2 -- I tried retraining with the additional 100 images that were used as the test set for stage 1 (I had some complications that demanded my attention, so I didn't get a chance to do that before stage 1 ended), but only hit 0.189 as a late submission with them.
+
+Like JamesThornton, I segmented the input images into "zone plates." I ended up discarding most of the input data though, which in hindsight was a major mistake I think; for each passenger/subject, I cut the image off at the top of their hands and used proportional arithmetic to slice their body up in to zones (variable heights and all.) I used three frames for each zone: front facing pose, back facing pose, and one side facing pose. I also mirrored the back facing pose so that the same arithmetic could be used (the right arm, for example, was in the same place of the input image for both the front and back poses that way). I also randomly flipped the images horizontally during training as part of the transformations.
+
+The final input to my net was two 240x180 images (one for each file type) composed of three 80x180 plates stacked vertically. At the time that seemed like a good idea, because it captured enough of a view of every zone to get a good glimpse of a threat if it was present; I'm thinking now that the disadvantage to it is that as the input data passed through the net, it may have made things too sensitive to possible threats -- I'm just pondering the behavior of the final softmax layer and suspecting that it may have been a better idea to include more "threat free" portions of the input images to pull the output of the softmax toward the most likely option (most zones had no threats.) I may be entirely wrong, who knows.
+
+I used the convolutions from two Xception nets, each devoted to one file type, and concatenated their pooled output before applying a final softmax layer for a binary classification. I didn't clip the output, I just let the architecture say there was a 100% chance of a threat being present if it wanted to. I don't know if that hurt my score or not (probably did by quite a bit, lol.)
+
+I wish I had enough experience to provide more lessons than I can, but I'm hesitant to offer advice given that I'm still learning myself. I hope this information is useful, and I'd like to sincerely say that I've been incredibly impressed by the Kaggle community: you folks are great, and I'm privileged to have competed with you all :)
+
+Edit: I just tried clipping my submission file and re-submitting it, and it didn't make much of a difference (hit 0.17 instead of 0.18). I guess my architecture did it's job pretty well, at least.
+
+reply
+Reply
+emergent complexity
+
+Posted 9 years ago
+
+· 52nd in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+I started with zone segmentation from the very beginning. The main reason for this is I've been an engineer for a long time but have only recently gotten into ML. I don't have a lot of tools in the ML toolbox but I can work through an engineering problem like segmenting an image (though a lot of that was new too!). Also I thought I might have had a puncher's chance at doing well because I figured not a lot of teams would spend time on meticulously segmenting the zones. I really didn't know how else to proceed but my solution certainly evolved as I went along.
+
+TL;DR - I did a reasonable job at segmenting the zones
+
+For my first segmentation attempt I took the max point of all slices in the dataset and tried to hand-curate the zones. I didn't like those results so then I decided if I could determine a few critical points, namely where the torso began (at the groin) and ended (at the neck) along with the torso width I could assume a universal body proportion and accurately segment the zones. I was able to determine the points pretty easily with the skimage library and it did seem like most people had similar relative proportions. Several caveats: 1) an individual could be off center on either floor axis which required an adjustment (this could be determined by looking at the center point of slices 0,8 and 4,12), 2) some subjects had excessive…um…girth so that would require an adjustment across slices and finally 3) by observing scanners at airports, I concluded that the scanner would start slow, speed up, then slow down again which required a further adjustment. To all of this, I added some padding for each zone and it seemed I had a pretty robust zone segmenter - it even looked good in the new stage 2 dataset.
+
+TL;DR - Used Keras' TimeDistributed layer with InceptionV3 freezing the first 172 layers and adding an LSTM and dense layer at the end. One classifier for zones 6,7,8,10-16, one for the arm zones and one each for 5, 17 and 9. Weighted threats 90/10.
+
+My model was relatively simple and I never experimented with anything else. I essentially viewed the input as images across time (ie. video). So I used Keras' TimeDistributed layer with a pre-trained Imagenet model (VGG16 and InceptionV3) fed into an LSTM to a dense layer and finally to a binary result. At this point it was all manual experimentation. I tried different slices in each zone, different image input sizes, different sizes for LSTM and dense layer and playing with un-freezing various layers in the pre-trained models. At first I did not fully segment the arm and leg zones (for ex. zones 11, 13, 15 were one classifier) but ultimately I achieved a nice jump on the leaderboard by segmenting the legs so that reinforced the idea, perhaps incorrectly, that segmenting was the way to go. In the end I used 150x150 size images, with 9 time slices (save for 5, 17 and 9 which had less) and then used InceptionV3 in the TimeDistributed layer with the first 172 layers frozen and the rest trainable. I weighted threats 90/10 in gradient updates since they were so much less prevalent. I discovered the symmetry trick so I started pairing zones (like [6,7], [8,10], [11,12], etc.) by flipping horizontally. To additionally augment, I flipped the temporal axis. Then I thought why not combine more zones? So I did all the leg zones in one classifier and all the torso zones. I kept moving up in the LB so finally I just did every 9-slice zone in one giant classifier and started flipping vertically to additionally augment. The end result: one classifier for zones 6,7,8,10-16, one for the arm zones and one each for zones 5, 17 and 9. I reached 0.108 on the public LB. I discovered all this combining at the end so I think I could've improved that if I had more time to train.
+
+I thought I had something with the mega-classifier. It allowed me to greatly augment the data and I figured I was relatively immune to new people being introduced in stage 2 since zone segments I would think lack landmark features and by using all the zones together and flipping them around the network could focus on the threats. One glaring problem with segmenting the zones is many of the threats seemed to span more than one zone even though they were labelled for one zone. So I'm sure that confused the network in that it maybe only identified a threat when it was in the center.
+
+My stage 2 results more than doubled. Bob Marley and suspender-dude didn't help. Also in my brief manual inspection, it seemed like there were new, subtle-looking threats that weren't in the stage 1 data. I also didn't account for mislabels by pulling back any 1.0 predictions to 0.999. Live and learn. This competition was a ton of fun though and looking forward to the next one!
+
+reply
+Reply
+Alexander Popov
+
+Posted 9 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Congratulations to winners,
+thanks to all sharing their approach!
+
+My approach was binary classification with a separate set of CNN models for each zone-view.
+Classifier models were fed with zone segments cropped from a3daps views.
+Cropping coordinates were created by Unet segmentation models which I had to train.
+For this I annotated 0,16,32 and 48-th views from 625 images.
+
+To combine models for different views of same zone segment I trained Xgboost logistic regression models.
+
+I used only 0,3,29,16,32,35,48 and 61 views, not all of them in each zone.
+Classifiers were Inception V3, Densenet161 and Resnet152.
+
+I also experimented with mosaic of 2 and 3 views for some zones.
+No ensembling of final models nor multi-fold validations.
+
+Stage 1 best score was 0.1074 with corresponding Stage2 of 0.1578.
+
+Segmentation worked pretty well on both stages.
+Classification was a real challenge.
+The hardest zones were 2 and 4 with local validation scores of 0.156 and 0.171 respectively.
+The easiest zones were 5 and 17 with 0.045 and 0.012 scores.
+
+If I have time I would like to try approach close to Moejoe's and make some late submissions.
+I very much appreciate the ideas behind this much more elegant and effective approach.
+
+reply
+Reply
+Wensu
+
+Posted 9 years ago
+
+· 64th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Alexander, Thanks for sharing your experience. I also used a segmentation approach with opencv which is not an effective way but works. I'd like learn from others to improve my approach. You used Unet segmentation models, could you explain a little further about this model and if you can provide any references? Thank you.
+
+reply
+Reply
+Alexander Popov
+
+Posted 9 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Wensu,
+This is the original paper regarding Unet:
+https://arxiv.org/pdf/1505.04597.pdf
+
+As for me, I adapted Unet segmentation code from Carvana Image Masking challenge posted here:
+https://www.kaggle.com/c/carvana-image-masking-challenge/discussion/37208#latest-222649
+
+I created very simple masks from my annotations.
+
+reply
+Reply
+Wensu
+
+Posted 9 years ago
+
+· 64th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Hi Alexander, thank you very much for the references you provided.
+
+reply
+Reply
+Shiv Gowda
+
+Posted 9 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I participated in this competition for completing the Udacity Nanodegree capstone project requirement, you can find the full report here.. In summary, my solution involved these two steps.
+
+Detect head, hands, groin and threat bounding boxes using TensorFlow Object Detection API
+Predict Body Zone of a threat based on the bounding boxes of a threat relative to the frame number, head, hands and groin. I attempted this in two ways: A supervised learning method using XGBOOST. A custom algorithm which needed only a few ratios to be tweaked.
+
+Overall it was good learning experience, it did however take a lot of time.
+
+reply
+Reply
+Suchir Balaji
+
+Posted 9 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I posted about this in more detail here, but the TL;DR is:
+
+trained a model to compute segmentations of the threats given aps/a3daps images (hand-labeled the training data)
+trained a model to compute segmentations of the zones given depth maps (generated synthetic data with depth maps / ground truth to train, used a3d to get real depth maps)
+trained a model that takes in the threat / zone segmentations from 16 angles and outputs the final predictions for each zone
+reply
+Reply
+Branden Murray
+
+Posted 9 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I only ended up using the APS images.
+
+Bounding Box
+
+I spent a good amount of time annotating the zones in the front view of the images. I then used these annotations to train a bounding box model to predict where each zone was. I didn't want to take the time to do this at first, but the variance in the height/width of the subjects and the fact that some subjects held their arms at different angles led me to think it would be beneficial. I also annotated the locations of a subject's ankles, knees, elbows, shoulders, wrists on the front and side images. The reasons for this is that I wanted to align people's limbs so they they were all as vertical as possible.
+
+Subject Identification
+
+I realized early on that there were a limited number of subjects and that the subjects in the Phase 1 test set all appeared in the training set. I knew that this would cause overfitting, and sure enough I noticed a massive difference in models trained using proper validation and those that did not. Without proper validation I was getting < 0.04 on the Public LB. Using proper validation and the same architected I was getting ~0.17 on the Public LB. I ended up with 24 different subjects.
+
+Models
+
+For inputs, I concatenated the APS angles into a single 13 images x 1 image (I excluded 3 angles where the zones couldn't be seen) array. I trained 2 different models: one where each image was reduced to 96x96 pixels, and another that was 128x128 pixels i.e. the final images were 1248x96 and 1664x128. As mentioned in the Bounding Box section I rotated the limbs so that they were vertical in each image to account for the fact that people had their arms/legs as different angles. My architecture ended up being the following:
+
+Conv2D(16, 3x3)
+Conv2D(16, 3x3)
+MaxPooling2D(2x2)
+
+Conv2D(32, 3x3)
+Conv2D(32, 3x3)
+MaxPooling2D(2x3)
+
+Conv2D(32, 3x3)
+Conv2D(32, 3x3)
+Conv2D(32, 3x3)
+MaxPooling2D(2x2)
+
+Conv2D(32, 3x3)
+Conv2D(32, 3x3)
+MaxPooling2D(2x2)
+
+Conv2D(32, 3x3)
+Conv2D(64, 3x3)
+Conv2D(64, 3x3)
+MaxPooling2D(2x2)
+Dropout(0.5)
+
+Conv2D(64, 3x3)
+Conv2D(128, 3x3)
+Conv2D(128, 3x3)
+MaxPooling2D(3x3)
+Dropout(0.5)
+
+Flatten()
+
+Dense(512)
+Dropout(0.5)
+
+Dense(1)
+
+Anyhow, all I have time for now. I'll hopefully add a bit more detail soon.
+This ended up being much deeper than my original model trained without using proper cross-validation.
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for the writeup!
+
+I rotated the limbs so that they were vertical in each image
+
+How did you do that? Did you rotate the whole picture to get everything straight on average? Or did you cut up the people in separate limbs? Or did you stretch and skew the images? Or more advanced?
+
+reply
+Reply
+Branden Murray
+
+Posted 9 years ago
+
+· 16th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Using the right forearm as an example, I had a model which identified the point in the front and side images where the wrist and elbow were. I then used my bounding box model to identify the where the forearm was and cropped out the rest of the image. Then using the point locations of the wrist and elbow and using a bit of trigonometry I calculated how much I needed to rotate each image so that the forearm was vertical.
+
+reply
+Reply
+kaggle446
+
+Posted 9 years ago
+
+· 8th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My winning solution was an ensemble of 11 models. All models are end-to-end, i.e., they take as input 16 images per subject and spit out 17 probabilities per threats. I did not use any pretrained model or weights. All models are hand-crafted CNN based models. All models were trained on only one Titan X gpu.
+
+Data pre-processing
+
+I only used APS format.
+For most models, we down-sampled the dataset to 256 by 330
+We also rotate images 90, 180 and 270 degrees and train separate models on the rotated dataset.
+For couple of models we used the original 512 by 660 images and the rotated dataset.
+Global zero-mean and unit-variance normalization were used.
+
+Data Augmentation
+We perform different image augmentations including: rotation (10-15 degrees), width and height shift (10-15%), shear, zoom (10-15 %) as well as random erasing [Ref1]. I tried to use brightness augmentation but the models were completely confused with any changes in the brightness so I dropped it from augmentation.
+
+Architecture
+Model architecture as seen in the figure is basically a conv2D to extract features from 16 image slices one at a time, flattening features, average over 16 image slices and then generating 17 Sigmoid outputs (one per zone). I did not know about the MVCNN paper but it seems there is similarity with that method.
+
+Insights
+Random erasing augmentation provided some improvements. Building separate models on 90,180,270 rotated dataset was also very effective. It is also better to use the original dataset as opposed to the down-sampled data. Although, it is more time consuming to train.
+
+Ref1
+Zhun Zhong, Liang Zheng, Guoliang Kang, Shaozi Li, Yi Yang “Random Erasing Data Augmentation”
+
+architecture.png
+reply
+Reply
+yaoqinchuan
+
+Posted 8 years ago
+
+arrow_drop_up
+0
+more_vert
+
+hello,I am working on this problem using your tips but changed the net architecture,so I want to compare our result.can you share your code?
+
+reply
+Reply
+Nathaniel Maddux
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+The description of my cylindrical coordinates based approach is posted in Kernels, and includes a link to the complete solution on github.
+
+reply
+Reply
+Anthony
+
+Posted 9 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+I used two networks, one using about 15% of training data to classify threats, and the other had about 1% of training data to classify categories. I used an IoU metric to match the location of the detection. So in total 2 resnet networks trained on a gtx 1070. Only data augmentation was horizontal flips. and only a3daps images. I think the approach could yield a much better result with more of the training data used and more time to refine the model.
+
+reply
+Reply
+Bastiaan Bergman
+
+Posted 9 years ago
+
+· 38th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+This seems interesting, thanks for sharing! What do you mean with classify threats versus classify categories? What is the difference? And what did you do with the other 84% ot the training data?
+
+I got a great improvement by using random crop and zoom, which I believe has to do with the image reduction I applied. You may see a similar gain with that.
+
+reply
+Reply
+Oleg Trott
+
+Posted 9 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+… Training separate models, one for each zone is very suboptimal. It's easy to see that with the following argument:
+
+If you have ankle-strapped guns in the training dataset, the model that looks at ankles will learn to recognize them. However, if forearm-strapped guns only occur in the test dataset, they will be gratuitously novel to the model that looks at forearms. In other words, you won't transfer knowledge between zones as well as you should.
+
+reply
+Reply
+Tim Anderton
+
+Posted 9 years ago
+
+· 66th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+That argument only applies if what is going on is that the network learns to detect threats and not that the network learns to detect normalcy. It is my interpretation of my own models that they were in fact doing the later and not the former.
+
+reply
+Reply
+3 more replies
+arrow_drop_down
+Oleg Trott
+
+Posted 9 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I wonder how much time the other top-8 teams' models need for training and prediction, respectively?
+
+reply
+Reply

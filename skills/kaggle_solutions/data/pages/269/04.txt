@@ -1,0 +1,369 @@
+url: https://www.kaggle.com/c/landmark-recognition-challenge/discussion/57896
+fetched: 2026-12-15
+chars: 8502
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Our solution [4th place] — Google Landmark Recognition Challenge
+Our solution [4th place]
+
+Google Landmark Recognition Challenge
+
+Solution Writeup · 4th place
+
+Step 1: Training a usual CNN
+
+We just trained a lot of different models: ResNet34, ResNet50, ResNet101, ResNet152, ResNeXt101, InceptionResNetV2, DenseNet201.
+
+Some of them were training with 15k classes. Random 224x224 crops, resizes, scales, shifts, rotates, flips were used for augmentation.
+
+Pavel Pleskov firstly used 128x128 crops and then increased crop size up to 256x256. CNN's were training using fast.ai until accuracy on validation does not become 0.975. He did not use classes with less than 10 samples (the number of remaining classes was eight thousand).
+
+However, it is not enough to train a lot of CNN's and merge their predictions in this competition. There are a lot of challenges:
+
+Classes with one or two samples in the train dataset
+Images from Google Landmark Retrieval Challenge in the test dataset
+Non-landmark images in the test dataset
+
+Step 2: Recognizing landmarks from retrieval challenge
+
+We used a separate CNN (based on ResNet50) classifier to separate images with landmarks from this competition and from retrieval challenge. A simple heuristic improved our score: if is_from_another_competition_probability > 0.95: confidence *= 0.1;
+
+Step 3: Recognizing images with no landmark
+
+Another separate binary classifier (based on ResNet50) trained on Open Images & train data. The heuristic was the same as in step 2.
+
+Step 4: Few-shot learning
+
+We found a simple technique to improve the score of any of our neural networks:
+
+Extract features from hidden layer
+For each image from test set find K closest images from train set (K=5)
+For each class_id we computed: scores[class_id] = sum(cos(query_image, index) for index in K_closest_images)
+For each class_id we normalized its score: scores[class_id] /= min(K, number of samples in train dataset with class=class_id)
+label = argmax(scores), confidence = scores[label]
+
+Step 5: kNN with features from local crops
+
+We extracted 100 augmented local crops from each image. Crops with no landmarks were removed (using CNN from step 3). Then, we used the technique described in step 4 with K=20 independent for each local crop from query image (this is an image from test dataset). After that procedure, for each image from test set we got a set of local crops (up to 100) and a list of pairs (label, confidence) for each crop. For each class_id we computed its score as a sum of 5 - class rank for each crop. Class rank means the position of this class_id in the sort order of pairs (label, confidence). If at least one class rank was 5 or more, then we reset the entire sum. Thus, based on this technique we were able to choose approximately one thousand examples with high confidence in our prediction.
+
+Merging:
+
+One of the biggest challenges in this competition was how to merge predictions from different models and how to set confidence score correctly. We used several heuristics:
+
+Compute confidence score for each label using predictions from steps 1-4 as follow: score[label] = label_count / models_count + sum(label_confidence for each model) / models_count. Here label_count is a number of models where the prediction with max confidence is equal to the label.
+We also used each prediction from step 5 with confidence = 1 + confidence_from_step_5 / 100
+
+Slight leakage:
+
+The test set has a slight leak: many of the images have a name starting with "2016-" or "2017-". For example 2017-02-23.jpg. There are no such names in the train dataset, so our assumption was that these images contain no landmark. We tested our hypothesis but the score became worse. Then, we found that a simple heuristic could slightly improve our score: if confidence < 1 and name is leaky: confidence *= 0.1
+
+Authors
+Pavel Pleskov
+
+ppleskov
+
+Pavel Ostyakov
+
+pavelost
+
+arrow_drop_up
+80
+Share
+more_horiz
+Citation
+
+Pavel Pleskov, Pavel Ostyakov. Our solution [4th place]. https://www.kaggle.com/competitions/landmark-recognition-challenge/writeups/ods-ai-pablos-our-solution-4th-place. 2018. Kaggle
+
+comment
+19 Comments
+3 appreciation comments
+Hotness
+
+Posted 9 years ago
+
+arrow_drop_up
+12
+more_vert
+
+Special thanks to fast.ai library for providing great infrastructure for training any classification CV model
+
+reply
+Reply
+Jeremy Howard
+
+Posted 9 years ago
+
+arrow_drop_up
+6
+more_vert
+
+You're welcome! Thanks for using it :)
+
+reply
+Reply
+Aniket Ketkar
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Great work!
+
+Can you elaborate on: For each class_id we computed: scores[class_id] = sum(cos(query_image, index) for index in K_closest_images) - what led to your choice of cos?
+
+reply
+Reply
+Pavel Ostyakov
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+It is a common practice to use cosine similarity in this case. Another approach is to use euclidian distance, however, it usually works worse.
+
+reply
+Reply
+Eric
+
+Posted 9 years ago
+
+· 28th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Pavel over all models: ResNet34, ResNet50, ResNet101, ResNet152, ResNeXt101, InceptionResNetV2, DenseNet201. which one performed better? And what kind of hardware did you use? You mention that you had access to fast.ai. Was it just using the library or hardware machines? Thanks again for all your feedback.
+
+reply
+Reply
+Jukka Peltomäki
+
+Posted 9 years ago
+
+· 13th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Very interesting! Especially the non-usage of landmark specific methods, such as DELF. Thank you for sharing.
+
+reply
+Reply
+Wesam Elshamy
+
+Posted 9 years ago
+
+· 66th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks @Pavel for sharing your solution.
+
+In Step 2. If an image in the test set of this landmark recognition challenge contains a landmark that's not one of the 15k landmarks in the training set, shouldn't you label it as no_landmark? In this case, Step 2 would not be necessary because Step 3 would do the job.
+
+reply
+Reply
+Andy Penrose
+
+Posted 9 years ago
+
+· 86th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks for sharing! Out of interest, before merging, what was the relative performance of the individual CNNs on this challenge?
+
+reply
+Reply
+
+Posted 9 years ago
+
+arrow_drop_up
+2
+more_vert
+
+between 0.08 and 0.12 with TTA
+
+reply
+Reply
+soywu
+
+Posted 9 years ago
+
+· 54th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing!! I think the technique like "probability > 0.95: confidence *= 0.1" is highly unreliable, did it help on private lb too?
+
+reply
+Reply
+Pavel Ostyakov
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Yeah, it helps as well as on public lb
+
+reply
+Reply
+Eric
+
+Posted 9 years ago
+
+· 28th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing and well done. Agree that it was challenging to aggregate score from different models. The key part was to detect non landmark images. .. Well done. By how much roughly your prediction improved using the open iamges dataset?
+
+reply
+Reply
+Pavel Ostyakov
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Not too much in the final ensemble. About 0.003 on both public and private LB.
+
+reply
+Reply
+Eric
+
+Posted 9 years ago
+
+· 28th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks Pavel. By any chance, would it be possible to have access to your code in github?
+
+reply
+Reply
+ohadlights
+
+Posted 9 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks for sharing!
+
+Can you say what were your computation resources? number of GPUs for example. roughly speaking…. 2/10/50? ;) How many were used to train each model?
+
+reply
+Reply
+Pavel Ostyakov
+
+Topic Author
+
+Posted 9 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+We used approximately 8 GPU and 1-4 for training each model
+
+reply
+Reply
+Appreciation (3)
+Arunkumar Venkataramanan
+
+Posted 8 years ago
+
+· 308th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+That's a nice algorithm too. Thanks
+
+Hector Sosa
+
+Posted 9 years ago
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing.
+
+Renan Gomes
+
+Posted 9 years ago
+
+· 254th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thank you for sharing!

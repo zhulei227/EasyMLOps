@@ -1,0 +1,641 @@
+url: https://www.kaggle.com/c/MusicHackathon/discussion/2242#12821
+fetched: 2026-12-15
+chars: 19911
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Code/approach sharing — EMI Music Data Science Hackathon - July 21st - 24 hours
+Code/approach sharing
+
+EMI Music Data Science Hackathon - July 21st - 24 hours
+
+Solution Writeup · 18th place
+
+First, thanks to organizers, it makes a lot of fun to work in such short time line, without need to invest much time in competition!
+
+Feature genearation(very simple):
+
+1. Use (artist id, user id) from each train/test entry to get features from words.csv, and user id to get features from users.csv, then join it
+
+2. Find for (artist_id, user_id) set of ratings in train.csv, and use it mean/max/min/median as feature for each train/test entry (removing rating of curent entry)
+
+Make same, but agregating by artist_id, and user_id separately.
+
+Model: apply r gbm (gradient boosted trees) with some parameter tunning by hand.
+
+Uploaded: main.py (feature genearation, alot of dumb/simple code), train_gbm.r (model building)
+
+Author
+Vlad Gusev
+
+xmvlad
+
+arrow_drop_up
+19
+Share
+more_horiz
+Project Files
+table_chart
+main.py
+get_app
+table_chart
+train_gbm.r
+get_app
+Download All
+Citation
+
+Vlad Gusev. Code/approach sharing. https://www.kaggle.com/competitions/MusicHackathon/writeups/vlad-quant-code-approach-sharing. 2012. Kaggle
+
+comment
+31 Comments
+Hotness
+Martin O'Leary
+
+Posted 14 years ago
+
+· 3rd in this Competition
+
+arrow_drop_up
+14
+more_vert
+
+If anyone's still interested, I've written up a blog post with a description of my methods, and posted code on GitHub.
+
+reply
+Reply
+Steffen Rendle
+
+Posted 14 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+[quote=Jason Tigg;12628]
+
+@linus. Thats interesting, I was tempted to use Steffen's library but noted the license was not for commercial use, which I reckoned this competition was due to prize money being involved. Would love to hear Steffen's view on its use in this and future competitions.
+
+[/quote]
+
+ 
+
+@Jason, linus, and others: I see participating in a Kaggle challenge as non-commercial and academic -- even if prize money is involved. So, as a contestant, feel free to use libFM in Kaggle challenges. Please acknowledge the software if you use it and/or publish results. I am also very interested to hear about your results (esp. successes), so please drop me an email if you end up e.g. in the top10 of a contest using libFM.
+
+There might be an issue with some of the Kaggle challenges that require the winning teams to transfer rights about source code, intellectual property, etc. to hosts, companies, etc. For sure, you are not allowed to grant licenses to use libFM to others or distribute libFM's source code. For sure, you can distribute your (own) pre/post processing scripts, parameter setup, method description, etc. but not the libFM software itself. But these things also affect many other software such as Matlab, SAS, Excel, etc. So this should be a common issue -- not only with respect to libFM.
+
+
+
+
+reply
+Reply
+linus
+
+Posted 14 years ago
+
+· 2nd in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Congratulation to the Winning Team! and Thanks for this wonderful competition! I think it was very exciting and thrilling.. last several minutes' submissions..
+
+My best approach is a combination of latent factor models and boosting trees. For latent factor model, I used Steffen's libFM (thanks Steffen ) with features in train.csv. I'm not an expert of collaborative filtering models so I used very simple setting, a 0-1 matrix with 3 '1' in each row. The result is fairly good in my opinion, about 15.18 for MCMC, 15.2 for SGD and ALS. This is my benchmark to improve on. I believe people who are familiar with libFM can get a better result out.
+
+Features in user.csv and words.csv are put in a boosting trees machine (thanks Friedman) then. Due to the limited time, I haven't fully tuned this part very well. I guess people will all have better result if given more time. And with additional post process, my final is about 13.25.
+
+The Hackathon game is very short and time limited, so It's crucial to be familiar with your tools (like R python etc.) as not to try and look up every command on Internet (like me) thus made less mistakes. That is what I learned from this game.
+
+Hope to see your approaches and wish everyone had a good game :)
+
+reply
+Reply
+kevin
+
+Posted 14 years ago
+
+· 7th in this Competition
+
+arrow_drop_up
+6
+more_vert
+
+Thanks for organizing this.  Lots of activity in the last couple of hours of the competition, I went to bed comfortably in third and dropped down to eighth by the time I woke up.
+
+There were no special features in my approach mainly using the raw numbers or switching to a categorical variable from the provided files. The three main improvements were:
+
+1) using a lasso regression (L1 optimization) to find the weighting of the features, which improved generalizability over straight least-squares regression.
+
+2) breaking the problem up by artist and finding the optimal weights for each artist separately.
+
+3) structuring the features in such a way which effectively created a decision tree-like structure.
+
+ 
+
+Had a couple more ideas but don't like pulling all nighters any more.  Data viz was also a fun aspect, and at least I have a second chance to this competition.
+
+ 
+
+ 
+
+reply
+Reply
+zacstewart
+
+Posted 14 years ago
+
+· 119th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+I didn't get my model trained in time, but I'm rather proud of my data cleanup scripts. I was going to use gbm on the training set joined to users by user and words joined by (artist, user). I wrote a couple sed scripts to clean up and standardize the users and words sets. My whole setup is here:
+
+https://github.com/zacstewart/kaggle_musichackathon
+
+reply
+Reply
+Steffen Rendle
+
+Posted 14 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+[quote=wcbeard;12753]
+
+To Zstats or anyone else who's familiar with LibFM, how do you format the test data? My idea is that a CSV row 40,0,0,1 (for example) gets formatted as
+
+1 0:40
+if 1 is the label, but when using the included triple_format_to_libfm.pl script, it gives an error when I don't include the target parameter on the test file. Am I just supposed to create a column of 0's and pass that as the target column? I.e., does a test row 2,0,1 (no label) get converted to
+
+0 0:2 2:1
+
+Thanks
+
+
+[/quote]
+
+The test dataset should have the same format as the training set and has to include the target. For validation purposes you typically have the target and libFM will report meaningful error/quality measures. For test data you don't have the target, so you have to choose a random/constant dummy target -- for sure, the error/quality on the test data reported by libFM won't have any meaning with randomly/constant chosen targets.
+
+If you use the convert script: Note that you should convert training and test file in one run (see the manual).
+
+(BTW: The libFM data format is the same as in libSVM or SVMlight.)
+
+reply
+Reply
+liwo liht
+
+Posted 14 years ago
+
+· 10th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Hi,
+
+That was fun! Here is what I did.
+
+I joined data from train/test.cvs with data fro user and words where possible.
+Added two features reflecting the ratings a user gave for other tracks (these features had high influence)
+Converted some categorial features to numeric using a plausible ordering (like for OWN_ARTIST_MUSIC)
+Used random-forrest (also experimented with gbm but without good results) both from R.
+Had individual model for each artist
+reply
+Reply
+zenog
+
+Posted 14 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+3
+more_vert
+
+Thanks to the organizers, and thank you Vlad and Kevin for sharing your approaches.
+
+Here is what I did:
+
+Preprocessing:
+Just use (user, song, rating) information.
+
+Models:
+Use SVD++ and BiasedMatrixFactorization from MyMediaLite.
+https://github.com/zenogantner/MyMediaLite
+
+How I understood the data description, the implicit feedback information used by SVD++ should have not helped, but somehow SVD++ was still better than the plain MF. Not sure why -- maybe I did not invest enough time for hyperparameter search.
+
+Averaging results helped a bit, but not much.
+
+I know, kind of lazy, but I did not want to spend the whole weekend on it ;-)
+
+Congratulations to the top-performing teams -- interested to hear about your approaches.
+
+reply
+Reply
+Steffen Rendle
+
+Posted 14 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+[quote=Zstats;12734]
+
+Hi, Steffen--
+
+ Since you are Dr. LibFM, would you be able to comment on how many factors (-dim parameter) you used and what -init_stdev parameter you used? I'm really intrigued by factorization machines, but I seem to have consistent bad luck when applying them... (Probably my choices of parameters are not very smart...) Do you have a particular method for deciding these parameters when you go into a new project, or do you do a formal or informal grid search for them?
+
+[/quote]
+
+ 
+
+My best submission has dim=1,1,16 (i.e. k=16), and I use MCMC with -init_stdev 0.5. About selecting "k" and "init_stdev":
+You can chose K and init_stdev by any holdout method (e.g. cross-validation). For K you can start with small values, and increase it (e.g. doubling it). I typically chose init_stdev first and keep it fixed as it mostly is quite stable for different K, features, etc.
+
+There are some general remarks about how to tune FM parameters in the article "Factorization Machines with libFM": http://dl.acm.org/citation.cfm?doid=2168752.2168771 (You will be redirected to a free copy of this article if you follow the download link of "Factorization Machines with libFM" on http://cms.uni-konstanz.de/informatik/rendle/pub0/)
+
+Besides good choices for dim and init_stdev, for sure it is important to put good features/data in the model.
+
+reply
+Reply
+Jiefei Li
+
+Posted 14 years ago
+
+· 11th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+Thanks for organizing this. It's a very great competition.
+My approach: I normalized the rating，rate = (rate - mean)/stdev, then used the libFM MCMC to model the train.csv, and I get 3 models(only use users.csv、only use words.csv、both use users.csv and words.csv). Finally, I averaged the 3 models to get the 13.59.
+
+reply
+Reply
+Steffen Rendle
+
+Posted 14 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+My approach is a Factorization Machine with MCMC inference. My features are pretty simple: nothing from user.csv, only user and track from train.csv/test.csv and all columns from words.csv.
+
+A single FM model as described above gives an RMSE of 13.30247 (private) / 13.27369 (public). My final score is an ensemble of a few variations of this model.
+
+I guess, I should have invested some more time in feature engineering...
+
+reply
+Reply
+Ed Ramsden
+
+Posted 14 years ago
+
+· 39th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+I ultimately used a simplified Netflix-style SVD on the user ratings of the different tracks (Ratingij = UserVectori DOT TrackVector_j. ) A 200 features came in at 15.31.
+
+Amazingly, results kept improving (albeit very incrementally) as I increased the number of features all the way up to 200, which surprised me since users typically only had a few (3 or 4) ratings to input to use for training phase.
+
+I also tried a version of Slope0 which didn't do too badly (17.37) considering the simplicity.
+
+A regression model I built on the numeric responses in the user-survey file was so bad in cross validation that I didn't even bother to runoff a submission. Did anyone else have any luck with leveraging the user-survey data?
+
+reply
+Reply
+Vlad Gusev
+
+Topic Author
+
+Posted 14 years ago
+
+· 18th in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+yuenking, there was code to replace -1 with NA's, at R script, but imporvement was just slightly better (in magnitude of measurment error) so i removed it completely.
+
+reply
+Reply
+Sari Nahmad
+
+Posted 12 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hello Vlad! Would you mind posting what the python output data looked like (what variables it had)?  I'm trying to understand what you did in python. ThankS!
+
+[quote=Vlad Gusev;12619]
+
+First, thanks to organizers, it makes a lot of fun to work in such short time line, without need to invest much time in competition!
+
+Feature genearation(very simple):
+
+1. Use (artist id, user id) from each train/test entry to get features from words.csv, and user id to get features from users.csv, then join it
+
+2. Find for (artist_id, user_id) set of ratings in train.csv, and use it mean/max/min/median as feature for each train/test entry (removing rating of curent entry)
+
+Make same, but agregating by artist_id, and user_id separately.
+
+Model: apply r gbm (gradient boosted trees) with some parameter tunning by hand.
+
+Uploaded: main.py (feature genearation, alot of dumb/simple code), train_gbm.r (model building)
+
+[/quote]
+
+reply
+Reply
+Kapil Dalwani
+
+Posted 13 years ago
+
+arrow_drop_up
+0
+more_vert
+
+[quote=Steffen Rendle;12630]
+
+My approach is a Factorization Machine with MCMC inference. My features are pretty simple: nothing from user.csv, only user and track from train.csv/test.csv and all columns from words.csv.
+
+A single FM model as described above gives an RMSE of 13.30247 (private) / 13.27369 (public). My final score is an ensemble of a few variations of this model.
+
+I guess, I should have invested some more time in feature engineering...
+
+[/quote]
+
+ 
+
+Steffen, can you explain how to make the design matrix. I am confused with the numeric values for design features.
+
+a)Do they need to be normalized to sum to one? 
+
+b) How to represent numeric attributes in the design matrix
+
+c) Did you use grouping '-meta' option for mcmc? 
+
+ 
+
+ 
+
+reply
+Reply
+Foxtrot
+
+Posted 14 years ago
+
+arrow_drop_up
+0
+more_vert
+
+[quote]
+
+The test dataset should have the same format as the training set and has to include the target. For validation purposes you typically have the target and libFM will report meaningful error/quality measures. For test data you don't have the target, so you have to choose a random/constant dummy target -- for sure, the error/quality on the test data reported by libFM won't have any meaning with randomly/constant chosen targets.
+
+[/quote]
+
+Steffen, I am a bit confused about what do you mean by the "test set" in the context of libFM. As I understand it, for validation purposes you specify
+
+... -test <validation set>
+
+and get the error metrics. Then, when predicting, you use the same parameter, only with the test set with dummy targets, because you don't have them:
+
+... -test <test set>
+
+Is that right? 
+
+reply
+Reply
+wcbeard
+
+Posted 14 years ago
+
+· 122nd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+[quote=Zstats;12734]
+
+Hi, Steffen--
+
+ Since you are Dr. LibFM, would you be able to comment on how many factors (-dim parameter) you used and what -init_stdev parameter you used? I'm really intrigued by factorization machines, but I seem to have consistent bad luck when applying them... (Probably my choices of parameters are not very smart...) Do you have a particular method for deciding these parameters when you go into a new project, or do you do a formal or informal grid search for them?
+
+[/quote]
+
+To Zstats or anyone else who's familiar with LibFM, how do you format the test data? My idea is that a CSV row 40,0,0,1 (for example) gets formatted as
+
+1 0:40
+if 1 is the label, but when using the included triple_format_to_libfm.pl script, it gives an error when I don't include the target parameter on the test file. Am I just supposed to create a column of 0's and pass that as the target column? I.e., does a test row 2,0,1 (no label) get converted to
+
+0 0:2 2:1
+
+Thanks
+
+
+
+
+reply
+Reply
+Zstats
+
+Posted 14 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi, Steffen--
+
+ Since you are Dr. LibFM, would you be able to comment on how many factors (-dim parameter) you used and what -init_stdev parameter you used? I'm really intrigued by factorization machines, but I seem to have consistent bad luck when applying them... (Probably my choices of parameters are not very smart...) Do you have a particular method for deciding these parameters when you go into a new project, or do you do a formal or informal grid search for them?
+
+reply
+Reply
+zenog
+
+Posted 14 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Blog post about the approach of team Cold Starters:
+http://teaisaweso.me/blog/2012/07/23/music-data-science-hackathon/
+
+reply
+Reply
+yuenking
+
+Posted 14 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Vlad,
+
+I've noticed that you replaced the missing values with -1; won't that affect the results of your model?
+
+reply
+Reply
+zenog
+
+Posted 14 years ago
+
+· 34th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@nhan vu:
+
+Example hyperparameters:
+
+SVD++ num_factors=40 reg=1.25 bias_reg=0.01 num_iter=105 learn_rate=0.0005 (public leaderboard: 15.30266, private: 15.37062)
+
+BiasedMatrixFactorization num_factors=20 reg_u=0.8 reg_i=2.8 bias_reg=0.15 num_iter=250 learn_rate=0.0005 (15.96642, 15.97774)
+
+ 
+
+reply
+Reply
+ChadB
+
+Posted 14 years ago
+
+· 58th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks guys, I've very new at this, have no background and will learn a lot looking through your approaches. I don't understand it all yet, but I will by the next competition I enter.
+
+Strange thing was that my best entry, ~16.3, was done with nothing more than averages and ratios. I thought it odd that simple averages and ratios got in the top half.
+
+When I added this as a field to a simple linear regression, the performance of the regression went down. I'm not quite sure why.
+
+reply
+Reply
+Dr Kiran R
+
+Posted 14 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I observed similar thing as well - more features added helped.
+
+
+Some variables that were not predictive were the WORKING ones - type of employment was not a good predictor
+
+also the list_own. list_back were not predictive at all. I observed that some of this data might just have been survey errors
+
+reply
+Reply
+Dr Kiran R
+
+Posted 14 years ago
+
+· 24th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+[quote=Ed Ramsden;12623]
+
+I ultimately used a simplified Netflix-style SVD on the user ratings of the different tracks (Ratingij = UserVectori DOT TrackVector_j. ) A 200 features came in at 15.31.
+
+Amazingly, results kept improving (albeit very incrementally) as I increased the number of features all the way up to 200, which surprised me since users typically only had a few (3 or 4) ratings to input to use for training phase.
+
+I also tried a version of Slope0 which didn't do too badly (17.37) considering the simplicity.
+
+A regression model I built on the numeric responses in the user-survey file was so bad in cross validation that I didn't even bother to runoff a submission. Did anyone else have any luck with leveraging the user-survey data?
+
+[/quote]
+
+ 
+
+Hi,
+Good to know that SVD worked well on this
+
+reply
+Reply
+nhan vu
+
+Posted 14 years ago
+
+· 56th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+I am a newbie to Kaggle and it's nice to know your approaches to this contest.
+
+I use MyMediaLite, the best solution(RMSE: 16.06989) was with the MatrixFactorization recommender and the params "numfactors=60 regularization=1 learnrate=0.005 num_iter=30". I tried SVD++, BiasedMatrixFactorization with no improvements (Zenog, could you show the parameters of these two algorithms?). Interestingly, the SlopeOne algo got the RMSE of 16.96932(not too bad).
+
+I switched to the regression approach but got trouble with format of the file words.csv (different numbers of fields, 87s and 86s) and the missing values. Could you guys explains in detail how to deal with these issues in order to use them as features for doing regression?
+
+reply
+Reply

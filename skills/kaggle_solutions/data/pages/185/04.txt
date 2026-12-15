@@ -1,0 +1,385 @@
+url: https://www.kaggle.com/c/prudential-life-insurance-assessment/discussion/18996
+fetched: 2026-12-15
+chars: 15243
+
+menu
+Skip to
+content
+
+Create
+
+Home
+
+Competitions
+
+Benchmarks
+
+Arenas
+
+Game Arena
+
+Data Hub
+
+More
+
+menu
+Skip to
+content
+Login
+Sign Up
+Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+Learn more
+OK, Got it.
+Solution and experience sharing - 4th place (should have been 2nd) — Prudential Life Insurance Assessment
+Solution and experience sharing - 4th place (should have been 2nd)
+
+Prudential Life Insurance Assessment
+
+Solution Writeup · 4th place
+
+This competition has been full of learning experiences. For me, it was a mistake made on the second to last submission resulting in a coin-flip decision for my last submission and the subsequent loss of 2 positions plus $10000. Like a lot of other people here, I started this competition about 10 days before the end of the Homesite competition and ramped up the intensity over time. Below I describe my solution and some learning experiences.
+
+1. The public LB was severely overfit
+
+Everyone should have known this, but I will go into some more detail. First of all, the complete test set was 19765 observations, and it's further exacerbated by the fact that only about 30% of that (~5900 observations) were used to calculate the public LB. What made the overfitting worse is that the Kappa score heavily punishes extreme errors (e.g., prediction risk = 8 for when actual risk = 1) and this competition is filled with a ton of them. Finally, when the best public LB test script was scoring ~0.004 better than my best reg:linear xgboost model but was ~0.004 worse in my 5-fold CV score, it was clear that the public LB could not be trusted, and that even a huge gain in the public LB when there's no gain in CV should not be used.
+
+2. Relying solely on the CV score was not necessarily ideal either
+
+I only found this out as I was checking submission scores to compile this post. Some of the models that performed better in my CV actually performed worse in the private LB and vice versa. I used 5-fold CV by simply cutting out five similarly sized chunks from the training data. Would 10-fold and/or stratified CV have been more accurate?
+
+3. Ensembling models gets you very, very, far
+
+My final solution consists of 16 different xgboost models which uses 4 different methods crossed with 2 different feature engineering methods (taken directly from the public scripts) and 2 different post-processing methods (optimizing offsets and optimizing cutoffs). The methods are:
+
+reg:linear objective - linear regression works quite well.
+count:poisson objective - also works quite well since response variable is count from 1 to 8.
+multi:softmax objective, then multiplied the probabilities by the category values (1, 2, 3, …, 8) to get a continuous value.
+personally developed method (I won't discuss this as it's mostly intuition and heuristics). This was my best performing method.
+
+Here are the private LB scores and expected ranks for each of the models:
+
+poisson offset: 0.67242 - 150th
+poisson offset second: 0.66988 - 343rd
+poisson cutoff: 0.67198 - 171st
+poisson cutoff second: 0.67207 - 168th
+linear offset: 0.66936 - 391st
+linear offset second: 0.66714 - 880th
+linear cutoff: 0.67134 - 219th
+linear cutoff second: 0.66854 - 505th
+multi offset: 0.67223 - 159th
+multi offset second: 0.67250 - 143th
+multi cutoff: 0.67203 - 169th
+multi cutoff second: 0.67268 - 130th
+personally developed offset: 0.67604 - 31st
+personally developed offset second: 0.67611 - 28th
+personally developed cutoff: 0.67584 - 32nd
+personally developed cutoff second: 0.67586 - 32nd
+
+As far as I knew, there were two different ways to ensemble results. One is to use offset/cutoff and rounding on each model and then ensemble the results, and the other is to ensemble the raw predictions and then use offset/cutoff and rounding on the ensemble. The first method worked better for me on the public LB (I know, poor practice) so that's what I stuck with.
+
+Here are the ensemble scores:
+
+poisson only ensemble: 0.67225 - 158th
+linear only ensemble: 0.67201 - 170th
+multi only ensemble: 0.67306 - 118th
+poisson x linear ensemble: 0.67316 - 111st
+multi + poisson + linear ensemble: 0.67622 - 25th
+multi + poisson + linear + personally developed ensemble: 0.67730 - 14th
+weighted multi + poisson + linear + personally developed ensemble: 0.67817 - 6th
+
+However, to be safe, I also included a solution with the second ensemble into my full ensemble, it improved me to my final private LB score.
+
+4. Unique models can be great
+
+Scirpus' genetic programming model was amazing. I was foolish to not have investigated it earlier, and it went into costing me 2nd place and $10000. My plan was to use my final two submissions as the selected ones, with one of them being my final ensemble and the other one including the GP model into my ensemble. Unfortunately I made a mistake with my second to last submission so I had to scratch my plan and choose one of the two options. Ultimately I chose not to include the GP model because I hadn't tested it in my CV and was afraid that it was overfit like the public scripts. That turned out to be a mistake because including it would have resulted in a private LB score of 0.67936, good for 2nd place. Moral of the story, thoroughly investigate ideas to minimize the guessing!
+
+Author
+Qingchen
+
+qwang88
+
+arrow_drop_up
+33
+Share
+more_horiz
+Citation
+
+Qingchen. Solution and experience sharing - 4th place (should have been 2nd). https://www.kaggle.com/competitions/prudential-life-insurance-assessment/writeups/qingchen-solution-and-experience-sharing-4th-place. 2016. Kaggle
+
+comment
+16 Comments
+Hotness
+Derkanat
+
+Posted 11 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+@inversion. I used your ideas, guys! By the way i congratulate you to "Kaggle Master Title"! You earned it as, at least, a result of your execellent posts!
+
+reply
+Reply
+inversion
+
+Kaggle Staff
+
+Posted 11 years ago
+
+· 45th in this Competition
+
+arrow_drop_up
+4
+more_vert
+
+@Derkanat - Nice approach. Exactly what I used. :-)
+
+My approach in a nutshell:
+
+create 7 binary classification problems (y>1, y>2, … y>7) in xgboost; sum predictions
+(very little feature engineering or xgb param optimization)
+use genetic algorithm to discretize into categories (GA was overkill, but I really like GAs)
+take median of 5 "best" models
+
+My flaw was that I picked "best models" to ensemble based on a combination of CV+LB score. Had I chosen my submission that was based purely on CV best models, it would have been a 17th place score.
+
+Regardless, it was a fun contest. Kudos to Prudential for hosting!!
+
+reply
+Reply
+Qingchen
+
+Topic Author
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+@ Quingchen: I have a question about the weighted avg (I may be stupid): how do you determine that the mean or weighted mean is best result over all ? Are you keeping an out of fold ?
+
+I simply assigned greater weights to the models that had better CV performance, nothing special there. I also tested the ensemble weights a bit using my CV evaluations and it showed that only a little bit of extra weight for the better models was sufficient.
+
+reply
+Reply
+Derkanat
+
+Posted 11 years ago
+
+· 5th in this Competition
+
+arrow_drop_up
+2
+more_vert
+
+The key points of my model are:
+
+Transformation regression task to classification task. Presented by Qingchen, Inversion, Faron, JonathanSlomka and etc
+
+Remark: Because I worked on Homesite’s problem parallel, I decided to create the skeleton, which is applicable for both problems. The reason is simple. I have at home two little kids and therefore, have to spend my time for them.
+
+Fixed cut-points for “Response”, which represents the ordinal values.
+
+Remark: After enormous attempts I decided to fix “cut points”, if I want to work properly. My problem and challenge was to understand, whether my 'optimal' cut points are reliable or not. I tried to define the boundaries between ordinal values. It’s a reason, why I used a lot of submissions.
+
+And a little bit feature engineering. Remark: But feature engineering is a gentle/powerful tool, especially by using sophisticated Xgboost-program [many thanks to the creators of the program!]. Adding features, which are highly correlated with target, can confuse the program. These features can be so called “golden features”, or features, which cause the overfitting. This is my lessons learned from other competitions (especially from Rossman). In other words, without deep understanding of a particular problem it causes only additional problems. Finally, results obtained will be overfitted.
+
+P.S. It’s my opinion only! I’m still learning ML, and can be wrong in interpretations. In any case I learned a lot from discussions on forum. You are the best, guys!
+
+reply
+Reply
+Michael Maguire
+
+Posted 11 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+1
+more_vert
+
+Thanks Qingchen! I'd love to hear more about your private offset/cutoff method (whatever you are willing to share). I also spent a lot of time playing with ensembles and my best one would have finished around 12th, but I didn't choose it. I got the best results using geometric means and simple rounding (I tried to optimize the cutoffs after taking the geo mean but the CV got worse on the couple I tried so I stopped doing that). I began to distrust my geometric mean CVs because once I started getting .67-.68 CVs the public LB results became so random…I guess my lesson learned is trust my CV!! While not completely trustworthy on this one, I think CV increases = private LB increases much more often than not!
+
+reply
+Reply
+febrifahmi
+
+Posted 10 years ago
+
+arrow_drop_up
+0
+more_vert
+
+Hi… thanks for the information you've shared. Do you have any suggestion on how to start the process of combining all of the igredients needed in building good ML models? Is there any great resources (books, videos, tutorial, etc.) which are relatively easy to comprehend for a newbie like me to be able to start the journey in Kaggle in a "correct" course? thanks!
+
+reply
+Reply
+eagle4
+
+Posted 11 years ago
+
+· 40th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+@ Quingchen: I have a question about the weighted avg (I may be stupid): how do you determine that the mean or weighted mean is best result over all ? Are you keeping an out of fold ?
+
+@ inversion: your comments during the competition were really helpful along the way but sometimes really enigmatic! Thanks!
+
+reply
+Reply
+Qingchen
+
+Topic Author
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+How did you ensemble the different models? Did you take the mean of the different models?
+
+I took a weighted mean, where the better performing models got a slightly higher weight, but overall very basic.
+
+reply
+Reply
+AiO
+
+Posted 11 years ago
+
+· 1286th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+How did you ensemble the different models? Did you take the mean of the different models?
+
+reply
+Reply
+Qingchen
+
+Topic Author
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Did you optimize all 7 cutoffs at once? I tried optimizing greedily, one cutoff at a time. It actually worked very well, sometimes better than optim. It took two passes for the cutoffs to converge, and I could do it at 0.02 level of precision in a couple of minutes.
+
+Yeah, I optimized all 7 cutoffs at once. In hindsight it probably would've been better to optimize them one at a time, but because the offsets were optimized one at a time I thought that it might've been better to optimize the cutoffs all at once. It turned out great for my CV and public LB results as my optimized cutoffs were performing around 0.001 better than the offsets, but that didn't show up in the private LB though.
+
+reply
+Reply
+Dmitriy Guller
+
+Posted 11 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+My offsets were the same as from the scripts, and for cutoff I wrote a variation of brute-force search which was basically searching at the 0.1 level precision for the optimal cutoffs. A single run of cutoff optimization took under 2 hours at that level of precision.
+Did you optimize all 7 cutoffs at once? I tried optimizing greedily, one cutoff at a time. It actually worked very well, sometimes better than optim. It took two passes for the cutoffs to converge, and I could do it at 0.02 level of precision in a couple of minutes.
+
+reply
+Reply
+Qingchen
+
+Topic Author
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks Qingchen! I'd love to hear more about your private offset/cutoff method (whatever you are willing to share). I also spent a lot of time playing with ensembles and my best one would have finished around 12th, but I didn't choose it. I got the best results using geometric means and simple rounding (I tried to optimize the cutoffs after taking the geo mean but the CV got worse on the couple I tried so I stopped doing that). I began to distrust my geometric mean CVs because once I started getting .67-.68 CVs the public LB results became so random…I guess my lesson learned is trust my CV!! While not completely trustworthy on this one, I think CV increases = private LB increases much more often than not!
+
+Geometric means would've been a cool idea to try, I hadn't thought about that. My offsets were the same as from the scripts, and for cutoff I wrote a variation of brute-force search which was basically searching at the 0.1 level precision for the optimal cutoffs. A single run of cutoff optimization took under 2 hours at that level of precision.
+
+reply
+Reply
+Michael Maguire
+
+Posted 11 years ago
+
+· 23rd in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+CV is not a silver bullet. You can't remove variance either from the CV dataset or the private LB dataset. It's just not biased like the public LB is after 100 rounds of feedback.
+
+Agree completely. But chasing public LB scores seems to be direct route to overfitting it and dropping in the private LB a few hundred spots. I guess I'm acknowledging that it's hard to keep working when you see little public LB improvement even thought your are improving your CVs. However, I may be be a bit competitive :-)
+
+reply
+Reply
+Dmitriy Guller
+
+Posted 11 years ago
+
+· 20th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+CV is not a silver bullet. You can't remove variance either from the CV dataset or the private LB dataset. It's just not biased like the public LB is after 100 rounds of feedback.
+
+reply
+Reply
+Qingchen
+
+Topic Author
+
+Posted 11 years ago
+
+· 4th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+My question on the side is: how do you know all your private LB scores already? All I can see right now seem to be the public LB scores only, even the post-deadline submissions.
+
+Make a submission to the leaderboard now and you can see the private LB score of that submission.
+
+reply
+Reply
+Stoik
+
+Posted 11 years ago
+
+· 348th in this Competition
+
+arrow_drop_up
+0
+more_vert
+
+Thanks you for this post Qingchen and for sharing the ideasm hopefully rest of the topX guys will share them as well :).
+
+My question on the side is: how do you know all your private LB scores already? All I can see right now seem to be the public LB scores only, even the post-deadline submissions.
+
+reply
+Reply
