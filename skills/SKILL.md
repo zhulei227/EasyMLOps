@@ -316,6 +316,7 @@ python scripts/_tech_scan.py                                     # 技术×词�
 | ModelRegistry | `easymlops.core.registry`（v0.2.21） | 模型注册表：版本自增注册（完整 pickle）、production 指针 + 指标门禁（gate 回调拒绝不达标版本）、rollback 一键回滚、production 保护删除；与 DriftMonitor/audit_leakage 组成发布闭环。CI：.github/workflows/ci.yml（py3.8，12 套件轻量子集） |
 | XGB/CatBoost 四件套 | `easymlops.table.classification/regression`（v0.2.21） | XGBoost/CatBoost 分类回归（sklearn API，objective/loss 自动按任务覆盖）：与 LGBM 并列成三引擎，StackingClassification 可多引擎组合（实测三引擎 stacking AUC 0.999）；需 xgboost>=1.7/catboost>=1.2（老版本与新 pandas 不兼容） |
 | ConformalPrediction | `easymlops.table.postprocess`（v0.2.21） | 保形预测区间（split conformal）：校准集拟合残差分位数，transform 输出 pred_lower/pred_upper，分布无关覆盖率（实测 2000 样本 alpha=0.1 覆盖 0.896）；与 ThresholdOptimization/TemperatureCalibrator 同属可信输出层。LocalStorage 已有测试覆盖（tests/test_conformal_storage.py 含注入防护固化） |
+| TabularMLP.export_onnx | `easymlops.table.nn.NNBase`（v0.2.21） | torch 模型 → ONNX（双输入 num_x/cat_x，动态 batch，opset 13）：onnxruntime 与 torch 完全一致（实测 6e-08）；无 cat 列模型图仅 num_x；需 torch>=2.4（numpy 2 兼容）+ onnxruntime>=1.19；py3.10 环境全量验证 |
 | 单 pipe save/load | 任意 table pipe | `pipe.save(path)` / `pipe.load(path)`（参数快照，模型类 pipe 含底层模型对象；0.2.5 起基类支持） |
 
 ## 版本实测陷阱（对照 easymlops 0.2.6 验证，docs 部分描述有漂移）

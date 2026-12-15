@@ -206,6 +206,7 @@
 | 类名 | 说明 | 关键参数 |
 |------|------|---------|
 | TabularMLPClassification | 数值标准化 + 类别 Embedding + MLP 分类，输出概率列(列名=类别标签) | y, cols, categorical_cols/numeric_cols(None=按 dtype 自动), embedding_dim, hidden_dims, dropout, epochs, batch_size, lr, random_state |
+| TabularMLP.export_onnx | ONNX 导出（v0.2.21）：双输入 num_x/cat_x 动态 batch，onnxruntime 与 torch 一致（实测 6e-08）；无 cat 列时图仅 num_x，消费方按 session.get_inputs() 喂入 | path, sample_df(一行样例) |
 | TabularMLPRegression | 同上回归版，输出 pred_name 列 | 同上 + pred_name |
 
 > 训练损失（v0.2.7）：`loss="ce"/"focal"`（focal 需 `focal_gamma`）、`class_weight={类别id: 权重}`；

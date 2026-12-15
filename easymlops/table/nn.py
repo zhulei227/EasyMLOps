@@ -287,6 +287,33 @@ class NNBase(TablePipeObjectBase):
         return output.cpu().numpy().reshape(-1)
 
     # ---- 序列化 ----
+    def export_onnx(self, path: str, sample_df: dataframe_type):
+        """导出 torch 模型为 ONNX（双输入 num_x/cat_x，动态 batch），
+        供无 torch 环境的部署推理（onnxruntime）。
+
+        Args:
+            path: 输出 .onnx 路径
+            sample_df: 一行样例 DataFrame（决定 dummy 输入维度，须含全部特征列）
+        """
+        import torch
+        if self.torch_model is None:
+            raise Exception("model is not fitted, call fit before export_onnx")
+        if sample_df is None or len(sample_df) == 0:
+            raise Exception("export_onnx requires a non-empty sample_df")
+        num_x = self._num_array(sample_df).astype(np.float32)
+        cat_x = self._cat_array(sample_df).astype(np.int64)
+        self.torch_model.eval()
+        torch.onnx.export(
+            self.torch_model,
+            (torch.FloatTensor(num_x), torch.LongTensor(cat_x)),
+            path,
+            input_names=["num_x", "cat_x"],
+            output_names=["output"],
+            dynamic_axes={"num_x": {0: "batch"}, "cat_x": {0: "batch"},
+                          "output": {0: "batch"}},
+            opset_version=13)
+        return path
+
     def _dl_state_bytes(self) -> bytes:
         import torch
         buffer = io.BytesIO()
