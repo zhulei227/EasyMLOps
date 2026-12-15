@@ -100,10 +100,20 @@ class DecisionModelPipe(OCRPipeObjectBase):
 
     def _call_laya(self, state: str) -> dict:
         router = self._get_engine()
-        if self.min_confidence is not None:
-            return router.predict(state, self._laya_questions(),
-                                  min_confidence=self.min_confidence)
-        return router.predict(state, self._laya_questions())
+        raw = router.predict(state, self._laya_questions()) \
+            if self.min_confidence is None else \
+            router.predict(state, self._laya_questions(),
+                           min_confidence=self.min_confidence)
+        # 归一化为 _expand 期望的 {answers, probabilities} 结构:
+        # laya 的 probabilities 嵌在每个 answer 内部, 展平到顶层;
+        # 顶层已带 probabilities 的引擎(mock/system_one)保持原样
+        answers = raw.get("answers") or {}
+        probabilities = raw.get("probabilities") or {}
+        if not probabilities:
+            for qname, ans in answers.items():
+                if isinstance(ans, dict) and isinstance(ans.get("probabilities"), dict):
+                    probabilities[qname] = ans["probabilities"]
+        return {"answers": answers, "probabilities": probabilities}
 
     def _call_service(self, state: str) -> dict:
         import requests
