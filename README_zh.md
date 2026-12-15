@@ -320,6 +320,8 @@ table.transform_single(x_test.to_dict("record")[0])
 | **XGBClassification / XGBRegression** | XGBoost 分类回归（v0.2.21，sklearn API） |
 | **CatBoostClassification / CatBoostRegression** | CatBoost 分类回归（v0.2.21，sklearn API），与 LGBM 三引擎 stacking |
 | **ConformalPrediction** | 保形预测区间：分布无关覆盖率保证（v0.2.21，实测 alpha=0.1 覆盖 0.896） |
+| **TabularMLP.export_onnx** | torch 表格模型 → ONNX 导出（v0.2.21，onnxruntime 与 torch 一致性实测 6e-08） |
+| **export_decision_onnx** | 决策模型本体 → ONNX 导出（v0.2.21，`easymlops.llm.export`，logits/act 一致性实测 6.7e-06） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
 > `docs/table_pipes_demo.ipynb`，验收测试见 `tests/test_*_pipes.py`。

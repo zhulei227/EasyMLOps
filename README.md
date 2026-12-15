@@ -320,6 +320,8 @@ The Table Pipeline is the core module for tabular data processing.
 | **XGBClassification / XGBRegression** | XGBoost classification/regression (v0.2.21, sklearn API) |
 | **CatBoostClassification / CatBoostRegression** | CatBoost classification/regression (v0.2.21, sklearn API), three-engine stacking with LGBM |
 | **ConformalPrediction** | Conformal prediction intervals: distribution-free coverage guarantee (v0.2.21, alpha=0.1 measured coverage 0.896) |
+| **TabularMLP.export_onnx** | Torch tabular model → ONNX export (v0.2.21, onnxruntime-vs-torch consistency measured 6e-08) |
+| **export_decision_onnx** | Decision model → ONNX export (v0.2.21, `easymlops.llm.export`, logits/act consistency measured 6.7e-06) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end
