@@ -83,7 +83,7 @@ table.transform_single(x_test.to_dict("record")[0])  # 单条预测
 
 1. 数据清洗与类型规范化：`FixInput`/`TransTo*`/`FillNa`(fill_mode+fill_detail)/`DropCols`/`TransToLower`
 2. 特征派生：二元运算 `Add/Divide`(left/right_col_name)、多列汇总 `Sum/Mean`(drop_input=False)、日期特征 `DateMonthInfo/DateHourInfo`、交叉特征 `CrossCategoryWithNumber/CrossNumberWithNumber`、`Bins/Clip/Tanh/IsNull`
-3. 特征编码：`OneHot/Label`(Parallel 并行)、`TargetEncoding/WOEEncoding`(y)、`LGBMLeafEncoder`（输出整体替换为叶子列）
+3. 特征编码：`OneHot/Label`(Parallel 并行)、`TargetEncoding`(y，含折外防泄漏 cv=5)、`WOEEncoding`(y，风控 ln(good%/bad%)，坏率高类别为负)、`LGBMLeafEncoder`（输出整体替换为叶子列）
 4. 特征选择：`MissRate/Variance/PersonCorr/Chi2/IV` 过滤器 + `LREmbed/LGBMEmbed` 嵌入式
 5. 特征降维：`PCADecomposition`
 6. SQL 表达式派生列：`SQL(sql="(age*score)/2 as ...")`
