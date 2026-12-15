@@ -58,6 +58,40 @@ bout = pipe.transform(df.copy())
 check("laya_batch", len(bout) == 2 and
       "refund_intent_pred" in bout.columns)
 
+# ============ 5. score 题(DecisionModelPipe 端到端) ============
+print("=== 5. score question ===")
+score_questions = [{"name": "urgency", "type": "score",
+                    "instructions": "urgency level",
+                    "criteria": ["lvl0", "lvl1", "lvl2"]}]
+spipe = DecisionModelPipe(questions=score_questions, backend="laya",
+                          state_col="state")
+spipe.fit(pd.DataFrame({"state": ["warmup"]}))
+sout = spipe.transform_single({"state": "package not arrived, very urgent!"})
+check("score_pred_filled", sout["urgency_pred"] in ("lvl0", "lvl1", "lvl2") and
+      sout["urgency_level"] in (0, 1, 2),
+      "pred={} level={}".format(sout["urgency_pred"], sout["urgency_level"]))
+lvls = (sout["urgency_lvl0"], sout["urgency_lvl1"], sout["urgency_lvl2"])
+p_sum = sum(lvls) if None not in lvls else None
+check("score_probs_normalized", p_sum is not None and abs(p_sum - 1.0) < 1e-3,
+      "sum={}".format(round(p_sum, 4) if p_sum else None))
+
+# 混合题型(choice+score)一次前向
+mix_questions = [{"name": "intent", "type": "choice",
+                  "instructions": "user intent",
+                  "criteria": {"refund": "wants refund", "other": "unrelated"}},
+                 score_questions[0]]
+mpipe = DecisionModelPipe(questions=mix_questions, backend="laya",
+                          state_col="state")
+mpipe.fit(pd.DataFrame({"state": ["warmup"]}))
+mout = mpipe.transform_single(
+    {"state": "I want my money back NOW, this is urgent!"})
+check("mix_both_filled", mout["intent_pred"] in ("refund", "other") and
+      mout["urgency_pred"] in ("lvl0", "lvl1", "lvl2") and
+      None not in (mout["urgency_lvl0"], mout["urgency_lvl1"],
+                   mout["urgency_lvl2"]),
+      "intent={} urgency={} lvl0={}".format(
+          mout["intent_pred"], mout["urgency_pred"], mout["urgency_lvl0"]))
+
 print("")
 print("================ SUMMARY ================")
 print("PASS: {}, FAIL: {}".format(len(PASS), len(FAIL)))

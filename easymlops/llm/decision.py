@@ -106,12 +106,35 @@ class DecisionModelPipe(OCRPipeObjectBase):
                            min_confidence=self.min_confidence)
         # 归一化为 _expand 期望的 {answers, probabilities} 结构:
         # laya 的 probabilities 嵌在每个 answer 内部, 展平到顶层;
-        # 顶层已带 probabilities 的引擎(mock/system_one)保持原样
+        # 顶层已带 probabilities 的引擎(mock/system_one)保持原样。
+        # score 题额外转换: laya 返回 {score: 浮点, legend: {idx: 等级},
+        # probabilities: {idx: p}} 且无 choice/level 键 → 补 level 键并把
+        # 概率 keys 从 idx 映射回等级名, 使 _expand 的 score 分支可用。
         answers = raw.get("answers") or {}
         probabilities = raw.get("probabilities") or {}
-        if not probabilities:
-            for qname, ans in answers.items():
-                if isinstance(ans, dict) and isinstance(ans.get("probabilities"), dict):
+        for q in self.questions:
+            qname, qtype = q["name"], q["type"]
+            ans = answers.get(qname)
+            if qtype == "score" and isinstance(ans, dict):
+                legend = ans.get("legend") or {}
+                if "level" not in ans and legend:
+                    probs_raw = ans.get("probabilities") or {}
+                    if probs_raw:
+                        best_idx = max(probs_raw, key=lambda k: probs_raw[k])
+                        ans["level"] = legend.get(str(best_idx), best_idx)
+                    else:
+                        levels = list(q.get("criteria") or [])
+                        idx = min(max(int(round(float(ans.get("score", 0)) *
+                                                max(1, len(levels) - 1))), 0),
+                                  len(levels) - 1)
+                        ans["level"] = levels[idx]
+                if not probabilities.get(qname):
+                    probabilities[qname] = {
+                        legend.get(str(idx), str(idx)): p
+                        for idx, p in (ans.get("probabilities") or {}).items()}
+            elif qtype == "choice" and isinstance(ans, dict):
+                if not probabilities.get(qname) and \
+                        isinstance(ans.get("probabilities"), dict):
                     probabilities[qname] = ans["probabilities"]
         return {"answers": answers, "probabilities": probabilities}
 
