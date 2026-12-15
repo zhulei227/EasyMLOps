@@ -143,6 +143,31 @@ calibrated_p = calib.transform(test_p)
 
 端到端可执行示例见 `docs/llm_decision_demo.ipynb`（mock 引擎 + tiny 模型，CPU 可跑）。
 
+## 8. ONNX 导出（laya 真实线）
+
+```python
+from laya import Router
+from easymlops.llm.export import export_decision_onnx
+
+router = Router()
+result = export_decision_onnx(
+    router, "decision.onnx",
+    state="I want my money back for this order",
+    questions={"refund_intent": {"type": "choice", "instructions": "user intent",
+                                 "criteria": {"refund": "wants refund", "other": "unrelated"}}},
+    opset_version=14)   # 必须 14: opset 13 不支持 scaled_dot_product_attention
+# result: {"path", "inputs"(5 输入), "max_logit_diff"(实测 6.7e-06),
+#          "max_act_diff"(1.2e-03, act 值域大用相对阈值), "consistent"}
+```
+
+模型本体（laya agent.model，5 输入 input_ids/attention_mask/marker_pos/marker_mask/qtype
+→ logits/act）导出后可脱离 torch/transformers 用 onnxruntime 部署；序列构建借 laya 的
+build_sequence/collate_items。要求 torch>=2.4 + onnxruntime>=1.19（py3.10）。
+表格线对应能力：TabularMLP.export_onnx（tests/test_onnx_export.py，一致性 6e-08）。
+
+真实推理（非 ONNX）走 `DecisionModelPipe(backend="laya")`：模型缓存后离线可跑，
+验收见 tests/test_laya_real.py（双向语义 5/5）。
+
 ## 版本实测陷阱
 
 - **laya 真实推理需 py3.9+**：transformers>=4.48 才支持 ModernBERT，py3.8 上限 4.46；
