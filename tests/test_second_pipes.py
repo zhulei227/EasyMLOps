@@ -190,6 +190,33 @@ check("pipeline_single", "income_mean" in psingle and "income" in psingle)
 # ============ 汇总 ============
 if os.path.exists(PKL):
     os.remove(PKL)
+# ============ WOEEncoding (语料热度 19/6, 测试补齐) ============
+print("=== WOEEncoding ===")
+from easymlops.table.encoding import WOEEncoding
+
+# 构造与类别强相关的 y: bj→坏率高, sh→坏率低
+woe_y = pd.Series(np.where(train["city"] == "bj", rng.binomial(1, 0.7, 240),
+                           rng.binomial(1, 0.1, 240)))
+woe = WOEEncoding(y=woe_y, cols=["city", "product"])
+woe.fit(train.copy())
+woe_out = woe.transform(train.copy())
+check("woe_cols_added", "city" in woe_out.columns and
+      "product" in woe_out.columns)
+# bj(坏率 0.7) 的 WOE 应为正, sh(坏率 0.1) 应为负
+woe_bj = woe.woe_map_detail.get("city", {}).get("bj")
+woe_sh = woe.woe_map_detail.get("city", {}).get("sh")
+# 实现约定: WOE = ln(good% / bad%), 坏率高(y=1 多)的类别值为负
+check("woe_direction", woe_bj is not None and woe_sh is not None and
+      woe_bj < 0 < woe_sh,
+      "bj={:.2f} sh={:.2f}".format(woe_bj or 0, woe_sh or 0))
+woe.save(PKL)
+woe2 = WOEEncoding(cols=["city", "product"])
+woe2.load(PKL)
+check("woe_save_load", woe2.woe_map_detail.get("city", {}).get("bj") == woe_bj)
+single_w = woe.transform_single({"city": "bj", "product": "a", "income": 1,
+                                 "value": 1, "count_feat": 1, "y": 0})
+check("woe_single", single_w.get("city") == woe_bj)
+
 print("\n================ SUMMARY ================")
 print("PASS: {}, FAIL: {}".format(len(PASS), len(FAIL)))
 if FAIL:
