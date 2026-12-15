@@ -93,9 +93,16 @@ tuner.merge_and_export("merged")   # 合并导出完整模型(可再服务化)
 - `auto_adapt()`：扫描 nn.Linear **与 GPT 系 Conv1D**，按名称规则选出注入点；
   扫描失败回退 peft `all-linear`——OneJev/Jeff（Qwen3.5 系）、Laya（ModernBERT 系）、
   GPT 系零配置适配
-- `train_decision`：causal 系骨干把决策样本转 SFT 文本；modernbert 系提示使用
-  laya 官方微调配方
+- `train_decision`（v0.2.27 起）按 model_type 分派：
+  - **modernbert/bert/mmbert/laya 系 → `_train_laya_decision`**：laya Agent 真实
+    LoRA 训练（marker 选项段 CE；目标 index 按 criteria 顺序——`render_options`
+    产出 "key: desc" 勿直接 index；score 题 criteria 是 list）；
+    `load_laya_adapter(dir)` 装回 `agent.system_one` 推理。实测 4 样本 2 epochs
+    loss 0.166→0.018、可训练参数 0.85%（3.6M/425M）。注意 Agent 必须用 HF repo id
+  - causal 系（Qwen3.5 等）把决策样本转 SFT 文本走 `train_sft`
 - QLoRA 需 `pip install bitsandbytes`；<1B 模型 LoRA 单卡 8GB 可跑
+- 完整四段 demo（数据准备/微调/保存加载/预测，choice+score 混合）见
+  `docs/llm_finetune_demo.py`（实测跑通 loss 1.32→0.31）
 
 ## 5. DecisionModelServer（服务化部署模板）
 
@@ -176,3 +183,13 @@ build_sequence/collate_items。要求 torch>=2.4 + onnxruntime>=1.19（py3.10）
 - peft 0.13 验证通过（tiny GPT2 CPU LoRA 训练 + adapter 管理 + 合并导出）
 - Laya 已知限制（官方文档）：高基数标签空间（>20 选项）精度下降；选项位置偏差；
   multilingual 检查点未拟合温度（需自行校准）
+- **三题型 answer 契约差异（v0.2.30 实测，_call_laya 已归一化）**：
+  - choice：`{choice, probabilities(键=选项名)}`——概率直接可用
+  - score：`{score: 浮点, legend: {idx: 等级}, probabilities: {idx: p}}`——
+    **无 level/choice 键**，概率键是 index 字符串；归一化补
+    `level=legend[argmax]` 并把概率键映射回等级名
+  - noul：`{noul: p, confidence}`——**无 p 键**，归一化补 `p=noul`
+  - 消费方经 DecisionModelPipe 输出列时无需感知（已归一化）；直接调
+    `agent.system_one` 时需按题型取字段
+- 三题型端到端验收：tests/test_laya_real.py（10 项，模型缓存后离线可跑）；
+  微调验收 tests/test_laya_finetune.py（4 项）
