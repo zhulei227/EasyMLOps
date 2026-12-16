@@ -1,0 +1,584 @@
+- generic [ref=f151e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f151e3]:
+    - generic [ref=f151e5]:
+      - button "Navigation menu" [ref=f151e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f151e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f151e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f151e14]:
+      - link [ref=f151e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Flearning-equality-curriculum-recommendations%2Fwriteups%2Fteam-hydrogen-4th-place-solution
+        - button "Login" [ref=f151e16]
+      - link [ref=f151e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Flearning-equality-curriculum-recommendations%2Fwriteups%2Fteam-hydrogen-4th-place-solution
+        - button "Sign Up" [ref=f151e19]
+  - main [ref=f151e21]:
+    - generic [ref=f151e23]:
+      - generic [ref=f151e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f151e25]:
+        - link "Learn more" [ref=f151e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f151e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f151e29]:
+      - generic [ref=f151e31]: 4th place solution — Learning Equality - Curriculum Recommendations
+      - separator [ref=f151e32]
+      - generic [ref=f151e34]:
+        - generic [ref=f151e35]:
+          - heading "4th place solution" [level=1] [ref=f151e36]
+          - generic [ref=f151e37]:
+            - link [ref=f151e38] [cursor=pointer]:
+              - /url: /competitions/learning-equality-curriculum-recommendations
+              - paragraph [ref=f151e40]: Learning Equality - Curriculum Recommendations
+            - paragraph [ref=f151e41]: Solution Writeup · 4th place · Mar 24, 2023
+        - separator [ref=f151e43]
+        - generic [ref=f151e44]:
+          - generic [ref=f151e46]:
+            - paragraph [ref=f151e47]:
+              - text: Thanks a lot to Kaggle and the hosts, specifically
+              - link "@jamiealexandre (opens in a new tab)" [ref=f151e48] [cursor=pointer]:
+                - /url: /jamiealexandre
+                - text: "@jamiealexandre"
+              - text: ", for hosting this competition. Unfortunately, we only could join after NFL competition finished, so we tried to do our best within an eleven days sprint, and we are very happy about the outcome. Improving every day can be quite thrilling - but at the same time we regret a bit not having more time for this competition as it was really interesting and fun participating here, and I believe our solution has not yet reached its ceiling."
+            - paragraph [ref=f151e49]: Due to time constraints, our solution is based only on an ensemble of embedding models with cosine similarity matching as well as additional post-processing.
+            - heading "Data processing" [level=2] [ref=f151e50]
+            - paragraph [ref=f151e51]: "We only use the following features as text input for out models: language, category, title and description An \"issue\" with the data is, that some topics and content items do not have a proper description, or very inconclusive titles. So it is helpful to supplement them."
+            - paragraph [ref=f151e52]: For topics, we replace the title with an inverse track of the category tree titles, so basically adding the breadcrumbs, we do the same for description. For content, we concatenate the description and text fields as a single column.
+            - paragraph [ref=f151e53]: The benefit of this approach is, that it will add information to those records that have incomplete data. With tokenization and truncation, the models will prioritize the original information, if available, and otherwise use the supplemented information. So for instance, if a content item has description and text available, it will prioritize the description, but otherwise if description is missing, it will use the text.
+            - heading "Validation setup and models" [level=2] [ref=f151e54]
+            - paragraph [ref=f151e55]: Due to lack of time, we focused on a single holdout. For this, we split out non-source categories. Contents matching to these categories can then be either already be part of training, or completely unseen. We got strong correlation with this setup to public and private leaderboard in relative terms.
+            - paragraph [ref=f151e56]: For submissions, we always retrained models on full data. As we were running out of time, we could not always do both a validation and fullfit. So 3-4 days before end, we only did blind fullfits, and blended them on submission. And for local validation and testing post-processing we relied on some earlier models. While not ideal, it was a reasonable approach given the time constraints.
+            - heading "Embedding models" [level=2] [ref=f151e57]
+            - paragraph [ref=f151e58]: "We only use ArcFace models. For input and training the models we use two different schemas:"
+            - paragraph [ref=f151e59]:
+              - strong [ref=f151e60]: Topic-based labeling.
+              - text: "Here, a single label is defined as a topic, and all content items that match to this topic. So for instance: Label 1: Topic A, Content A, Content C, …"
+            - paragraph [ref=f151e61]: This means that content items occur as many times as they match topics, and each topic is only a single sample. This approach is strongest on its own with the F2-based metric.
+            - paragraph [ref=f151e62]:
+              - strong [ref=f151e63]: Content-based labeling.
+              - text: "Here, a single label is defined as a content item, and a topic that matches to this content. So for instance: Label 1: Content A, Topic A"
+            - paragraph [ref=f151e64]: This means that each topic-content pair is a single label. This method worked worse individually, but blended quite nicely with the topic-based approach.
+            - paragraph [ref=f151e65]: Our final blend contains 7 topic-based, and 2 content-based models. Backbones are mostly xlm-roberta-base, xlm-roberta-large, paraphrase-multilingual-mpnet-base-v2, or deberta-v3-large.
+            - heading "Post-processing" [level=2] [ref=f151e66]
+            - paragraph [ref=f151e67]: We played a lot with different post-processing techniques as this is always something that is useful in metric-learning matching. We optimize the treshold automatically in the kernel to a certain average number of matches per topic. Also, we found that penalizing the cosine similarities based on additional information helps. First, we slightly reduce similarity probabilities for content that only matches to a single topic in whole training. Second, we increase the probability of content items that are not available in training. We also always match new content to the top ranked topic, if above a certain threshold. Finally, we also additionally add new matches if we have less than five matches for a topic, but the additional probabilities are above a certain ratio to the higher ranked probabilities.
+            - heading "What did not work (due to time)" [level=2] [ref=f151e68]
+            - paragraph [ref=f151e69]: We spent 2-3 days trying to tune bi-encoder text models for second-stage, but could not get anything that improved our first-stage embedding models to be worth the additional runtime. So we decided to drop it and focus on first-stage only.
+            - paragraph [ref=f151e70]: Also, we spent some time on trying to tune LGB second-stage models. We were quite sure that they should be working well, and might replace also some manualy post-processing. But while CV looked reasonable, LB was dropping a bit, and we were not too confident in the validation setup for it, so we dropped it. Seeing other solutions, it definitely seems to be helpful, and I believe it could push our solution higher.
+            - heading "Efficiency sub" [level=2] [ref=f151e71]
+            - paragraph [ref=f151e72]: We also have an efficiency sub scoring 0.72 ensembling two smaller models on shorter token lengths running in 22 minutes. We use multiprocessing and ONNX. We probably lack a good 2nd stage LGB model to boost the score higher here.
+            - paragraph [ref=f151e73]:
+              - text: As always, cheers to my amazing team-mate
+              - link "@ilu000 (opens in a new tab)" [ref=f151e74] [cursor=pointer]:
+                - /url: /ilu000
+                - text: "@ilu000"
+              - text: .
+            - paragraph [ref=f151e75]:
+              - text: All training and inference code can be found
+              - link "online (opens in a new tab)" [ref=f151e76] [cursor=pointer]:
+                - /url: https://github.com/psinger/kaggle-curriculum-solution
+                - text: online
+              - text: .
+          - generic [ref=f151e77]:
+            - generic [ref=f151e78]:
+              - text: Authors
+              - generic [ref=f151e79]:
+                - link "Psi's profile" [ref=f151e80] [cursor=pointer]:
+                  - /url: /philippsinger
+                  - generic "Psi" [ref=f151e81]
+                - generic [ref=f151e85]:
+                  - link "Psi" [ref=f151e86] [cursor=pointer]:
+                    - /url: /philippsinger
+                  - paragraph [ref=f151e87]: philippsinger
+              - generic [ref=f151e88]:
+                - link "Pascal Pfeiffer's profile" [ref=f151e89] [cursor=pointer]:
+                  - /url: /ilu000
+                  - generic "Pascal Pfeiffer" [ref=f151e90]
+                - generic [ref=f151e94]:
+                  - link "Pascal Pfeiffer" [ref=f151e95] [cursor=pointer]:
+                    - /url: /ilu000
+                  - paragraph [ref=f151e96]: ilu000
+            - separator [ref=f151e97]
+            - generic [ref=f151e98]:
+              - generic [ref=f151e99]:
+                - button "Upvote" [ref=f151e100] [cursor=pointer]:
+                  - generic [ref=f151e101]: arrow_drop_up
+                - button "46 votes" [ref=f151e102] [cursor=pointer]: "46"
+              - button "Share" [ref=f151e103] [cursor=pointer]
+              - button "Writeup actions" [ref=f151e105] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f151e106]
+        - paragraph [ref=f151e107]: Psi, Pascal Pfeiffer. 4th place solution. https://www.kaggle.com/competitions/learning-equality-curriculum-recommendations/writeups/team-hydrogen-4th-place-solution. 2023. Kaggle
+        - separator [ref=f151e108]
+        - generic [ref=f151e109]:
+          - generic [ref=f151e111]:
+            - generic [ref=f151e112]:
+              - generic [aria-hidden] [ref=f151e113]: comment
+              - heading "12 Comments" [level=2] [ref=f151e115]
+            - generic [ref=f151e118]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f151e119] [cursor=pointer]:
+                - generic [ref=f151e120]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f151e122]:
+            - generic [ref=f151e123]:
+              - generic [ref=f151e127]:
+                - link "Siddharth Kumar's profile" [ref=f151e128] [cursor=pointer]:
+                  - /url: /siddharthkumarsah
+                  - generic "Siddharth Kumar" [ref=f151e129]
+                - generic [ref=f151e135]:
+                  - link [ref=f151e137] [cursor=pointer]:
+                    - /url: /siddharthkumarsah
+                    - heading "Siddharth Kumar" [level=3] [ref=f151e138]
+                  - paragraph [ref=f151e140]: Posted 4 years ago
+                - generic [ref=f151e142]:
+                  - generic [ref=f151e143]:
+                    - button "Upvote" [ref=f151e144] [cursor=pointer]:
+                      - generic [ref=f151e145]: arrow_drop_up
+                    - button "2 votes" [ref=f151e146] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f151e147] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e151]: Congratulations on your 4th place finish, especially given the limited time you had to work on this competition! 🎉 Your approach to data processing by supplementing incomplete information and focusing on embedding models with ArcFace is quite interesting. It's great to see how you managed to blend the topic-based and content-based models to achieve better results. The post-processing techniques you used also seem to have played a crucial role in improving your solution. It's always fascinating to see the different approaches and what did or didn't work for each team. Your dedication and resourcefulness in such a short time frame is truly commendable. Best of luck in your future Kaggle competitions! 😊
+                - button "Reply" [ref=f151e153] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e154]: reply
+              - separator [ref=f151e156]
+            - generic [ref=f151e157]:
+              - generic [ref=f151e161]:
+                - link "Chris Deotte's profile" [ref=f151e162] [cursor=pointer]:
+                  - /url: /cdeotte
+                  - generic "Chris Deotte" [ref=f151e163]
+                - generic [ref=f151e169]:
+                  - link [ref=f151e171] [cursor=pointer]:
+                    - /url: /cdeotte
+                    - heading "Chris Deotte" [level=3] [ref=f151e172]
+                  - paragraph [ref=f151e174]: Posted 4 years ago
+                - generic [ref=f151e176]:
+                  - generic [ref=f151e177]:
+                    - button "Upvote" [ref=f151e178] [cursor=pointer]:
+                      - generic [ref=f151e179]: arrow_drop_up
+                    - button "2 votes" [ref=f151e180] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f151e181] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e185]:
+                  - text: Congratulations
+                  - link "@philippsinger (opens in a new tab)" [ref=f151e186] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - text: "@philippsinger"
+                  - text: and
+                  - link "@ilu000 (opens in a new tab)" [ref=f151e187] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: on winning another top cash gold prize so soon after winning Kaggle's Player Contact Detection competition top cash gold prize! Very impressive!
+                - button "Reply" [ref=f151e189] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e190]: reply
+              - separator [ref=f151e192]
+            - generic [ref=f151e193]:
+              - generic [ref=f151e197]:
+                - link "Ahmet Erdem's profile" [ref=f151e198] [cursor=pointer]:
+                  - /url: /aerdem4
+                  - generic "Ahmet Erdem" [ref=f151e199]
+                - generic [ref=f151e205]:
+                  - link [ref=f151e207] [cursor=pointer]:
+                    - /url: /aerdem4
+                    - heading "Ahmet Erdem" [level=3] [ref=f151e208]
+                  - generic [ref=f151e209]:
+                    - paragraph [ref=f151e210]: Posted 4 years ago
+                    - paragraph [ref=f151e212]: · 1st in this Competition
+                - generic [ref=f151e214]:
+                  - generic [ref=f151e215]:
+                    - button "Upvote" [ref=f151e216] [cursor=pointer]:
+                      - generic [ref=f151e217]: arrow_drop_up
+                    - button "2 votes" [ref=f151e218] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f151e219] [cursor=pointer]: more_vert
+                - generic [ref=f151e222]:
+                  - paragraph [ref=f151e223]: Congrats! Impressive performance as always.
+                  - paragraph [ref=f151e224]: I would be happy to see how you improved speed with ONNX. I researched it but couldnt find a good tutorial. Please ping me if you open source your code.
+                  - paragraph [ref=f151e225]: Also noticed torch was utilizing multi-core but multiprocessing by data splits can be more efficient. Did you benchmark it?
+                - button "Reply" [ref=f151e227] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e228]: reply
+                - generic [ref=f151e235]:
+                  - link "Psi's profile" [ref=f151e236] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - generic "Psi" [ref=f151e237]
+                  - generic [ref=f151e243]:
+                    - generic [ref=f151e244]:
+                      - link [ref=f151e245] [cursor=pointer]:
+                        - /url: /philippsinger
+                        - heading "Psi" [level=3] [ref=f151e246]
+                      - paragraph [ref=f151e249]: Topic Author
+                    - generic [ref=f151e250]:
+                      - paragraph [ref=f151e251]: Posted 4 years ago
+                      - paragraph [ref=f151e253]: · 4th in this Competition
+                  - generic [ref=f151e255]:
+                    - generic [ref=f151e256]:
+                      - button "Upvote" [ref=f151e257] [cursor=pointer]:
+                        - generic [ref=f151e258]: arrow_drop_up
+                      - button "1 votes" [ref=f151e259] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f151e260] [cursor=pointer]: more_vert
+                  - generic [ref=f151e263]:
+                    - paragraph [ref=f151e264]: We honestly never benchmarked it vs. pure Pytorch, but I did so a lot in past feedback competitions, and multiprocessed ONNX was always better for me.
+                    - paragraph [ref=f151e265]: You are absolutely right that data-split multiprocessing is always better. So we also multiprocess by data, and not by model forward. Actually, the goal needs to be to see 400% CPU utilization in the kernel. Afaik, I can always only manage 200% with pure Pytorch multiprocessing, as it does not seem to properly use all virtual cores, only the two physical ones. With data-split MP, it is easier.
+                    - paragraph [ref=f151e266]:
+                      - text: Let's see where we end on the efficiency, first place will be interesting battle between
+                      - link "@khabel (opens in a new tab)" [ref=f151e267] [cursor=pointer]:
+                        - /url: /khabel
+                        - text: "@khabel"
+                      - text: and you :)
+                  - button "Reply" [ref=f151e269] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f151e270]: reply
+                  - generic [ref=f151e272]:
+                    - generic [ref=f151e277]:
+                      - link "Ahmet Erdem's profile" [ref=f151e278] [cursor=pointer]:
+                        - /url: /aerdem4
+                        - generic "Ahmet Erdem" [ref=f151e279]
+                      - generic [ref=f151e285]:
+                        - link [ref=f151e287] [cursor=pointer]:
+                          - /url: /aerdem4
+                          - heading "Ahmet Erdem" [level=3] [ref=f151e288]
+                        - generic [ref=f151e289]:
+                          - paragraph [ref=f151e290]: Posted 4 years ago
+                          - paragraph [ref=f151e292]: · 1st in this Competition
+                      - generic [ref=f151e294]:
+                        - generic [ref=f151e295]:
+                          - button "Upvote" [ref=f151e296] [cursor=pointer]:
+                            - generic [ref=f151e297]: arrow_drop_up
+                          - button "0 votes" [ref=f151e298] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f151e299] [cursor=pointer]: more_vert
+                      - paragraph [ref=f151e303]: I actually didnt have time to invest on multiprocessing and used torch as it is. Therefore I asked, thanks for sharing your observation. So I could probably get 2x faster then. I hope this mistake doesnt cost me much:)
+                      - button "Reply" [ref=f151e305] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f151e306]: reply
+                    - generic [ref=f151e312]:
+                      - link "Psi's profile" [ref=f151e313] [cursor=pointer]:
+                        - /url: /philippsinger
+                        - generic "Psi" [ref=f151e314]
+                      - generic [ref=f151e320]:
+                        - generic [ref=f151e321]:
+                          - link [ref=f151e322] [cursor=pointer]:
+                            - /url: /philippsinger
+                            - heading "Psi" [level=3] [ref=f151e323]
+                          - paragraph [ref=f151e326]: Topic Author
+                        - generic [ref=f151e327]:
+                          - paragraph [ref=f151e328]: Posted 4 years ago
+                          - paragraph [ref=f151e330]: · 4th in this Competition
+                      - generic [ref=f151e332]:
+                        - generic [ref=f151e333]:
+                          - button "Upvote" [ref=f151e334] [cursor=pointer]:
+                            - generic [ref=f151e335]: arrow_drop_up
+                          - button "1 votes" [ref=f151e336] [cursor=pointer]: "1"
+                        - button "More Options for this Comment" [ref=f151e337] [cursor=pointer]: more_vert
+                      - generic [ref=f151e340]:
+                        - paragraph [ref=f151e341]: Probably not 2x faster, because the virtual cores will give you less boost. Somehow the behavior is sometimes also really weird in (Kaggle) kernels. And tokenization also needs CPU time, so everything is a bit tricky.
+                        - paragraph [ref=f151e342]:
+                          - text: "For ONNX I shared some details here:"
+                          - link "https://www.kaggle.com/competitions/feedback-prize-english-language-learning/discussion/370020 (opens in a new tab)" [ref=f151e343] [cursor=pointer]:
+                            - /url: https://www.kaggle.com/competitions/feedback-prize-english-language-learning/discussion/370020
+                            - text: https://www.kaggle.com/competitions/feedback-prize-english-language-learning/discussion/370020
+                        - paragraph [ref=f151e344]: This competition is in general quite useful to browse for different efficiency solutions.
+                      - button "Reply" [ref=f151e346] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f151e347]: reply
+                    - generic [ref=f151e353]:
+                      - link "Konni's profile" [ref=f151e354] [cursor=pointer]:
+                        - /url: /khabel
+                        - generic "Konni" [ref=f151e355]
+                      - generic [ref=f151e361]:
+                        - link [ref=f151e363] [cursor=pointer]:
+                          - /url: /khabel
+                          - heading "Konni" [level=3] [ref=f151e364]
+                        - generic [ref=f151e365]:
+                          - paragraph [ref=f151e366]: Posted 4 years ago
+                          - paragraph [ref=f151e368]: · 2nd in this Competition
+                      - generic [ref=f151e370]:
+                        - generic [ref=f151e371]:
+                          - button "Upvote" [ref=f151e372] [cursor=pointer]:
+                            - generic [ref=f151e373]: arrow_drop_up
+                          - button "3 votes" [ref=f151e374] [cursor=pointer]: "3"
+                        - button "More Options for this Comment" [ref=f151e375] [cursor=pointer]: more_vert
+                      - generic [ref=f151e378]:
+                        - paragraph [ref=f151e379]: "Congratulations and thanks for pointing out the ONNX Runtime. I also had some weird behavior in the CPU kernel. If I use all available threads the runtime even gets worse. So I ended up with this setting for my Efficiency Submission:"
+                        - code [ref=f151e381]:
+                          - text: import os import torch import psutil os.environ
+                          - generic [ref=f151e382]: "[\"OMP_NUM_THREADS\"]"
+                          - text: ="2" os.environ
+                          - generic [ref=f151e383]: "[\"OMP_SCHEDULE\"]"
+                          - text: ="STATIC" os.environ
+                          - generic [ref=f151e384]: "[\"OMP_PROC_BIND\"]"
+                          - text: ="CLOSE" torch.set_num_threads(psutil.cpu_count(logical=False))
+                        - paragraph [ref=f151e385]: Setting everything to only the real core-count instead of utilizing all threads leads at least for my submission to better runtime. I don’t know what Pytorch sometimes does on CPU when using all threads, the utilization is 400% but without any gain in speed. I will have a look at ONNX next times.
+                      - button "Reply" [ref=f151e387] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f151e388]: reply
+              - separator [ref=f151e390]
+            - generic [ref=f151e391]:
+              - generic [ref=f151e395]:
+                - link "Yuji.K's profile" [ref=f151e396] [cursor=pointer]:
+                  - /url: /yujikomi
+                  - generic "Yuji.K" [ref=f151e397]
+                - generic [ref=f151e403]:
+                  - link [ref=f151e405] [cursor=pointer]:
+                    - /url: /yujikomi
+                    - heading "Yuji.K" [level=3] [ref=f151e406]
+                  - generic [ref=f151e407]:
+                    - paragraph [ref=f151e408]: Posted 4 years ago
+                    - paragraph [ref=f151e410]: · 73rd in this Competition
+                - generic [ref=f151e412]:
+                  - generic [ref=f151e413]:
+                    - button "Upvote" [ref=f151e414] [cursor=pointer]:
+                      - generic [ref=f151e415]: arrow_drop_up
+                    - button "1 votes" [ref=f151e416] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f151e417] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e421]:
+                  - text: Congratulations
+                  - link "@philippsinger (opens in a new tab)" [ref=f151e422] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - text: "@philippsinger"
+                  - text: and
+                  - link "@ilu000 (opens in a new tab)" [ref=f151e423] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: and thank you for sharing! Do you plan to release the code? I would especially like to see the ArcFace part.
+                - button "Reply" [ref=f151e425] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e426]: reply
+                - paragraph [ref=f151e435]: This comment has been deleted.
+              - separator [ref=f151e436]
+            - generic [ref=f151e437]:
+              - generic [ref=f151e441]:
+                - link "Darek Kłeczek's profile" [ref=f151e442] [cursor=pointer]:
+                  - /url: /thedrcat
+                  - generic "Darek Kłeczek" [ref=f151e443]
+                - generic [ref=f151e449]:
+                  - link [ref=f151e451] [cursor=pointer]:
+                    - /url: /thedrcat
+                    - heading "Darek Kłeczek" [level=3] [ref=f151e452]
+                  - generic [ref=f151e453]:
+                    - paragraph [ref=f151e454]: Posted 4 years ago
+                    - paragraph [ref=f151e456]: · 9th in this Competition
+                - generic [ref=f151e458]:
+                  - generic [ref=f151e459]:
+                    - button "Upvote" [ref=f151e460] [cursor=pointer]:
+                      - generic [ref=f151e461]: arrow_drop_up
+                    - button "1 votes" [ref=f151e462] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f151e463] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e467]: Congratulations, it was impressive and inspiring seeing your progress in the last days of the competition! Interesting that you included deberta in your ensemble - have you done anything specific to make it work well? I tried it but it was much more difficult to train vs. e.g. xlm-roberta.
+                - button "Reply" [ref=f151e469] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e470]: reply
+                - generic [ref=f151e477]:
+                  - link "Psi's profile" [ref=f151e478] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - generic "Psi" [ref=f151e479]
+                  - generic [ref=f151e485]:
+                    - generic [ref=f151e486]:
+                      - link [ref=f151e487] [cursor=pointer]:
+                        - /url: /philippsinger
+                        - heading "Psi" [level=3] [ref=f151e488]
+                      - paragraph [ref=f151e491]: Topic Author
+                    - generic [ref=f151e492]:
+                      - paragraph [ref=f151e493]: Posted 4 years ago
+                      - paragraph [ref=f151e495]: · 4th in this Competition
+                  - generic [ref=f151e497]:
+                    - generic [ref=f151e498]:
+                      - button "Upvote" [ref=f151e499] [cursor=pointer]:
+                        - generic [ref=f151e500]: arrow_drop_up
+                      - button "1 votes" [ref=f151e501] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f151e502] [cursor=pointer]: more_vert
+                  - paragraph [ref=f151e506]: No, it worked out of the box. Actually our efficiency solution is also using deberta-v3-xsmall.
+                  - button "Reply" [ref=f151e508] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f151e509]: reply
+                  - generic [ref=f151e516]:
+                    - link "Darek Kłeczek's profile" [ref=f151e517] [cursor=pointer]:
+                      - /url: /thedrcat
+                      - generic "Darek Kłeczek" [ref=f151e518]
+                    - generic [ref=f151e524]:
+                      - link [ref=f151e526] [cursor=pointer]:
+                        - /url: /thedrcat
+                        - heading "Darek Kłeczek" [level=3] [ref=f151e527]
+                      - generic [ref=f151e528]:
+                        - paragraph [ref=f151e529]: Posted 4 years ago
+                        - paragraph [ref=f151e531]: · 9th in this Competition
+                    - generic [ref=f151e533]:
+                      - generic [ref=f151e534]:
+                        - button "Upvote" [ref=f151e535] [cursor=pointer]:
+                          - generic [ref=f151e536]: arrow_drop_up
+                        - button "1 votes" [ref=f151e537] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f151e538] [cursor=pointer]: more_vert
+                    - paragraph [ref=f151e542]: Probably it's your ArcFace magic then :) Thanks!
+                    - button "Reply" [ref=f151e544] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f151e545]: reply
+              - separator [ref=f151e547]
+            - generic [ref=f151e548]:
+              - generic [ref=f151e552]:
+                - link "Ori Hanegby's profile" [ref=f151e553] [cursor=pointer]:
+                  - /url: /ohanegby
+                  - generic "Ori Hanegby" [ref=f151e554]
+                - generic [ref=f151e560]:
+                  - link [ref=f151e562] [cursor=pointer]:
+                    - /url: /ohanegby
+                    - heading "Ori Hanegby" [level=3] [ref=f151e563]
+                  - generic [ref=f151e564]:
+                    - paragraph [ref=f151e565]: Posted 4 years ago
+                    - paragraph [ref=f151e567]: · 10th in this Competition
+                - generic [ref=f151e569]:
+                  - generic [ref=f151e570]:
+                    - button "Upvote" [ref=f151e571] [cursor=pointer]:
+                      - generic [ref=f151e572]: arrow_drop_up
+                    - button "1 votes" [ref=f151e573] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f151e574] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e578]: Congrats on the great achievement in such short amount of time!
+                - button "Reply" [ref=f151e580] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e581]: reply
+              - separator [ref=f151e583]
+            - generic [ref=f151e584]:
+              - generic [ref=f151e588]:
+                - link "Trushant Kalyanpur's profile" [ref=f151e589] [cursor=pointer]:
+                  - /url: /trushk
+                  - generic "Trushant Kalyanpur" [ref=f151e590]
+                - generic [ref=f151e596]:
+                  - link [ref=f151e598] [cursor=pointer]:
+                    - /url: /trushk
+                    - heading "Trushant Kalyanpur" [level=3] [ref=f151e599]
+                  - generic [ref=f151e600]:
+                    - paragraph [ref=f151e601]: Posted 4 years ago
+                    - paragraph [ref=f151e603]: · 9th in this Competition
+                - generic [ref=f151e605]:
+                  - generic [ref=f151e606]:
+                    - button "Upvote" [ref=f151e607] [cursor=pointer]:
+                      - generic [ref=f151e608]: arrow_drop_up
+                    - button "1 votes" [ref=f151e609] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f151e610] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e614]:
+                  - text: Congratulations
+                  - link "@philippsinger (opens in a new tab)" [ref=f151e615] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - text: "@philippsinger"
+                  - text: and
+                  - link "@ilu000 (opens in a new tab)" [ref=f151e616] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: "! That is a very impressive high gold in just 11 days !"
+                - button "Reply" [ref=f151e618] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e619]: reply
+              - separator [ref=f151e621]
+            - generic [ref=f151e622]:
+              - generic [ref=f151e626]:
+                - link "ToYou2U's profile" [ref=f151e627] [cursor=pointer]:
+                  - /url: /toyou2u
+                  - generic "ToYou2U" [ref=f151e628]
+                - generic [ref=f151e634]:
+                  - link [ref=f151e636] [cursor=pointer]:
+                    - /url: /toyou2u
+                    - heading "ToYou2U" [level=3] [ref=f151e637]
+                  - generic [ref=f151e638]:
+                    - paragraph [ref=f151e639]: Posted 4 years ago
+                    - paragraph [ref=f151e641]: · 17th in this Competition
+                - generic [ref=f151e643]:
+                  - generic [ref=f151e644]:
+                    - button "Upvote" [ref=f151e645] [cursor=pointer]:
+                      - generic [ref=f151e646]: arrow_drop_up
+                    - button "0 votes" [ref=f151e647] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f151e648] [cursor=pointer]: more_vert
+                - paragraph [ref=f151e652]: Congratulations! I'm also looking foward to your code about how to make ArcFace work so well. I'd really appreciate it!
+                - button "Reply" [ref=f151e654] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f151e655]: reply
+              - separator [ref=f151e657]
+            - generic [ref=f151e662]:
+              - link "Altair Farooque's profile" [ref=f151e663] [cursor=pointer]:
+                - /url: /altairfarooque
+                - generic "Altair Farooque" [ref=f151e664]
+              - generic [ref=f151e670]:
+                - link [ref=f151e672] [cursor=pointer]:
+                  - /url: /altairfarooque
+                  - heading "Altair Farooque" [level=3] [ref=f151e673]
+                - paragraph [ref=f151e675]: Posted 4 years ago
+              - generic [ref=f151e677]:
+                - generic [ref=f151e678]:
+                  - button "Upvote" [ref=f151e679] [cursor=pointer]:
+                    - generic [ref=f151e680]: arrow_drop_up
+                  - button "0 votes" [ref=f151e681] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f151e682] [cursor=pointer]: more_vert
+              - generic [ref=f151e685]:
+                - paragraph [ref=f151e686]:
+                  - text: Congratulations
+                  - link "@philippsinger (opens in a new tab)" [ref=f151e687] [cursor=pointer]:
+                    - /url: /philippsinger
+                    - text: "@philippsinger"
+                  - text: and
+                  - link "@ilu000 (opens in a new tab)" [ref=f151e688] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: . Well, trying to get in top 4 in a span 12 days is not an easy task . I was too late to this competition , since I haven't been here for long time , had improve my knowledge. However , i try to implement this ,but due to lack of time and experience ,I couldn't do it . I want you to know me , is this reasonable approach . Thank You
+                - paragraph [ref=f151e689]
+              - button "Reply" [ref=f151e691] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f151e692]: reply
+  - alert [ref=f151e696]

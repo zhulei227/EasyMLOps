@@ -1,0 +1,198 @@
+- generic [ref=f87e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f87e3]:
+    - generic [ref=f87e5]:
+      - button "Navigation menu" [ref=f87e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f87e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f87e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f87e14]:
+      - link [ref=f87e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fc%2Fplayground-series-s5e12%2Fwriteups%2Fadd-tabm-for-diversity
+        - button "Login" [ref=f87e16]
+      - link [ref=f87e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fc%2Fplayground-series-s5e12%2Fwriteups%2Fadd-tabm-for-diversity
+        - button "Sign Up" [ref=f87e19]
+  - main [ref=f87e21]:
+    - generic [ref=f87e23]:
+      - generic [ref=f87e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f87e25]:
+        - link "Learn more" [ref=f87e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f87e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f87e29]:
+      - generic [ref=f87e31]: Add TABM for Diversity — Diabetes Prediction Challenge
+      - separator [ref=f87e32]
+      - generic [ref=f87e34]:
+        - generic [ref=f87e35]:
+          - heading "Add TABM for Diversity" [level=1] [ref=f87e36]
+          - paragraph [ref=f87e37]: Ensemble of models (TABM x2, XGB)
+          - generic [ref=f87e38]:
+            - link [ref=f87e39] [cursor=pointer]:
+              - /url: /competitions/playground-series-s5e12
+              - paragraph [ref=f87e41]: Diabetes Prediction Challenge
+            - paragraph [ref=f87e42]: Solution Writeup · 4th place · Jan 1, 2026
+        - separator [ref=f87e44]
+        - generic [ref=f87e45]:
+          - generic [ref=f87e46]:
+            - generic [ref=f87e47]:
+              - heading "4th Place Solution – Diabetes Prediction Challenge" [level=2] [ref=f87e48]
+              - paragraph [ref=f87e49]: This competition was a great learning experience, and I owe a huge debt to the discussion page. Honestly, ~80% of my experimentation came directly from ideas shared there. Trying, validating, and sometimes discarding those ideas was the core of my workflow.
+              - heading "Key Observations" [level=3] [ref=f87e50]
+              - paragraph [ref=f87e51]: A common pattern I noticed was that many participants tried TabM, compared it against GBDT models, saw GBDTs outperform TabM on single-model CV, and then abandoned TabM altogether. However, in my experiments, TabM added meaningful diversity to the ensemble, even when it wasn’t the strongest standalone model. This turned out to be crucial.
+              - heading "Final Ensemble Overview" [level=3] [ref=f87e52]
+              - paragraph [ref=f87e53]: "My final submission was a weighted ensemble of the following models:"
+              - text: Public Notebook Model
+              - paragraph [ref=f87e54]: Used as a strong baseline and reference point. Added this to the ensemble in the final days. Did not have the oof for this, so had to blend with the public notebook based on few trials and intuition.
+              - text: TabM – Standard Training
+              - paragraph [ref=f87e55]: Trained normally on the dataset. While not the best on its own, it contributed strong complementary signals.
+              - text: TabM – Oversampled Training (Sample-Weight Approximation)
+              - paragraph [ref=f87e56]: Since TabM does not natively support sample weights, I approximated them via oversampling. This significantly altered the learned distribution and improved ensemble diversity.
+              - text: XGBoost with Sample Weights
+              - paragraph [ref=f87e57]: "For XGBoost, I relied on simple target-aware feature engineering:"
+              - list [ref=f87e58]:
+                - listitem [ref=f87e59]: "For every numerical and categorical feature, I added target mean and count encodings ({feature}_org_mean, {feature}_org_count), with missing values filled using global target statistics."
+                - listitem [ref=f87e60]: Applied frequency encoding to all categorical features.
+                - listitem [ref=f87e61]: Cast categorical columns to category dtype.
+                - listitem [ref=f87e62]: The target was transformed using log1p(y) to reduce skew and stabilize training.
+              - paragraph [ref=f87e63]: Unlike TabM, XGBoost supports sample weights, which I used to give higher importance to samples after the cutoff ID. This model carries more weights than the TabM models.
+              - paragraph [ref=f87e64]: All models were trained on GPU to speed up iteration and allow more aggressive experimentation. Combination of XGB(4) and TabM(2) models was enough to achieve top 30 in the leaderboard.
+              - heading "Models Considered but Not Used" [level=3] [ref=f87e65]
+              - text: CatBoost
+              - paragraph [ref=f87e66]: I trained a CatBoost model and evaluated it carefully. Using KS statistics and cumulative distribution plots, I found its predictions to be very similar to XGBoost. Due to this redundancy, I excluded it from the final ensemble. That said, with slightly different tuning or weighting, it might have pushed the score even further. In the end, did not have enough time to experiment further on this.
+              - heading "Takeaways" [level=3] [ref=f87e67]
+              - list [ref=f87e68]:
+                - listitem [ref=f87e69]: Discussion pages are gold, many ideas may not work directly, but adapting them is invaluable.
+                - listitem [ref=f87e70]: Diversity > single-model strength when building ensembles.
+                - listitem [ref=f87e71]: Models that look “worse” in isolation (like TabM, CATboost here) can still be extremely valuable ensemble members.
+                - listitem [ref=f87e72]: Proper diagnostics (KS test, CDF plots) help avoid redundant models in an ensemble.
+              - paragraph [ref=f87e73]: Big thanks to everyone who shared notebooks and ideas on the discussion board. Congratulations to the winners!
+            - generic [ref=f87e74]:
+              - generic [ref=f87e75]: Tagged
+              - group "Tags" [ref=f87e76]:
+                - link "Ensembling opens in new window" [ref=f87e77] [cursor=pointer]:
+                  - /url: /search?q=ensembling+tag%3A%22ensembling%22
+                  - generic [ref=f87e78]: Ensembling
+                - link "Classification opens in new window" [ref=f87e79] [cursor=pointer]:
+                  - /url: /search?q=classification+tag%3A%22classification%22
+                  - generic [ref=f87e80]: Classification
+                - link "XGBoost opens in new window" [ref=f87e81] [cursor=pointer]:
+                  - /url: /search?q=xgboost+tag%3A%22xgboost%22
+                  - generic [ref=f87e82]: XGBoost
+                - link "GPU opens in new window" [ref=f87e83] [cursor=pointer]:
+                  - /url: /search?q=gpu+tag%3A%22gpu%22
+                  - generic [ref=f87e84]: GPU
+          - generic [ref=f87e85]:
+            - generic [ref=f87e86]:
+              - text: Author
+              - generic [ref=f87e87]:
+                - link "Don Mani's profile" [ref=f87e88] [cursor=pointer]:
+                  - /url: /donmarch14
+                  - generic "Don Mani" [ref=f87e89]
+                - generic [ref=f87e93]:
+                  - link "Don Mani" [ref=f87e94] [cursor=pointer]:
+                    - /url: /donmarch14
+                  - paragraph [ref=f87e95]: donmarch14
+            - separator [ref=f87e96]
+            - generic [ref=f87e97]:
+              - generic [ref=f87e98]:
+                - button "Upvote" [ref=f87e99] [cursor=pointer]:
+                  - generic [ref=f87e100]: arrow_drop_up
+                - button "29 votes" [ref=f87e101] [cursor=pointer]: "29"
+              - button "Share" [ref=f87e102] [cursor=pointer]
+              - button "Writeup actions" [ref=f87e104] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f87e105]
+        - paragraph [ref=f87e106]: Don Mani. Add TABM for Diversity. https://www.kaggle.com/competitions/playground-series-s5e12/writeups/add-tabm-for-diversity. 2026. Kaggle
+        - separator [ref=f87e107]
+        - generic [ref=f87e110]:
+          - img "thankYou" [ref=f87e112]
+          - generic [ref=f87e113]: "9"
+        - separator [ref=f87e114]
+        - generic [ref=f87e117]:
+          - generic [ref=f87e118]:
+            - generic [aria-hidden] [ref=f87e119]: comment
+            - heading "0 Comments" [level=2] [ref=f87e121]
+          - generic [ref=f87e124]:
+            - combobox "Select combobox. Hotness currently selected." [ref=f87e125] [cursor=pointer]:
+              - generic [ref=f87e126]: Hotness
+            - textbox [aria-hidden]: Hotness
+  - alert [ref=f87e130]

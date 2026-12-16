@@ -1,0 +1,465 @@
+- generic [ref=f75e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f75e3]:
+    - generic [ref=f75e5]:
+      - button "Navigation menu" [ref=f75e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f75e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f75e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f75e14]:
+      - link [ref=f75e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fhpa-single-cell-image-classification%2Fwriteups%2Fmilimed-4th-place-solution-milimed
+        - button "Login" [ref=f75e16]
+      - link [ref=f75e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fhpa-single-cell-image-classification%2Fwriteups%2Fmilimed-4th-place-solution-milimed
+        - button "Sign Up" [ref=f75e19]
+  - main [ref=f75e21]:
+    - generic [ref=f75e23]:
+      - generic [ref=f75e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f75e25]:
+        - link "Learn more" [ref=f75e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f75e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f75e29]:
+      - generic [ref=f75e31]: "4th Place Solution: MILIMED — Human Protein Atlas - Single Cell Classification"
+      - separator [ref=f75e32]
+      - generic [ref=f75e34]:
+        - generic [ref=f75e35]:
+          - 'heading "4th Place Solution: MILIMED" [level=1] [ref=f75e36]'
+          - generic [ref=f75e37]:
+            - link [ref=f75e38] [cursor=pointer]:
+              - /url: /competitions/hpa-single-cell-image-classification
+              - paragraph [ref=f75e40]: Human Protein Atlas - Single Cell Classification
+            - paragraph [ref=f75e41]: Solution Writeup · 4th place · May 14, 2021
+        - separator [ref=f75e43]
+        - generic [ref=f75e44]:
+          - generic [ref=f75e46]:
+            - paragraph [ref=f75e47]: We are a very diverse team of computer scientists and medical doctor/students. It was our great pleasure to participate in this demanding challenge. Hope some of you find this solution useful and/or interesting.
+            - heading "Solution overview" [level=2] [ref=f75e48]
+            - list [ref=f75e49]:
+              - listitem [ref=f75e50]: Segmentation -> HPA-Cell-Segmentation
+              - listitem [ref=f75e51]: Dataset -> 512x512 cell images (20% removed)
+              - listitem [ref=f75e52]: Parallelization -> speed-up -> 3h left for inference
+              - listitem [ref=f75e53]: Manual Labeling -> smaller classes & validation (soft labels)
+              - listitem [ref=f75e54]: Pseudo-Labeling -> negative labeling (& positive for mitotic spindle)
+              - listitem [ref=f75e55]: EfficientNetB0 Ensemble + semi-balanced data sampling
+              - listitem [ref=f75e56]: Fine-tuning -> on manually labeled & non-labeled validation data
+              - listitem [ref=f75e57]: Cell/Image Weighting -> final confidence = 0.7 * cell_confidence + 0.3 * image_confidence
+            - heading "1. HPA-Cell-Segmentation" [level=2] [ref=f75e58]
+            - paragraph [ref=f75e59]: The test set was based on this segmentator so it made no sense to spend a lot of time creating a custom segmentator which could make the IoU worse. The authors of the contest said that only 10% modifications were made on the outputs of the segmentator.
+            - heading "2. Dataset" [level=2] [ref=f75e60]
+            - paragraph [ref=f75e61]: Our dataset was created from the Train & PublicHPA 16-bit images. Seems most teams used 8-bit images in the end.
+            - paragraph [ref=f75e62]: Each image in the final dataset is a 512x512 image of a cell based on the cell masks from the segmentator. Padding (to square) was used to retain original height/width ratio. No surrounding pixels were used (non-cell-mask pixels). My feeling is that it might be better to use a bit larger surrounding, but did not have time to test this (this might be good for some classes such as plasma membrane).
+            - paragraph [ref=f75e63]: We decided to go with large images (512x512) since some labels/organelles required higher resolution and their size varied a lot based on the cell size & re-scaling. E.g. sometimes the nucleus was very small and sometimes it as big as the whole image. We even tried to train nuclear organelles on images based on nuclei masks, but since the deadline was too close, we decided not to invest more time on this approach.
+            - paragraph [ref=f75e64]: I am eager to find out if diving the problem into nuclear and cytosolic organelles classification would yield better results. I think it would be easier to classify organelles inside the nucleus since it would be approximately the same size for each cell image this way.
+            - paragraph [ref=f75e65]: We used a simple heuristic to determine how much of the nuclei was outside of the image and decreased its final predicted confidence accordingly. All images with nuclei that were not present almost completely in the cropped image were removed from the train set.
+            - paragraph [ref=f75e66]: Similarly we tried to determine false positive segmentations by finding outliers based on the red channel and a product of the blue and yellow channel. Outliers at inference time got their confidence decreased dramatically. Outliers in the train dataset were removed completely. I assume the accuracy of this heuristic was around 50%. Since false positives were a big score crusher, this seemed acceptable.
+            - paragraph [ref=f75e67]: We lost around 20% of the images from the trainset.
+            - heading "3. Parallelization" [level=2] [ref=f75e68]
+            - paragraph [ref=f75e69]: HPA-Cell-Segmentation took quite some time so we decided to parallelize most things. Even with only two cores we got a boost in the submission time.
+            - paragraph [ref=f75e70]:
+              - text: The first boost was by running the
+              - code [ref=f75e71]: label_cell
+              - text: function in parallell. The second boost was in running all the previously mentioned heuristics and image cropping in parallel as well.
+            - paragraph [ref=f75e72]: This left us with more than 3 hours for inference.
+            - heading "4. Manual labeling" [level=2] [ref=f75e73]
+            - paragraph [ref=f75e74]: We manually labeled smaller classes or classes with smaller % of occurrence in the initial images (e.g. mitotic spindle, aggresome, intermediate & actin filaments …). We made a simple GUI and relabeled only one label at a time for an image.
+            - paragraph [ref=f75e75]: Mostly we would give a score from 1 to 5 on how confident we were that the given cell image contained the image-level label. These scores we transferred to soft labels. Each mapping was different (e.g. 1:0.0, 2:0.2, 3:0.7, 4:0.9, 5:1.0).
+            - paragraph [ref=f75e76]: In the end, we tried to create a validation set in the same way with high quality labeling. We managed to do get a few thousand examples for most classes.
+            - heading "5. Pseudo-labeling" [level=2] [ref=f75e77]
+            - paragraph [ref=f75e78]: Inspired by the Meta Pseudo Labels paper, we wanted to get rid of some false positives and help our models avoid overfitting. A cut off of 0.3 seemed to remove approx. 15% of image with high accuracy. Here we used an underfitt ResNet18.
+            - paragraph [ref=f75e79]: Later we used a better model to find more examples of mitotic spindles in a similar way, but withing the images that did not have mitotic spindle assigned. I think we found around 100 extra mitotic spindles, compared to around 250 that we found in the labeled images.
+            - paragraph [ref=f75e80]: In the end, we did not do this for other classes. I think we found a few aggresomes and quickly decided to skip positive labeling.
+            - heading "6. EfficientNetB0" [level=2] [ref=f75e81]
+            - paragraph [ref=f75e82]: This network is just awesome :) I am a big fan of solving problems with simple models, so I was quite happy when EfficientNetB0 seemed to be good enough for this challenge. We tried using B4, but it was slower to train and the results did not impress enough to continue playing with it. There was a solution that ensembled some B4-s, but no boost on the private LB.
+            - paragraph [ref=f75e83]: We had an 3-part ensemble with weights [0.2, 0.4, 0.4]. All EfficientNetB0s, but trained with different augmentation and loss function combinations.
+            - list [ref=f75e84]:
+              - listitem [ref=f75e85]:
+                - paragraph [ref=f75e86]: "Single B0 - 0.2 ensemble weight Augmentation: Flipping & Rotation Loss: FocalLoss Did not have time to test if this network actually helped much."
+              - listitem [ref=f75e87]:
+                - paragraph [ref=f75e88]: "2 Checkpoint Ensemble B0s - 0.4 final ensemble weight Augmentation: RandomResizer (40% chance), Flipping & Rotation Loss: FocalLoss *RandomResizer -> Resize to (RSIZE, RSIZE) + Resize back to (512, 512), where RSIZE is a random number between 256 and 384"
+              - listitem [ref=f75e89]:
+                - paragraph [ref=f75e90]: "4 Checkpoint Ensemble B0s - 0.4 final ensemble weight Augmentation: RandomResizer (30% chance), RandomPad (30% chance), Flipping, Rotation, & Resize(512,512) Loss: BCELoss *RandomPad -> pad each side (independently) with a random length between 0 and 200"
+            - paragraph [ref=f75e91]: Since it was hard to estimate the "best" model on the local validation set, we used the idea of checkpoint ensembling to try to avoid overfitting & boost our score.
+            - paragraph [ref=f75e92]: We oversampled classes with less examples or less true positives and tried to avoid overusing images with more assigned labels.
+            - heading "7. Fine-tuning" [level=2] [ref=f75e93]
+            - paragraph [ref=f75e94]: We fine-tuned all networks for one "epoch" on the validation set. Unlabeled images were used once, while images that we labeled (soft labels) were used multiple times in the "epoch". The "epoch" was around 200-250k images. We used the same augmentations & loss function for each B0 as it was used during training of that network.
+            - heading "8. Cell/Image weighting" [level=2] [ref=f75e95]
+            - paragraph [ref=f75e96]: To extreme outliers we weighted the final confidences with the mean of confidences of all other valid cells (excluding border and outliers). The final confidence was 0.7 * cell_confidence + 0.3 * image_confidence.
+            - paragraph [ref=f75e97]: Seems that even extreme values such as 0.6/0.4 tend to work well here. We did not test if smaller weighting gave better score.
+            - heading "Conclusion" [level=2] [ref=f75e98]
+            - paragraph [ref=f75e99]: 512x512 images, re-labeling, simple network (B0), fine-tuning & final confidence weighting seem to work well enough for this problem.
+            - heading "Thank you" [level=2] [ref=f75e100]
+            - paragraph [ref=f75e101]:
+              - link "@christofhenkel (opens in a new tab)" [ref=f75e102] [cursor=pointer]:
+                - /url: /christofhenkel
+                - text: "@christofhenkel"
+              - text: "&"
+              - link "@cwinsnes (opens in a new tab)" [ref=f75e103] [cursor=pointer]:
+                - /url: /cwinsnes
+                - text: "@cwinsnes"
+              - text: "->"
+              - link "https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/229284#1258324 (opens in a new tab)" [ref=f75e104] [cursor=pointer]:
+                - /url: url
+                - text: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/229284#1258324
+              - text: We were not aware of this at that time. This valuable responses made a huge impact on our approach/results.
+            - paragraph [ref=f75e105]:
+              - link "@h053473666 (opens in a new tab)" [ref=f75e106] [cursor=pointer]:
+                - /url: /h053473666
+                - text: "@h053473666"
+              - text: "->"
+              - link "https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/230940 (opens in a new tab)" [ref=f75e107] [cursor=pointer]:
+                - /url: url
+                - text: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/230940
+              - text: Thank you for the motivation for the final weighting.
+            - paragraph [ref=f75e108]:
+              - link "@emmalumpan (opens in a new tab)" [ref=f75e109] [cursor=pointer]:
+                - /url: /emmalumpan
+                - text: "@emmalumpan"
+              - text: ","
+              - link "@lnhtrang (opens in a new tab)" [ref=f75e110] [cursor=pointer]:
+                - /url: /lnhtrang
+                - text: "@lnhtrang"
+              - text: "&"
+              - link "@cwinsnes (opens in a new tab)" [ref=f75e111] [cursor=pointer]:
+                - /url: /cwinsnes
+                - text: "@cwinsnes"
+              - text: I hope there will be more opportunities to participate in your journey in the future (Kaggle or non-Kaggle related). Thank you for the ride! :)
+          - generic [ref=f75e112]:
+            - generic [ref=f75e113]:
+              - text: Authors
+              - generic [ref=f75e114]:
+                - link "Nikola's profile" [ref=f75e115] [cursor=pointer]:
+                  - /url: /nbanic
+                  - generic "Nikola" [ref=f75e116]
+                - generic [ref=f75e120]:
+                  - link "Nikola" [ref=f75e121] [cursor=pointer]:
+                    - /url: /nbanic
+                  - paragraph [ref=f75e122]: nbanic
+              - generic [ref=f75e123]:
+                - link "CroDoc's profile" [ref=f75e124] [cursor=pointer]:
+                  - /url: /crodoc
+                  - generic "CroDoc" [ref=f75e125]
+                - generic [ref=f75e129]:
+                  - link "CroDoc" [ref=f75e130] [cursor=pointer]:
+                    - /url: /crodoc
+                  - paragraph [ref=f75e131]: crodoc
+              - generic [ref=f75e132]:
+                - link "CroMED's profile" [ref=f75e133] [cursor=pointer]:
+                  - /url: /cromed
+                  - generic "CroMED" [ref=f75e134]
+                - generic [ref=f75e138]:
+                  - link "CroMED" [ref=f75e139] [cursor=pointer]:
+                    - /url: /cromed
+                  - paragraph [ref=f75e140]: cromed
+              - generic [ref=f75e141]:
+                - link "CroQueen's profile" [ref=f75e142] [cursor=pointer]:
+                  - /url: /croqueen
+                  - generic "CroQueen" [ref=f75e143]
+                - generic [ref=f75e147]:
+                  - link "CroQueen" [ref=f75e148] [cursor=pointer]:
+                    - /url: /croqueen
+                  - paragraph [ref=f75e149]: croqueen
+            - separator [ref=f75e150]
+            - generic [ref=f75e151]:
+              - generic [ref=f75e152]:
+                - button "Upvote" [ref=f75e153] [cursor=pointer]:
+                  - generic [ref=f75e154]: arrow_drop_up
+                - button "15 votes" [ref=f75e155] [cursor=pointer]: "15"
+              - button "Share" [ref=f75e156] [cursor=pointer]
+              - button "Writeup actions" [ref=f75e158] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f75e159]
+        - paragraph [ref=f75e160]: "CroDoc, Nikola, CroMED, CroQueen. 4th Place Solution: MILIMED. https://www.kaggle.com/competitions/hpa-single-cell-image-classification/writeups/milimed-4th-place-solution-milimed. 2021. Kaggle"
+        - separator [ref=f75e161]
+        - generic [ref=f75e162]:
+          - generic [ref=f75e164]:
+            - generic [ref=f75e165]:
+              - generic [aria-hidden] [ref=f75e166]: comment
+              - heading "5 Comments" [level=2] [ref=f75e168]
+            - generic [ref=f75e171]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f75e172] [cursor=pointer]:
+                - generic [ref=f75e173]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f75e175]:
+            - generic [ref=f75e176]:
+              - generic [ref=f75e180]:
+                - link "pixyz0130's profile" [ref=f75e181] [cursor=pointer]:
+                  - /url: /pixyz0130
+                  - generic "pixyz0130" [ref=f75e182]
+                - generic [ref=f75e188]:
+                  - link [ref=f75e190] [cursor=pointer]:
+                    - /url: /pixyz0130
+                    - heading "pixyz0130" [level=3] [ref=f75e191]
+                  - paragraph [ref=f75e193]: Posted 5 years ago
+                - generic [ref=f75e195]:
+                  - generic [ref=f75e196]:
+                    - button "Upvote" [ref=f75e197] [cursor=pointer]:
+                      - generic [ref=f75e198]: arrow_drop_up
+                    - button "1 votes" [ref=f75e199] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f75e200] [cursor=pointer]: more_vert
+                - generic [ref=f75e203]:
+                  - paragraph [ref=f75e204]: 日本語訳 We are a very diverse team of computer scientists and medical doctor/students. It was our great pleasure to participate in this demanding challenge. Hope some of you find this solution useful and/or interesting.
+                  - paragraph [ref=f75e205]: Solution overview Segmentation -> HPA-Cell-Segmentation Dataset -> 512x512 cell images (20% removed) Parallelization -> speed-up -> 3h left for inference Manual Labeling -> smaller classes & validation (soft labels) Pseudo-Labeling -> negative labeling (& positive for mitotic spindle) EfficientNetB0 Ensemble + semi-balanced data sampling Fine-tuning -> on manually labeled & non-labeled validation data Cell/Image Weighting -> final confidence = 0.7 * cell_confidence + 0.3 * image_confidence
+                  - list [ref=f75e206]:
+                    - listitem [ref=f75e207]:
+                      - paragraph [ref=f75e208]: HPA-Cell-Segmentation The test set was based on this segmentator so it made no sense to spend a lot of time creating a custom segmentator which could make the IoU worse. The authors of the contest said that only 10% modifications were made on the outputs of the segmentator.
+                    - listitem [ref=f75e209]:
+                      - paragraph [ref=f75e210]: Dataset Our dataset was created from the Train & PublicHPA 16-bit images. Seems most teams used 8-bit images in the end.
+                  - paragraph [ref=f75e211]: Each image in the final dataset is a 512x512 image of a cell based on the cell masks from the segmentator. Padding (to square) was used to retain original height/width ratio. No surrounding pixels were used (non-cell-mask pixels). My feeling is that it might be better to use a bit larger surrounding, but did not have time to test this (this might be good for some classes such as plasma membrane).
+                  - paragraph [ref=f75e212]: We decided to go with large images (512x512) since some labels/organelles required higher resolution and their size varied a lot based on the cell size & re-scaling. E.g. sometimes the nucleus was very small and sometimes it as big as the whole image. We even tried to train nuclear organelles on images based on nuclei masks, but since the deadline was too close, we decided not to invest more time on this approach.
+                  - paragraph [ref=f75e213]: I am eager to find out if diving the problem into nuclear and cytosolic organelles classification would yield better results. I think it would be easier to classify organelles inside the nucleus since it would be approximately the same size for each cell image this way.
+                  - paragraph [ref=f75e214]: We used a simple heuristic to determine how much of the nuclei was outside of the image and decreased its final predicted confidence accordingly. All images with nuclei that were not present almost completely in the cropped image were removed from the train set.
+                  - paragraph [ref=f75e215]: Similarly we tried to determine false positive segmentations by finding outliers based on the red channel and a product of the blue and yellow channel. Outliers at inference time got their confidence decreased dramatically. Outliers in the train dataset were removed completely. I assume the accuracy of this heuristic was around 50%. Since false positives were a big score crusher, this seemed acceptable.
+                  - paragraph [ref=f75e216]: We lost around 20% of the images from the trainset.
+                  - paragraph [ref=f75e217]: 最終的なデータセットの各画像は、セグメンターからのセルマスクに基づくセルの512x512画像です。元の高さ/幅の比率を維持するために、（正方形への）パディングが使用されました。周囲のピクセルは使用されませんでした（セルマスク以外のピクセル）。私の感じでは、少し広い周囲を使用する方が良いかもしれませんが、これをテストする時間がありませんでした（これは原形質膜などの一部のクラスに適している可能性があります）。
+                  - paragraph [ref=f75e218]: 一部のラベル/細胞小器官はより高い解像度を必要とし、それらのサイズはセルサイズと再スケーリングに基づいて大きく変化するため、大きな画像（512x512）を使用することにしました。例えば。核が非常に小さい場合もあれば、画像全体と同じくらい大きい場合もあります。核マスクをベースにした画像で核オルガネラを訓練することも試みましたが、締め切りが近すぎたため、このアプローチにこれ以上時間を費やさないことにしました。
+                  - paragraph [ref=f75e219]: 問題を核および細胞質ゾルの細胞小器官の分類に掘り下げることがより良い結果をもたらすかどうかを知りたいと思っています。このように各細胞画像でほぼ同じサイズになるので、核内の細胞小器官を分類する方が簡単だと思います。
+                  - paragraph [ref=f75e220]: 単純なヒューリスティックを使用して、核のどれだけが画像の外側にあるかを判断し、それに応じて最終的な予測信頼度を下げました。トリミングされた画像にほとんど完全に存在しなかった核を持つすべての画像は、トレインセットから削除されました。
+                  - paragraph [ref=f75e221]: 同様に、赤のチャネルと青と黄色のチャネルの積に基づいて外れ値を見つけることにより、誤検出のセグメンテーションを決定しようとしました。推論時の外れ値は、信頼度が劇的に低下しました。列車データセットの外れ値は完全に削除されました。このヒューリスティックの精度は約50％だったと思います。誤検知は大きなスコアのクラッシャーだったので、これは許容できるようでした。
+                  - paragraph [ref=f75e222]: トレインセットからの画像の約20％が失われました。
+                  - list [ref=f75e223]:
+                    - listitem [ref=f75e224]: Parallelization HPA-Cell-Segmentation took quite some time so we decided to parallelize most things. Even with only two cores we got a boost in the submission time.
+                  - paragraph [ref=f75e225]: The first boost was by running the label_cell function in parallell. The second boost was in running all the previously mentioned heuristics and image cropping in parallel as well.
+                  - paragraph [ref=f75e226]: This left us with more than 3 hours for inference.
+                  - list [ref=f75e227]:
+                    - listitem [ref=f75e228]: Manual labeling We manually labeled smaller classes or classes with smaller % of occurrence in the initial images (e.g. mitotic spindle, aggresome, intermediate & actin filaments …). We made a simple GUI and relabeled only one label at a time for an image.
+                  - paragraph [ref=f75e229]: Mostly we would give a score from 1 to 5 on how confident we were that the given cell image contained the image-level label. These scores we transferred to soft labels. Each mapping was different (e.g. 1:0.0, 2:0.2, 3:0.7, 4:0.9, 5:1.0).
+                  - paragraph [ref=f75e230]: In the end, we tried to create a validation set in the same way with high quality labeling. We managed to do get a few thousand examples for most classes.
+                  - paragraph [ref=f75e231]: 小さいクラスまたは初期画像での発生率が小さいクラス（有糸分裂紡錘体、アグリソーム、中間およびアクチンフィラメントなど）に手動でラベルを付けました。 シンプルなGUIを作成し、画像に対して一度に1つのラベルのみを再ラベル付けしました。
+                  - paragraph [ref=f75e232]: ほとんどの場合、特定の細胞画像に画像レベルのラベルが含まれていることをどの程度確信しているかについて、1から5のスコアを付けます。 これらのスコアをソフトラベルに転送しました。 各マッピングは異なっていました（例：1：0.0、2：0.2、3：0.7、4：0.9、5：1.0）。
+                  - paragraph [ref=f75e233]: 最終的に、高品質のラベリングを使用して、同じ方法で検証セットを作成しようとしました。 ほとんどのクラスで数千の例を取得することができました。
+                  - list [ref=f75e234]:
+                    - listitem [ref=f75e235]: Pseudo-labeling Inspired by the Meta Pseudo Labels paper, we wanted to get rid of some false positives and help our models avoid overfitting. A cut off of 0.3 seemed to remove approx. 15% of image with high accuracy. Here we used an underfitt ResNet18.
+                  - paragraph [ref=f75e236]: Later we used a better model to find more examples of mitotic spindles in a similar way, but withing the images that did not have mitotic spindle assigned. I think we found around 100 extra mitotic spindles, compared to around 250 that we found in the labeled images.
+                  - paragraph [ref=f75e237]: In the end, we did not do this for other classes. I think we found a few aggresomes and quickly decided to skip positive labeling.
+                  - paragraph [ref=f75e238]: Meta Pseudo Labelsの論文に触発されて、いくつかの誤検知を取り除き、モデルが過剰適合を回避できるようにしたいと考えました。 0.3のカットオフは約を削除するようでした。 画像の15％を高精度で。 ここでは、アンダーフィットのResNet18を使用しました。
+                  - paragraph [ref=f75e239]: その後、より良いモデルを使用して、同様の方法で有糸分裂紡錘体のより多くの例を見つけましたが、有糸分裂紡錘体が割り当てられていない画像を使用しました。 ラベル付けされた画像で見つかった約250と比較して、約100の余分な有糸分裂紡錘体が見つかったと思います。
+                  - paragraph [ref=f75e240]: 結局、他のクラスではこれを行いませんでした。 私たちはいくつかのアグリソームを見つけ、すぐにポジティブラベリングをスキップすることに決めたと思います。
+                  - list [ref=f75e241]:
+                    - listitem [ref=f75e242]: EfficientNetB0 This network is just awesome :) I am a big fan of solving problems with simple models, so I was quite happy when EfficientNetB0 seemed to be good enough for this challenge. We tried using B4, but it was slower to train and the results did not impress enough to continue playing with it. There was a solution that ensembled some B4-s, but no boost on the private LB.
+                  - paragraph [ref=f75e243]: We had an 3-part ensemble with weights [0.2, 0.4, 0.4]. All EfficientNetB0s, but trained with different augmentation and loss function combinations.
+                  - paragraph [ref=f75e244]: "Single B0 - 0.2 ensemble weight Augmentation: Flipping & Rotation Loss: FocalLoss Did not have time to test if this network actually helped much."
+                  - paragraph [ref=f75e245]: "2 Checkpoint Ensemble B0s - 0.4 final ensemble weight Augmentation: RandomResizer (40% chance), Flipping & Rotation Loss: FocalLoss *RandomResizer -> Resize to (RSIZE, RSIZE) + Resize back to (512, 512), where RSIZE is a random number between 256 and 384"
+                  - paragraph [ref=f75e246]: "4 Checkpoint Ensemble B0s - 0.4 final ensemble weight Augmentation: RandomResizer (30% chance), RandomPad (30% chance), Flipping, Rotation, & Resize(512,512) Loss: BCELoss *RandomPad -> pad each side (independently) with a random length between 0 and 200"
+                  - paragraph [ref=f75e247]: Since it was hard to estimate the "best" model on the local validation set, we used the idea of checkpoint ensembling to try to avoid overfitting & boost our score.
+                  - paragraph [ref=f75e248]: We oversampled classes with less examples or less true positives and tried to avoid overusing images with more assigned labels.
+                  - list [ref=f75e249]:
+                    - listitem [ref=f75e250]:
+                      - paragraph [ref=f75e251]: Fine-tuning We fine-tuned all networks for one "epoch" on the validation set. Unlabeled images were used once, while images that we labeled (soft labels) were used multiple times in the "epoch". The "epoch" was around 200-250k images. We used the same augmentations & loss function for each B0 as it was used during training of that network.
+                    - listitem [ref=f75e252]:
+                      - paragraph [ref=f75e253]: Cell/Image weighting To extreme outliers we weighted the final confidences with the mean of confidences of all other valid cells (excluding border and outliers). The final confidence was 0.7 * cell_confidence + 0.3 * image_confidence.
+                  - paragraph [ref=f75e254]: Seems that even extreme values such as 0.6/0.4 tend to work well here. We did not test if smaller weighting gave better score.
+                  - paragraph [ref=f75e255]: Conclusion 512x512 images, re-labeling, simple network (B0), fine-tuning & final confidence weighting seem to work well enough for this problem.
+                  - paragraph [ref=f75e256]:
+                    - text: Thank you
+                    - link "@christofhenkel (opens in a new tab)" [ref=f75e257] [cursor=pointer]:
+                      - /url: /christofhenkel
+                      - text: "@christofhenkel"
+                    - text: "&"
+                    - link "@cwinsnes (opens in a new tab)" [ref=f75e258] [cursor=pointer]:
+                      - /url: /cwinsnes
+                      - text: "@cwinsnes"
+                    - text: "->"
+                    - link "https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/229284#1258324 (opens in a new tab)" [ref=f75e259] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/229284#1258324
+                      - text: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/229284#1258324
+                    - text: We were not aware of this at that time. This valuable responses made a huge impact on our approach/results.
+                  - paragraph [ref=f75e260]:
+                    - link "@h053473666 (opens in a new tab)" [ref=f75e261] [cursor=pointer]:
+                      - /url: /h053473666
+                      - text: "@h053473666"
+                    - text: "->"
+                    - link "https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/230940 (opens in a new tab)" [ref=f75e262] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/230940
+                      - text: https://www.kaggle.com/c/hpa-single-cell-image-classification/discussion/230940
+                    - text: Thank you for the motivation for the final weighting.
+                  - paragraph [ref=f75e263]:
+                    - link "@emmalumpan (opens in a new tab)" [ref=f75e264] [cursor=pointer]:
+                      - /url: /emmalumpan
+                      - text: "@emmalumpan"
+                    - text: ","
+                    - link "@lnhtrang (opens in a new tab)" [ref=f75e265] [cursor=pointer]:
+                      - /url: /lnhtrang
+                      - text: "@lnhtrang"
+                    - text: "&"
+                    - link "@cwinsnes (opens in a new tab)" [ref=f75e266] [cursor=pointer]:
+                      - /url: /cwinsnes
+                      - text: "@cwinsnes"
+                    - text: I hope there will be more opportunities to participate in your journey in the future (Kaggle or non-Kaggle related). Thank you for the ride! :)
+                - button "Reply" [ref=f75e268] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f75e269]: reply
+              - separator [ref=f75e271]
+            - generic [ref=f75e276]:
+              - link "Andrew Tratz's profile" [ref=f75e277] [cursor=pointer]:
+                - /url: /jademonk
+                - generic "Andrew Tratz" [ref=f75e278]
+              - generic [ref=f75e284]:
+                - link [ref=f75e286] [cursor=pointer]:
+                  - /url: /jademonk
+                  - heading "Andrew Tratz" [level=3] [ref=f75e287]
+                - generic [ref=f75e288]:
+                  - paragraph [ref=f75e289]: Posted 6 years ago
+                  - paragraph [ref=f75e291]: · 12th in this Competition
+              - generic [ref=f75e293]:
+                - generic [ref=f75e294]:
+                  - button "Upvote" [ref=f75e295] [cursor=pointer]:
+                    - generic [ref=f75e296]: arrow_drop_up
+                  - button "1 votes" [ref=f75e297] [cursor=pointer]: "1"
+                - button "More Options for this Comment" [ref=f75e298] [cursor=pointer]: more_vert
+              - generic [ref=f75e301]:
+                - paragraph [ref=f75e302]: Thanks for sharing - some very interesting heuristics!
+                - paragraph [ref=f75e303]: I also tried getting label_cells running in parallel using multiprocessing since I wanted to try and do this at full scale on the private set and still have time for inference. This worked fine on my local machine but when I moved to Kaggle's environment I got multiple "Kaggle Errors" on submission or other problems related to multiprocessing. Would you be willing to share any code snippets for how you implemented this?
+              - button "Reply" [ref=f75e305] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f75e306]: reply
+              - generic [ref=f75e308]:
+                - generic [ref=f75e313]:
+                  - link "CroDoc's profile" [ref=f75e314] [cursor=pointer]:
+                    - /url: /crodoc
+                    - generic "CroDoc" [ref=f75e315]
+                  - generic [ref=f75e321]:
+                    - generic [ref=f75e322]:
+                      - link [ref=f75e323] [cursor=pointer]:
+                        - /url: /crodoc
+                        - heading "CroDoc" [level=3] [ref=f75e324]
+                      - paragraph [ref=f75e327]: Topic Author
+                    - generic [ref=f75e328]:
+                      - paragraph [ref=f75e329]: Posted 6 years ago
+                      - paragraph [ref=f75e331]: · 4th in this Competition
+                  - generic [ref=f75e333]:
+                    - generic [ref=f75e334]:
+                      - button "Upvote" [ref=f75e335] [cursor=pointer]:
+                        - generic [ref=f75e336]: arrow_drop_up
+                      - button "0 votes" [ref=f75e337] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f75e338] [cursor=pointer]: more_vert
+                  - generic [ref=f75e341]:
+                    - paragraph [ref=f75e342]: Absolutely :)
+                    - paragraph [ref=f75e343]: "This is the main idea:"
+                    - code [ref=f75e345]: "import multiprocessing import multiprocessing as mp pool = mp.Pool(mp.cpu_count()) for x in mt: pool.apply_async(solve, args=(x,)) pool.close() pool.join()"
+                    - paragraph [ref=f75e346]: "And this is the exact code for creating masks:"
+                    - code [ref=f75e348]: "def create_masks(cell_segmentation, nuc_segmentation, name): nuclei_mask, cell_mask = label_cell(nuc_segmentation, cell_segmentation) ID = name.replace('_red.png','').split('/')[-1] np.save(test_nuclei + ID + '.npy', nuclei_mask) np.save(test_cells + ID + '.npy', cell_mask) return batch = 32 pos = 0 mt = glob.glob(test_dir + '*_red.png') er = [f.replace('red', 'yellow') for f in mt] nu = [f.replace('red', 'blue') for f in mt] while pos < len(mt): images = [mt[pos:pos+batch], er[pos:pos+batch], nu[pos:pos+batch]] pos += batch nuc_segmentations = segmentator.pred_nuclei(images[2]) cell_segmentations = segmentator.pred_cells(images) pool = mp.Pool(mp.cpu_count()) for i in range(len(cell_segmentations)): name = images[0][i] pool.apply_async(create_masks, args=(cell_segmentations[i], nuc_segmentations[i], name)) pool.close() pool.join()"
+                  - button "Reply" [ref=f75e350] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f75e351]: reply
+                - generic [ref=f75e357]:
+                  - link "CroDoc's profile" [ref=f75e358] [cursor=pointer]:
+                    - /url: /crodoc
+                    - generic "CroDoc" [ref=f75e359]
+                  - generic [ref=f75e365]:
+                    - generic [ref=f75e366]:
+                      - link [ref=f75e367] [cursor=pointer]:
+                        - /url: /crodoc
+                        - heading "CroDoc" [level=3] [ref=f75e368]
+                      - paragraph [ref=f75e371]: Topic Author
+                    - generic [ref=f75e372]:
+                      - paragraph [ref=f75e373]: Posted 6 years ago
+                      - paragraph [ref=f75e375]: · 4th in this Competition
+                  - generic [ref=f75e377]:
+                    - generic [ref=f75e378]:
+                      - button "Upvote" [ref=f75e379] [cursor=pointer]:
+                        - generic [ref=f75e380]: arrow_drop_up
+                      - button "0 votes" [ref=f75e381] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f75e382] [cursor=pointer]: more_vert
+                  - generic [ref=f75e385]:
+                    - paragraph [ref=f75e386]: "And if you want to use the results of the functions:"
+                    - code [ref=f75e388]: "import multiprocessing import multiprocessing as mp pool = mp.Pool(mp.cpu_count()) result = [] for x in mt: pool.apply_async(solve_cells, args=(x,), callback=result.append) pool.close() pool.join()"
+                  - button "Reply" [ref=f75e390] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f75e391]: reply
+                - generic [ref=f75e397]:
+                  - link "Andrew Tratz's profile" [ref=f75e398] [cursor=pointer]:
+                    - /url: /jademonk
+                    - generic "Andrew Tratz" [ref=f75e399]
+                  - generic [ref=f75e405]:
+                    - link [ref=f75e407] [cursor=pointer]:
+                      - /url: /jademonk
+                      - heading "Andrew Tratz" [level=3] [ref=f75e408]
+                    - generic [ref=f75e409]:
+                      - paragraph [ref=f75e410]: Posted 6 years ago
+                      - paragraph [ref=f75e412]: · 12th in this Competition
+                  - generic [ref=f75e414]:
+                    - generic [ref=f75e415]:
+                      - button "Upvote" [ref=f75e416] [cursor=pointer]:
+                        - generic [ref=f75e417]: arrow_drop_up
+                      - button "0 votes" [ref=f75e418] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f75e419] [cursor=pointer]: more_vert
+                  - paragraph [ref=f75e423]: Thank you for sharing!
+                  - button "Reply" [ref=f75e425] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f75e426]: reply
+  - alert [ref=f75e430]

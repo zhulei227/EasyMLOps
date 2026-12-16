@@ -1,0 +1,372 @@
+- generic [ref=f100e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f100e3]:
+    - generic [ref=f100e5]:
+      - button "Navigation menu" [ref=f100e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f100e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f100e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f100e14]:
+      - link [ref=f100e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Flmsys-chatbot-arena%2Fwriteups%2Fcast-no-leak-4th-place-solution
+        - button "Login" [ref=f100e16]
+      - link [ref=f100e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Flmsys-chatbot-arena%2Fwriteups%2Fcast-no-leak-4th-place-solution
+        - button "Sign Up" [ref=f100e19]
+  - main [ref=f100e21]:
+    - generic [ref=f100e23]:
+      - generic [ref=f100e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f100e25]:
+        - link "Learn more" [ref=f100e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f100e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f100e29]:
+      - generic [ref=f100e31]: 4th Place Solution — LMSYS - Chatbot Arena Human Preference Predictions
+      - separator [ref=f100e32]
+      - generic [ref=f100e34]:
+        - generic [ref=f100e35]:
+          - heading "4th Place Solution" [level=1] [ref=f100e36]
+          - generic [ref=f100e37]:
+            - link [ref=f100e38] [cursor=pointer]:
+              - /url: /competitions/lmsys-chatbot-arena
+              - paragraph [ref=f100e40]: LMSYS - Chatbot Arena Human Preference Predictions
+            - paragraph [ref=f100e41]: Solution Writeup · 4th place
+        - separator [ref=f100e43]
+        - generic [ref=f100e44]:
+          - generic [ref=f100e46]:
+            - paragraph [ref=f100e47]:
+              - text: I would like to thank Kaggle and LMSYS for providing this outstanding competition. Through this competition, we learned a lot about Lora training techniques for LLMs. I also want to express my gratitude to every team member,
+              - link "@distiller (opens in a new tab)" [ref=f100e48] [cursor=pointer]:
+                - /url: /distiller
+                - text: "@distiller"
+              - text: ","
+              - link "@xxycbadpanda (opens in a new tab)" [ref=f100e49] [cursor=pointer]:
+                - /url: /xxycbadpanda
+                - text: "@xxycbadpanda"
+              - text: ","
+              - link "@w1623843225 (opens in a new tab)" [ref=f100e50] [cursor=pointer]:
+                - /url: /w1623843225
+                - text: "@w1623843225"
+              - text: ", for their hard work. Without their creativity, ideas, and engineering skills, it would have been difficult for us to achieve such excellent results."
+            - heading "Data preparation" [level=2] [ref=f100e51]
+            - paragraph [ref=f100e52]:
+              - text: First, we used the official data (55k) + 33k deduplicated data, with
+              - code [ref=f100e53]: fold n_splits=20
+              - text: ", and only trained on one fold to ensure more training data. Additionally, we created pseudo-labels for 30,000 samples from the"
+              - code [ref=f100e54]: ultrafeedback
+              - text: dataset as supplementary data.
+            - heading "Prompt" [level=2] [ref=f100e55]
+            - paragraph [ref=f100e56]:
+              - text: We designed a unique prompt. The advantage of this prompt is that when the conversation length exceeds
+              - code [ref=f100e57]: max_length
+              - text: ", it can reasonably truncate the last round of the conversation. This ensures that the prompt, response_a, and response_b all have a certain proportion displayed, avoiding situations where only the prompt or response_a is truncated in the last round. We even set a rule that if the remaining token count in the last round is less than 80, we would discard that round (and the ones after it) entirely. These thresholds and proportions were determined by observing the training set."
+            - code [ref=f100e59]:
+              - text: "def tokenize_cls_p3(example, tokenizer, max_length, is_train): input_ids = [] attention_mask = [] dot_tokens = tokenizer(\"......\", add_special_tokens=False)[\"input_ids\"] final_p_tokens = tokenizer("
+              - generic [ref=f100e60]: "\"\\n\\n---\\nWhich response is better? [A or B or tie]\\nAnswer: \""
+              - text: ", add_special_tokens=False)[\"input_ids\"] for ps, ras, rbs in zip(example['prompt'], example['response_a'], example['response_b']): one_input_ids = [tokenizer.bos_token_id] prev_tokens_num = 2 + len(final_p_tokens) # 2 for bos_token and eos_token for idx, (p, ra, rb) in enumerate(zip(ps, ras, rbs)): r_tokens = tokenizer(f'\\n\\n## Round {idx+1}:' if idx else f'## Round {idx+1}:', add_special_tokens=False)[\"input_ids\"] p_tokens = tokenizer(f'\\n### Prompt:\\n{p}', add_special_tokens=False)[\"input_ids\"] ra_tokens = tokenizer(f'\\n\\n### Response A:\\n{ra}', add_special_tokens=False)[\"input_ids\"] rb_tokens = tokenizer(f'\\n\\n### Response B:\\n{rb}', add_special_tokens=False)[\"input_ids\"] all_tokens_num = prev_tokens_num + len(r_tokens) + len(p_tokens) + len(ra_tokens) + len(rb_tokens) if all_tokens_num > max_length: remain_tokens_num = max_length - prev_tokens_num - len(r_tokens) - 3*len(dot_tokens) if remain_tokens_num >= 80: p_tokens = p_tokens[:int(remain_tokens_num*0.2)] + dot_tokens if len( p_tokens) > int(remain_tokens_num*0.2) else p_tokens ra_tokens = ra_tokens[:int(remain_tokens_num*0.4)] + dot_tokens if len(ra_tokens) > int(remain_tokens_num*0.4) else ra_tokens rb_tokens = rb_tokens[:int(remain_tokens_num*0.4)] + dot_tokens if len(rb_tokens) > int(remain_tokens_num*0.4) else rb_tokens one_input_ids += r_tokens + p_tokens + ra_tokens + rb_tokens break else: prev_tokens_num = all_tokens_num one_input_ids += r_tokens + p_tokens + ra_tokens + rb_tokens one_input_ids += final_p_tokens + [tokenizer.eos_token_id] one_attention_mask = [1] * len(one_input_ids) input_ids.append(one_input_ids) attention_mask.append(one_attention_mask) if is_train: labels = [0 if a_win else 1 if b_win else 2 for a_win, b_win, tie in zip(example['winner_model_a'], example['winner_model_b'], example['winner_tie'])] return { \"input_ids\": input_ids, \"attention_mask\": attention_mask, \"labels\": labels, } else: return { \"input_ids\": input_ids, \"attention_mask\": attention_mask, }"
+            - heading "Training" [level=2] [ref=f100e61]
+            - paragraph [ref=f100e62]:
+              - strong [ref=f100e63]: Model
+            - paragraph [ref=f100e64]:
+              - text: We selected
+              - code [ref=f100e65]: gemma-2-9b-it
+              - text: as our starting model, which performed much better than both Llama3 8b and Llama3.1 8b that we tested.
+            - paragraph [ref=f100e66]:
+              - text: We used
+              - code [ref=f100e67]: Gemma2ForSequenceClassification
+              - text: for 3-class classification and fine-tuned the model with lora bf16. Our team members had different GPU setups, but the highest-scoring experiment was conducted on four A100 GPUs.
+            - paragraph [ref=f100e68]:
+              - strong [ref=f100e69]: Max_length
+              - text: ": 2048"
+            - paragraph [ref=f100e70]:
+              - strong [ref=f100e71]: Lora Parameters
+            - code [ref=f100e73]: "freeze_layers: 0 lora_r: 64 lora_alpha: 16 lora_dropout: 0.05 lora_bias: \"none\" lora_target_modules: - \"q_proj\" - \"k_proj\" - \"v_proj\" - \"o_proj\" - \"gate_proj\" - \"up_proj\" - \"down_proj\""
+            - paragraph [ref=f100e74]:
+              - strong [ref=f100e75]: Process
+            - list [ref=f100e76]:
+              - listitem [ref=f100e77]:
+                - strong [ref=f100e78]: "Stage1:"
+                - text: We used the official data (55k) + 33k deduplicated data, with
+                - code [ref=f100e79]: fold n_splits=20
+                - text: ", and only trained on one fold."
+              - listitem [ref=f100e80]:
+                - strong [ref=f100e81]: "Stage2:"
+                - text: We used the model from the first phase to create pseudo-labels for 30,000 samples from the
+                - code [ref=f100e82]: ultrafeedback
+                - text: dataset. Then, we combined this data with the first phase data (totaling over 100k) and trained a new model from scratch.
+            - paragraph [ref=f100e83]: Each experiment in Stage1 took about 10 hours, and Stage2 took about 15 hours on 4*A100 40G GPUs.
+            - heading "Inference and Post-Processing" [level=2] [ref=f100e84]
+            - paragraph [ref=f100e85]:
+              - text: The inference code was generally similar to the training code. However, some differences included increasing the
+              - code [ref=f100e86]: max_length
+              - text: to 3072 during inference and swapping
+              - code [ref=f100e87]: response_a
+              - text: and
+              - code [ref=f100e88]: response_b
+              - text: for TTA . The final result was the average of the outputs from both.
+            - paragraph [ref=f100e89]: "We applied post-processing for two scenarios (with some overlap between the two):"
+            - list [ref=f100e90]:
+              - listitem [ref=f100e91]:
+                - paragraph [ref=f100e92]:
+                  - text: If
+                  - code [ref=f100e93]: response_a
+                  - text: or
+                  - code [ref=f100e94]: response_b
+                  - text: was empty (e.g., '[null]', '[]', '[ ]'), we assumed the non-empty response was the winner. However, considering the extreme sensitivity of log loss to extreme values and the noise in the labels, we fixed the predicted values for empty, non-empty, and tie as [0.04, 0.88, 0.08], based on observations from the training set.
+              - listitem [ref=f100e95]:
+                - paragraph [ref=f100e96]:
+                  - text: If
+                  - code [ref=f100e97]: response_a
+                  - text: and
+                  - code [ref=f100e98]: response_b
+                  - text: were identical, we considered it a tie and fixed the predicted values as [0.06, 0.06, 0.88].
+            - paragraph [ref=f100e99]: "The specific post-processing code is as follows:"
+            - code [ref=f100e101]: df2 = pd.read_csv('/kaggle/input/lmsys-chatbot-arena/test.csv') df2['id'] = df2['id'].astype(str) a_null_df = df2[(df2["response_a"]== '[null]') | (df2["response_a"]== '[]') | (df2["response_a"]== '[ ]') | (df2["response_a"]== '[ ]') | (df2["response_a"]== '[""]') | (df2["response_a"]== '["",""]')] a_null_id_list = a_null_df["id"].tolist() submission_df.loc[submission_df['id'].isin(a_null_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.04, 0.88, 0.08] b_null_df = df2[(df2["response_b"]== '[null]') | (df2["response_b"]== '[]') | (df2["response_b"]== '[ ]') | (df2["response_b"]== '[ ]') | (df2["response_b"]== '[""]') | (df2["response_b"]== '["",""]')] b_null_id_list = b_null_df["id"].tolist() submission_df.loc[submission_df['id'].isin(b_null_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.88, 0.04, 0.08] same_a_b_df2 = df2[(df2["response_a"]==df2["response_b"])] same_a_b_id_list = same_a_b_df2["id"].tolist() submission_df.loc[submission_df['id'].isin(same_a_b_id_list), ['winner_model_a', 'winner_model_b', 'winner_tie']] = [0.06, 0.06, 0.88]
+          - generic [ref=f100e102]:
+            - generic [ref=f100e103]:
+              - text: Authors
+              - generic [ref=f100e104]:
+                - link "fufu2022's profile" [ref=f100e105] [cursor=pointer]:
+                  - /url: /fufu2022
+                  - generic "fufu2022" [ref=f100e106]
+                - generic [ref=f100e110]:
+                  - link "fufu2022" [ref=f100e111] [cursor=pointer]:
+                    - /url: /fufu2022
+                  - paragraph [ref=f100e112]: fufu2022
+              - generic [ref=f100e113]:
+                - link "xxyc's profile" [ref=f100e114] [cursor=pointer]:
+                  - /url: /xxycbadpanda
+                  - generic "xxyc" [ref=f100e115]
+                - generic [ref=f100e119]:
+                  - link "xxyc" [ref=f100e120] [cursor=pointer]:
+                    - /url: /xxycbadpanda
+                  - paragraph [ref=f100e121]: xxycbadpanda
+              - generic [ref=f100e122]:
+                - link "Daoyuan Li's profile" [ref=f100e123] [cursor=pointer]:
+                  - /url: /distiller
+                  - generic "Daoyuan Li" [ref=f100e124]
+                - generic [ref=f100e128]:
+                  - link "Daoyuan Li" [ref=f100e129] [cursor=pointer]:
+                    - /url: /distiller
+                  - paragraph [ref=f100e130]: distiller
+              - generic [ref=f100e131]:
+                - link "w1623843225's profile" [ref=f100e132] [cursor=pointer]:
+                  - /url: /w1623843225
+                  - generic "w1623843225" [ref=f100e133]
+                - generic [ref=f100e137]:
+                  - link "w1623843225" [ref=f100e138] [cursor=pointer]:
+                    - /url: /w1623843225
+                  - paragraph [ref=f100e139]: w1623843225
+            - separator [ref=f100e140]
+            - generic [ref=f100e141]:
+              - generic [ref=f100e142]:
+                - button "Upvote" [ref=f100e143] [cursor=pointer]:
+                  - generic [ref=f100e144]: arrow_drop_up
+                - button "28 votes" [ref=f100e145] [cursor=pointer]: "28"
+              - button "Share" [ref=f100e146] [cursor=pointer]
+              - button "Writeup actions" [ref=f100e148] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f100e149]
+        - paragraph [ref=f100e150]: fufu2022, xxyc, DistilLer, w1623843225. 4th Place Solution. https://www.kaggle.com/competitions/lmsys-chatbot-arena/writeups/cast-no-leak-4th-place-solution. 2024. Kaggle
+        - separator [ref=f100e151]
+        - generic [ref=f100e154]:
+          - img "yay" [ref=f100e156]
+          - generic [ref=f100e157]: "10"
+        - separator [ref=f100e158]
+        - generic [ref=f100e159]:
+          - generic [ref=f100e161]:
+            - generic [ref=f100e162]:
+              - generic [aria-hidden] [ref=f100e163]: comment
+              - heading "5 Comments" [level=2] [ref=f100e165]
+            - generic [ref=f100e168]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f100e169] [cursor=pointer]:
+                - generic [ref=f100e170]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f100e172]:
+            - generic [ref=f100e173]:
+              - generic [ref=f100e177]:
+                - link "GOVINDARAM SRIRAM's profile" [ref=f100e178] [cursor=pointer]:
+                  - /url: /govindaramsriram
+                  - generic "GOVINDARAM SRIRAM" [ref=f100e179]
+                - generic [ref=f100e185]:
+                  - link [ref=f100e187] [cursor=pointer]:
+                    - /url: /govindaramsriram
+                    - heading "GOVINDARAM SRIRAM" [level=3] [ref=f100e188]
+                  - paragraph [ref=f100e190]: Posted 2 years ago
+                - generic [ref=f100e192]:
+                  - generic [ref=f100e193]:
+                    - button "Upvote" [ref=f100e194] [cursor=pointer]:
+                      - generic [ref=f100e195]: arrow_drop_up
+                    - button "1 votes" [ref=f100e196] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f100e197] [cursor=pointer]: more_vert
+                - paragraph [ref=f100e201]: Thanks for mentioning the GPU resources you used most people often skip over the hardware details. I always wonder how experiments with so many models are completed in such a short time
+                - button "Reply" [ref=f100e203] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f100e204]: reply
+              - separator [ref=f100e206]
+            - generic [ref=f100e207]:
+              - generic [ref=f100e211]:
+                - link "Alexey Latskov's profile" [ref=f100e212] [cursor=pointer]:
+                  - /url: /alexcei
+                  - generic "Alexey Latskov" [ref=f100e213]
+                - generic [ref=f100e219]:
+                  - link [ref=f100e221] [cursor=pointer]:
+                    - /url: /alexcei
+                    - heading "Alexey Latskov" [level=3] [ref=f100e222]
+                  - generic [ref=f100e223]:
+                    - paragraph [ref=f100e224]: Posted 2 years ago
+                    - paragraph [ref=f100e226]: · 180th in this Competition
+                - generic [ref=f100e228]:
+                  - generic [ref=f100e229]:
+                    - button "Upvote" [ref=f100e230] [cursor=pointer]:
+                      - generic [ref=f100e231]: arrow_drop_up
+                    - button "0 votes" [ref=f100e232] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f100e233] [cursor=pointer]: more_vert
+                - generic [ref=f100e236]:
+                  - paragraph [ref=f100e237]: Thanks for sharing!
+                  - paragraph [ref=f100e238]: What batch size and learning rate did you use?
+                - button "Reply" [ref=f100e240] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f100e241]: reply
+                - generic [ref=f100e248]:
+                  - link "fufu2022's profile" [ref=f100e249] [cursor=pointer]:
+                    - /url: /fufu2022
+                    - generic "fufu2022" [ref=f100e250]
+                  - generic [ref=f100e256]:
+                    - generic [ref=f100e257]:
+                      - link [ref=f100e258] [cursor=pointer]:
+                        - /url: /fufu2022
+                        - heading "fufu2022" [level=3] [ref=f100e259]
+                      - paragraph [ref=f100e262]: Topic Author
+                    - generic [ref=f100e263]:
+                      - paragraph [ref=f100e264]: Posted 2 years ago
+                      - paragraph [ref=f100e266]: · 4th in this Competition
+                  - generic [ref=f100e268]:
+                    - generic [ref=f100e269]:
+                      - button "Upvote" [ref=f100e270] [cursor=pointer]:
+                        - generic [ref=f100e271]: arrow_drop_up
+                      - button "2 votes" [ref=f100e272] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f100e273] [cursor=pointer]: more_vert
+                  - paragraph [ref=f100e277]: bs=4 for per gpu, lr=2e-4
+                  - button "Reply" [ref=f100e279] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f100e280]: reply
+              - separator [ref=f100e282]
+            - generic [ref=f100e287]:
+              - link "ZJUhappy's profile" [ref=f100e288] [cursor=pointer]:
+                - /url: /zjuhappy
+                - generic "ZJUhappy" [ref=f100e289]
+              - generic [ref=f100e295]:
+                - link [ref=f100e297] [cursor=pointer]:
+                  - /url: /zjuhappy
+                  - heading "ZJUhappy" [level=3] [ref=f100e298]
+                - generic [ref=f100e299]:
+                  - paragraph [ref=f100e300]: Posted 2 years ago
+                  - paragraph [ref=f100e302]: · 316th in this Competition
+              - generic [ref=f100e304]:
+                - generic [ref=f100e305]:
+                  - button "Upvote" [ref=f100e306] [cursor=pointer]:
+                    - generic [ref=f100e307]: arrow_drop_up
+                  - button "0 votes" [ref=f100e308] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f100e309] [cursor=pointer]: more_vert
+              - paragraph [ref=f100e313]: Congratulations. "with fold n_splits=20, and only trained on one fold.", so you train 20 models in every 1/20 data? Then ensemble 20 weak models to get pseudo-labels? Why don't use twenty 19/20 data to train model, in this way, we can also get 20 models.
+              - button "Reply" [ref=f100e315] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f100e316]: reply
+              - generic [ref=f100e323]:
+                - link "fufu2022's profile" [ref=f100e324] [cursor=pointer]:
+                  - /url: /fufu2022
+                  - generic "fufu2022" [ref=f100e325]
+                - generic [ref=f100e331]:
+                  - generic [ref=f100e332]:
+                    - link [ref=f100e333] [cursor=pointer]:
+                      - /url: /fufu2022
+                      - heading "fufu2022" [level=3] [ref=f100e334]
+                    - paragraph [ref=f100e337]: Topic Author
+                  - generic [ref=f100e338]:
+                    - paragraph [ref=f100e339]: Posted 2 years ago
+                    - paragraph [ref=f100e341]: · 4th in this Competition
+                - generic [ref=f100e343]:
+                  - generic [ref=f100e344]:
+                    - button "Upvote" [ref=f100e345] [cursor=pointer]:
+                      - generic [ref=f100e346]: arrow_drop_up
+                    - button "1 votes" [ref=f100e347] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f100e348] [cursor=pointer]: more_vert
+                - paragraph [ref=f100e352]: Your original understanding was correct, the training was 19/20 and then 1/20 as the validation set
+                - button "Reply" [ref=f100e354] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f100e355]: reply
+  - alert [ref=f100e359]

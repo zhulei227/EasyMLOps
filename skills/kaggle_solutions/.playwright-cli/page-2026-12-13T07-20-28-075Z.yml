@@ -1,0 +1,277 @@
+- generic [ref=f169e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f169e3]:
+    - generic [ref=f169e5]:
+      - button "Navigation menu" [ref=f169e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f169e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f169e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f169e14]:
+      - link [ref=f169e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Ffeedback-prize-effectiveness%2Fwriteups%2F4th-place-solution-team
+        - button "Login" [ref=f169e16]
+      - link [ref=f169e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Ffeedback-prize-effectiveness%2Fwriteups%2F4th-place-solution-team
+        - button "Sign Up" [ref=f169e19]
+  - main [ref=f169e21]:
+    - generic [ref=f169e23]:
+      - generic [ref=f169e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f169e25]:
+        - link "Learn more" [ref=f169e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f169e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f169e29]:
+      - generic [ref=f169e31]: 4th Place Solution - Team ... — Feedback Prize - Predicting Effective Arguments
+      - separator [ref=f169e32]
+      - generic [ref=f169e34]:
+        - generic [ref=f169e35]:
+          - heading "4th Place Solution - Team ..." [level=1] [ref=f169e36]
+          - generic [ref=f169e37]:
+            - link [ref=f169e38] [cursor=pointer]:
+              - /url: /competitions/feedback-prize-effectiveness
+              - paragraph [ref=f169e40]: Feedback Prize - Predicting Effective Arguments
+            - paragraph [ref=f169e41]: Solution Writeup · 4th place · Aug 25, 2022
+        - separator [ref=f169e43]
+        - generic [ref=f169e44]:
+          - generic [ref=f169e46]:
+            - paragraph [ref=f169e47]: Congrats all and thank you Georgia State University, Kaggle and all the organizers for hosting such an amazing competition. We were unfortunate to finish just short of a prize in both tracks of the competition, but will take the learnings with us!
+            - heading "TL;DR" [level=2] [ref=f169e48]
+            - paragraph [ref=f169e49]: Our solution is based on deberta-v3, mlm, pseudo labeling and stacking with LGB. We found the combination of a number of NLP improvements added up to a solid score.
+            - heading "Pre/Data processing" [level=2] [ref=f169e50]
+            - paragraph [ref=f169e51]: The core of our solution was to combine, in order, all discourse ids, and then start and finish them with discourse typeids and special tokens. A cls_position was used as start or end of the discourse. In python, see below,
+            - code [ref=f169e53]: "input_ids = [] essay_df = = trndf.loc[essay_id] for i in range(len(essay_df)): text = f'{discourse_types[i]}: {discourse_texts[i]} {self.tokenizer.sep_token} :{discourse_types[i]}' i_ids = self.tokenizer.encode(text, add_special_tokens=False) input_ids += i_ids cls_pos += [0] * (len(i_ids) - 1) + [1]"
+            - paragraph [ref=f169e54]: An example of the output can be seen below.
+            - code [ref=f169e56]: "Lead: Computers can do many things for us. The idea that a computer can read your emotions is amazing [SEP] :Lead Position: I do not belive it is true. I will believe it when I see it. [SEP] :Position Evidence: In paragraph 8 it says \" But in a false smile, the mouth is stretched sideways ising the zygomatic major and different muscle, the risorius.\" however this may be true for most people; there has to be someone out there in our world of 7 billion that smiles there smiles with their zygomatic muscle or their risorius muscle [SEP] :Evidence Claim: Everyone has diffrent emotions and everyone shows them diffrently [SEP] :Claim Counterclaim: The muscles in our face does say a lot about the emotions we are feeling. [SEP] :Counterclaim Concluding Statement: This is why I believe computures can not read your emotions [SEP] :Concluding Statement"
+            - paragraph [ref=f169e57]: Auxiliary labels such as ranking (Ineffective -> Adequate -> Effective) and essay topic cluster were also used. We also added the essay text, which was not in annotated discourses to the end, and sometimes positioned in order between discourses. Replacing line breaks with special tokens and cleaning text in some models was found to increase diversity significantly in the overall blend.
+            - heading "Level1 Models" [level=2] [ref=f169e58]
+            - paragraph [ref=f169e59]:
+              - text: We used three different model pipelines, with some smaller changes in data preprocessing, along with different auxiliary labels and model heads. We only used
+              - code [ref=f169e60]: deberta-v3
+              - text: as the backbone. Other backbones did not help our blend in CV.
+            - text: Model1,
+            - list [ref=f169e61]:
+              - listitem [ref=f169e62]: Non discourse essay text moved to the back of input, and text cleaned with line breaks added.
+              - listitem [ref=f169e63]: Used auxiliary targets of rank (rmse loss) and essay topic. Lowered auxiliary weight, from 0.4 to 0.01, as model trained.
+              - listitem [ref=f169e64]: Linear head extracting the first token of each discourse in the input, with categorical crossentropy loss.
+            - text: Model2,
+            - list [ref=f169e65]:
+              - listitem [ref=f169e66]: Non discourse essay text between discourses. No cleaning or line breaks
+              - listitem [ref=f169e67]: Used auxiliary targets of rank (rmse loss). Weight of auxiliary loss ~0.2.
+              - listitem [ref=f169e68]: Linear head extracting the last token of each discourse in the input, with categorical crossentropy loss.
+            - text: Model3,
+            - list [ref=f169e69]:
+              - listitem [ref=f169e70]: Non discourse essay text between discourses. No cleaning or line breaks
+              - listitem [ref=f169e71]: Used auxiliary targets of rank (rmse loss). Weight of auxiliary loss ~0.2.
+              - listitem [ref=f169e72]: This was actually two models - one with an rnn head applied to the mean pooling of the tokens belonging to each discourse; and one with an attention head on the same input.
+            - paragraph [ref=f169e73]: It is important to remove deberta hidden layer dropout on all models. We also found it helpful to pretrain the weights on the earlier feedback competition essays for around 20 epochs (low lr, large batchsize). All models were trained with 2-3 epochs, with backbone set to lr ~2e-5 and the model head was set to ~1e-4.
+            - heading "Level2 Models" [level=2] [ref=f169e74]
+            - paragraph [ref=f169e75]: We created meta pseudo labels on the essays from the first feedback competition (excl. current comp essays). In-fold predictions from all models were used to create an averaged in-fold prediction, which can be used as a leak-free pseudo label. Each model was then retrained on the hard labels from current competition and the soft pseudo labels. Hard labels from current competition were upweighted in the loss function.
+            - heading "Stacking" [level=2] [ref=f169e76]
+            - paragraph [ref=f169e77]: All level2 model predictions were averaged and used in a lightgbm stacking model. This was trained at discourse level, along with meta features from the respective essay, such as word count, sentence count, position in essay-topic and lead & lag features. No special postprocessing was applied after that.
+            - heading "What did not help" [level=2] [ref=f169e78]
+            - list [ref=f169e79]:
+              - listitem [ref=f169e80]: Other backbones such as deberta-v1, deberta-v2, t5, facebook-opt, distilled-bloom
+              - listitem [ref=f169e81]: 2nd or third round pseudo labelling.
+              - listitem [ref=f169e82]: Training models for a more epochs (this overfit, should have tried AWP)
+              - listitem [ref=f169e83]: The character decoding/encoding used in the public scripts.
+              - listitem [ref=f169e84]: Model soup
+              - listitem [ref=f169e85]: Test time augmentation
+              - listitem [ref=f169e86]: Token dropout
+              - listitem [ref=f169e87]: etc. etc.
+          - generic [ref=f169e88]:
+            - generic [ref=f169e89]:
+              - text: Authors
+              - generic [ref=f169e90]:
+                - link "Darragh's profile" [ref=f169e91] [cursor=pointer]:
+                  - /url: /darraghdog
+                  - generic "Darragh" [ref=f169e92]
+                - generic [ref=f169e96]:
+                  - link "Darragh" [ref=f169e97] [cursor=pointer]:
+                    - /url: /darraghdog
+                  - paragraph [ref=f169e98]: darraghdog
+              - generic [ref=f169e99]:
+                - link "Pascal Pfeiffer's profile" [ref=f169e100] [cursor=pointer]:
+                  - /url: /ilu000
+                  - generic "Pascal Pfeiffer" [ref=f169e101]
+                - generic [ref=f169e105]:
+                  - link "Pascal Pfeiffer" [ref=f169e106] [cursor=pointer]:
+                    - /url: /ilu000
+                  - paragraph [ref=f169e107]: ilu000
+              - generic [ref=f169e108]:
+                - link "Dieter's profile" [ref=f169e109] [cursor=pointer]:
+                  - /url: /christofhenkel
+                  - generic "Dieter" [ref=f169e110]
+                - generic [ref=f169e114]:
+                  - link "Dieter" [ref=f169e115] [cursor=pointer]:
+                    - /url: /christofhenkel
+                  - paragraph [ref=f169e116]: christofhenkel
+            - separator [ref=f169e117]
+            - generic [ref=f169e118]:
+              - generic [ref=f169e119]:
+                - button "Upvote" [ref=f169e120] [cursor=pointer]:
+                  - generic [ref=f169e121]: arrow_drop_up
+                - button "28 votes" [ref=f169e122] [cursor=pointer]: "28"
+              - button "Share" [ref=f169e123] [cursor=pointer]
+              - button "Writeup actions" [ref=f169e125] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f169e126]
+        - paragraph [ref=f169e127]: Darragh, Pascal Pfeiffer, Dieter. 4th Place Solution - Team .... https://www.kaggle.com/competitions/feedback-prize-effectiveness/writeups/4th-place-solution-team. 2022. Kaggle
+        - separator [ref=f169e128]
+        - generic [ref=f169e129]:
+          - generic [ref=f169e131]:
+            - generic [ref=f169e132]:
+              - generic [aria-hidden] [ref=f169e133]: comment
+              - heading "3 Comments" [level=2] [ref=f169e135]
+            - generic [ref=f169e138]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f169e139] [cursor=pointer]:
+                - generic [ref=f169e140]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f169e142]:
+            - generic [ref=f169e143]:
+              - generic [ref=f169e147]:
+                - link "The Devastator's profile" [ref=f169e148] [cursor=pointer]:
+                  - /url: /thedevastator
+                  - generic "The Devastator" [ref=f169e149]
+                - generic [ref=f169e155]:
+                  - link [ref=f169e157] [cursor=pointer]:
+                    - /url: /thedevastator
+                    - heading "The Devastator" [level=3] [ref=f169e158]
+                  - generic [ref=f169e159]:
+                    - paragraph [ref=f169e160]: Posted 4 years ago
+                    - paragraph [ref=f169e162]: · 206th in this Competition
+                - generic [ref=f169e164]:
+                  - generic [ref=f169e165]:
+                    - button "Upvote" [ref=f169e166] [cursor=pointer]:
+                      - generic [ref=f169e167]: arrow_drop_up
+                    - button "1 votes" [ref=f169e168] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f169e169] [cursor=pointer]: more_vert
+                - paragraph [ref=f169e173]: Congrats! your work is very impressive! Great writeup btw!
+                - button "Reply" [ref=f169e175] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f169e176]: reply
+              - separator [ref=f169e178]
+            - generic [ref=f169e183]:
+              - link "DeepUnderstanding's profile" [ref=f169e184] [cursor=pointer]:
+                - /url: /mrinath
+                - generic "DeepUnderstanding" [ref=f169e185]
+              - generic [ref=f169e191]:
+                - link [ref=f169e193] [cursor=pointer]:
+                  - /url: /mrinath
+                  - heading "DeepUnderstanding" [level=3] [ref=f169e194]
+                - generic [ref=f169e195]:
+                  - paragraph [ref=f169e196]: Posted 4 years ago
+                  - paragraph [ref=f169e198]: · 160th in this Competition
+              - generic [ref=f169e200]:
+                - generic [ref=f169e201]:
+                  - button "Upvote" [ref=f169e202] [cursor=pointer]:
+                    - generic [ref=f169e203]: arrow_drop_up
+                  - button "0 votes" [ref=f169e204] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f169e205] [cursor=pointer]: more_vert
+              - paragraph [ref=f169e209]:
+                - code [ref=f169e210]: Auxiliary labels such as ranking (Ineffective -> Adequate -> Effective)
+                - text: How did you make rmseloss to rank them?
+              - button "Reply" [ref=f169e212] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f169e213]: reply
+              - generic [ref=f169e220]:
+                - link "Darragh's profile" [ref=f169e221] [cursor=pointer]:
+                  - /url: /darraghdog
+                  - generic "Darragh" [ref=f169e222]
+                - generic [ref=f169e228]:
+                  - generic [ref=f169e229]:
+                    - link [ref=f169e230] [cursor=pointer]:
+                      - /url: /darraghdog
+                      - heading "Darragh" [level=3] [ref=f169e231]
+                    - paragraph [ref=f169e234]: Topic Author
+                  - generic [ref=f169e235]:
+                    - paragraph [ref=f169e236]: Posted 4 years ago
+                    - paragraph [ref=f169e238]: · 4th in this Competition
+                - generic [ref=f169e240]:
+                  - generic [ref=f169e241]:
+                    - button "Upvote" [ref=f169e242] [cursor=pointer]:
+                      - generic [ref=f169e243]: arrow_drop_up
+                    - button "0 votes" [ref=f169e244] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f169e245] [cursor=pointer]: more_vert
+                - paragraph [ref=f169e249]:
+                  - text: Create a map, like
+                  - code [ref=f169e250]: "{'Ineffective': 0, 'Adequate': 1, 'Effective': 2}"
+                  - text: for the target and now you have one continuous label instead of categorical labels.
+                - button "Reply" [ref=f169e252] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f169e253]: reply
+  - alert [ref=f169e257]

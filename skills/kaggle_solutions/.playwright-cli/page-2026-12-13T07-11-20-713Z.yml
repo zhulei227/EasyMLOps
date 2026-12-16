@@ -1,0 +1,290 @@
+- generic [ref=f125e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f125e3]:
+    - generic [ref=f125e5]:
+      - button "Navigation menu" [ref=f125e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f125e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f125e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f125e14]:
+      - link [ref=f125e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fbengaliai-speech%2Fwriteups%2Fhanx-4th-place-solution
+        - button "Login" [ref=f125e16]
+      - link [ref=f125e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fbengaliai-speech%2Fwriteups%2Fhanx-4th-place-solution
+        - button "Sign Up" [ref=f125e19]
+  - main [ref=f125e21]:
+    - generic [ref=f125e23]:
+      - generic [ref=f125e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f125e25]:
+        - link "Learn more" [ref=f125e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f125e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f125e29]:
+      - generic [ref=f125e31]: 4th place solution — Bengali.AI Speech Recognition
+      - separator [ref=f125e32]
+      - generic [ref=f125e34]:
+        - generic [ref=f125e35]:
+          - heading "4th place solution" [level=1] [ref=f125e36]
+          - generic [ref=f125e37]:
+            - link [ref=f125e38] [cursor=pointer]:
+              - /url: /competitions/bengaliai-speech
+              - paragraph [ref=f125e40]: Bengali.AI Speech Recognition
+            - paragraph [ref=f125e41]: Solution Writeup · 4th place · Nov 11, 2023
+        - separator [ref=f125e43]
+        - generic [ref=f125e44]:
+          - generic [ref=f125e46]:
+            - paragraph [ref=f125e47]: Many thanks to the organizers for this interesting competition. Speech recognition is a very interesting direction and I did learn a lot from the discussion and public code of the many contestants in this competition. The past three months have been stressful but rewarding. I will try to make my solution clear in my broken English
+            - heading "Summary" [level=2] [ref=f125e48]
+            - paragraph [ref=f125e49]: My solution is relatively simple, using a wav2vec2 1b model as the pretrain model and training a Wav2Vec2ForCTC model. During the post-processing stage, a 6-gram language model is trained using KenLM, followed by further post-processing of normalization and dari on the output results.
+            - heading "Wav2Vec2ForCTC Training" [level=2] [ref=f125e50]
+            - paragraph [ref=f125e51]:
+              - text: Specifically, I use
+              - link "facebook/wav2vec2-xls-r-1b (opens in a new tab)" [ref=f125e52] [cursor=pointer]:
+                - /url: https://huggingface.co/facebook/wav2vec2-xls-r-1b
+                - text: facebook/wav2vec2-xls-r-1b
+              - text: "as the pretrain model. Training this model requires three stages, with different random seeds and consistent data augmentation and parameters in each stage:"
+            - list [ref=f125e53]:
+              - listitem [ref=f125e54]: "Optimizer: AdamW (weight_decay: 0.05; betas: (0.9, 0.999))"
+              - listitem [ref=f125e55]: "Scheduler: Modified linear_warmup_cosine scheduler (init_lr: 1e-5; min_lr: 5e-6; warmup_start_lr: 1e-6; warmup_steps: 1000; max_epoch: 120; iters_per_epoch: 1000)"
+            - code [ref=f125e57]:
+              - text: "class LinearWarmupCosine3LongTailLRScheduler: def __init__("
+              - generic [ref=f125e58]: self, optimizer, max_epoch, min_lr, init_lr, iters_per_epoch, warmup_steps=0, warmup_start_lr=-1, **kwargs
+              - text: "): self.optimizer = optimizer self.max_epoch = max_epoch self.min_lr = min_lr self.init_lr = init_lr self.warmup_steps = warmup_steps self.iters_per_epoch = iters_per_epoch self.warmup_start_lr = warmup_start_lr if warmup_start_lr >= 0 else init_lr self.max_iters = max_epoch * iters_per_epoch def step(self, cur_epoch, cur_step): # assuming the warmup iters less than one epoch total_steps = cur_epoch * self.iters_per_epoch + cur_step if total_steps < self.warmup_steps: warmup_lr_schedule( step=cur_step, optimizer=self.optimizer, max_step=self.warmup_steps, init_lr=self.warmup_start_lr, max_lr=self.init_lr, ) elif total_steps <= self.max_iters // 4: cosine_lr_schedule( epoch=total_steps, optimizer=self.optimizer, max_epoch=self.max_iters // 4, init_lr=self.init_lr, min_lr=self.min_lr, ) elif total_steps <= self.max_iters // 2: cosine_lr_schedule( epoch=self.max_iters // 4, optimizer=self.optimizer, max_epoch=self.max_iters // 4, init_lr=self.init_lr, min_lr=self.min_lr, ) else: # total_steps > self.max_iters // 2 cosine_lr_schedule( epoch=total_steps - self.max_iters // 2, optimizer=self.optimizer, max_epoch=self.max_iters // 2, init_lr=self.min_lr, min_lr=0, ) def cosine_lr_schedule(optimizer, epoch, max_epoch, init_lr, min_lr): \"\"\"Decay the learning rate\"\"\" lr = (init_lr - min_lr) * 0.5 * ( 1.0 + math.cos(math.pi * epoch / max_epoch) ) + min_lr for param_group in optimizer.param_groups: param_group[\"lr\"] = lr"
+            - list [ref=f125e59]:
+              - listitem [ref=f125e60]:
+                - text: base DataAugmentation (denode as
+                - code [ref=f125e61]: base_aug
+                - text: "):"
+            - code [ref=f125e63]: "def get_transform(musan_dir): trans = Compose( [ TimeStretch(min_rate=0.9, max_rate=1.1, p=0.2, leave_length_unchanged=False), Gain(min_gain_in_db=-6, max_gain_in_db=6, p=0.1), PitchShift(min_semitones=-4, max_semitones=4, p=0.2), OneOf( [ # AddBackgroundNoise(sounds_path=musan_dir, min_snr_in_db=1.0, max_snr_in_db=5.0, AddBackgroundNoise(sounds_path=musan_dir, min_snr_in_db=3.0, max_snr_in_db=30.0, noise_transform=PolarityInversion(), p=1.0), AddGaussianNoise(min_amplitude=0.005, max_amplitude=0.015, p=1.0), ] if musan_dir is not None else [ AddGaussianNoise(min_amplitude=0.005, max_amplitude=0.015, p=1.0), ], p=0.5, ), ] ) return trans"
+            - list [ref=f125e64]:
+              - listitem [ref=f125e65]:
+                - paragraph [ref=f125e66]:
+                  - text: composite DataAugmentation (denode as
+                  - code [ref=f125e67]: comp_aug
+                  - text: )。I use three comp_augs：
+                - list [ref=f125e68]:
+                  - listitem [ref=f125e69]: split an audio wave evenly into 3 segments and perform base_aug on each segment;
+                  - listitem [ref=f125e70]: randomly select two speeches from the dataset, perform base_aug on each of them separately, and then concatenate them together;
+                  - listitem [ref=f125e71]: combine the above two data augmentation methods.
+              - listitem [ref=f125e72]:
+                - paragraph [ref=f125e73]: "dataset For Wav2Vec2ForCTC training, I didn't use external data, I filtered the competition dataset in the following steps:"
+                - list [ref=f125e74]:
+                  - listitem [ref=f125e75]:
+                    - text: train a model based on
+                    - link "arijitx/wav2vec2-xls-r-300m-bengali (opens in a new tab)" [ref=f125e76] [cursor=pointer]:
+                      - /url: https://huggingface.co/arijitx/wav2vec2-xls-r-300m-bengali
+                      - text: arijitx/wav2vec2-xls-r-300m-bengali
+                  - listitem [ref=f125e77]: use the model above to inference the whole dataset, sort all sample scores from small to large and retain the top 70% of the data
+            - heading "KenLM training" [level=2] [ref=f125e78]
+            - list [ref=f125e79]:
+              - listitem [ref=f125e80]:
+                - paragraph [ref=f125e81]: "dataset: I use IndicCorpv1 and IndicCorpv2 as corpus. After cleaning, the two corpus are combined without reduplicates."
+              - listitem [ref=f125e82]:
+                - paragraph [ref=f125e83]: "corpus cleaning: I clean each sentence in the corpus using the below code:"
+            - code [ref=f125e85]:
+              - text: chars_to_ignore = re.compile(r'[^\u0980-\u09FF\s]') long_space_to_ignore = re.compile(r'\s+') bnorm = Normalizer() def fix_text(
+              - generic [ref=f125e86]: "text: str"
+              - text: "): # remove punctuations text = re.sub(chars_to_ignore, ' ', text) # match multiple spaces and replace them with a single space text = re.sub(long_space_to_ignore, ' ', text).strip() return text def norm_sentence(sentence): sentence = normalize(sentence) sentence = fix_text(sentence) words = sentence.split() try: all_words = [bnorm(word)[\"normalized\"] for word in words] all_words = [_ for _ in all_words if _] if len(all_words) < 2: return \"\" return \" \".join(all_words).strip() except TypeError: return None"
+            - list [ref=f125e87]:
+              - listitem [ref=f125e88]: 6gram language model is trained.
+            - heading "Tried but not work" [level=2] [ref=f125e89]
+            - list [ref=f125e90]:
+              - listitem [ref=f125e91]: use external data, like openslr, shrutilipi
+              - listitem [ref=f125e92]: use deepfilternet to denose the audio
+              - listitem [ref=f125e93]: use larger model (wav2vec2-xls-r-2b)
+              - listitem [ref=f125e94]: use whisper-small
+              - listitem [ref=f125e95]: use more corpus to train an language model (BanglaLM)
+              - listitem [ref=f125e96]: train a spelling error correction model
+              - listitem [ref=f125e97]: train the fourth stage model
+              - listitem [ref=f125e98]: … There's a lot more, off the top of my head
+            - heading "Update" [level=2] [ref=f125e99]
+            - list [ref=f125e100]:
+              - listitem [ref=f125e101]: I just found the 7gram-language kenlm model is chosen to be the final submission version, not the 6gram version, even though their scores are the same.
+              - listitem [ref=f125e102]:
+                - text: "inference code is made public:"
+                - link "https://www.kaggle.com/code/hanx2smile/4th-place-solution-inference-code (opens in a new tab)" [ref=f125e103] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/hanx2smile/4th-place-solution-inference-code
+                  - text: https://www.kaggle.com/code/hanx2smile/4th-place-solution-inference-code
+              - listitem [ref=f125e104]:
+                - text: "training code is made public:"
+                - link "https://github.com/HanxSmile/lavis-kaggle (opens in a new tab)" [ref=f125e105] [cursor=pointer]:
+                  - /url: https://github.com/HanxSmile/lavis-kaggle
+                  - text: https://github.com/HanxSmile/lavis-kaggle
+          - generic [ref=f125e106]:
+            - generic [ref=f125e107]:
+              - text: Author
+              - generic [ref=f125e108]:
+                - link "hanx's profile" [ref=f125e109] [cursor=pointer]:
+                  - /url: /hanx2smile
+                  - generic "hanx" [ref=f125e110]
+                - generic [ref=f125e114]:
+                  - link "hanx" [ref=f125e115] [cursor=pointer]:
+                    - /url: /hanx2smile
+                  - paragraph [ref=f125e116]: hanx2smile
+            - separator [ref=f125e117]
+            - generic [ref=f125e118]:
+              - generic [ref=f125e119]:
+                - button "Upvote" [ref=f125e120] [cursor=pointer]:
+                  - generic [ref=f125e121]: arrow_drop_up
+                - button "15 votes" [ref=f125e122] [cursor=pointer]: "15"
+              - button "Share" [ref=f125e123] [cursor=pointer]
+              - button "Writeup actions" [ref=f125e125] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f125e126]
+        - paragraph [ref=f125e127]: hanx. 4th place solution. https://www.kaggle.com/competitions/bengaliai-speech/writeups/hanx-4th-place-solution. 2023. Kaggle
+        - separator [ref=f125e128]
+        - generic [ref=f125e129]:
+          - generic [ref=f125e131]:
+            - generic [ref=f125e132]:
+              - generic [aria-hidden] [ref=f125e133]: comment
+              - heading "3 Comments" [level=2] [ref=f125e135]
+            - generic [ref=f125e138]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f125e139] [cursor=pointer]:
+                - generic [ref=f125e140]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f125e142]:
+            - generic [ref=f125e143]:
+              - generic [ref=f125e147]:
+                - link "moto's profile" [ref=f125e148] [cursor=pointer]:
+                  - /url: /yamashitamotokazu
+                  - generic "moto" [ref=f125e149]
+                - generic [ref=f125e155]:
+                  - link [ref=f125e157] [cursor=pointer]:
+                    - /url: /yamashitamotokazu
+                    - heading "moto" [level=3] [ref=f125e158]
+                  - generic [ref=f125e159]:
+                    - paragraph [ref=f125e160]: Posted 3 years ago
+                    - paragraph [ref=f125e162]: · 3rd in this Competition
+                - generic [ref=f125e164]:
+                  - generic [ref=f125e165]:
+                    - button "Upvote" [ref=f125e166] [cursor=pointer]:
+                      - generic [ref=f125e167]: arrow_drop_up
+                    - button "0 votes" [ref=f125e168] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f125e169] [cursor=pointer]: more_vert
+                - paragraph [ref=f125e173]: Thank you for sharing the solution! I also tried deepfilternet, but it was not effective. Demucs worked well though it is not a model for denoising.
+                - button "Reply" [ref=f125e175] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f125e176]: reply
+                - generic [ref=f125e183]:
+                  - link "hanx's profile" [ref=f125e184] [cursor=pointer]:
+                    - /url: /hanx2smile
+                    - generic "hanx" [ref=f125e185]
+                  - generic [ref=f125e191]:
+                    - generic [ref=f125e192]:
+                      - link [ref=f125e193] [cursor=pointer]:
+                        - /url: /hanx2smile
+                        - heading "hanx" [level=3] [ref=f125e194]
+                      - paragraph [ref=f125e197]: Topic Author
+                    - generic [ref=f125e198]:
+                      - paragraph [ref=f125e199]: Posted 3 years ago
+                      - paragraph [ref=f125e201]: · 4th in this Competition
+                  - generic [ref=f125e203]:
+                    - generic [ref=f125e204]:
+                      - button "Upvote" [ref=f125e205] [cursor=pointer]:
+                        - generic [ref=f125e206]: arrow_drop_up
+                      - button "2 votes" [ref=f125e207] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f125e208] [cursor=pointer]: more_vert
+                  - paragraph [ref=f125e212]: Thank you for your reply! It looks like that a souce separation model is more suitable for this competition. Your solution is very inspiring, especially the punctuation model part, Congratulations!
+                  - button "Reply" [ref=f125e214] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f125e215]: reply
+                  - generic [ref=f125e222]:
+                    - link "moto's profile" [ref=f125e223] [cursor=pointer]:
+                      - /url: /yamashitamotokazu
+                      - generic "moto" [ref=f125e224]
+                    - generic [ref=f125e230]:
+                      - link [ref=f125e232] [cursor=pointer]:
+                        - /url: /yamashitamotokazu
+                        - heading "moto" [level=3] [ref=f125e233]
+                      - generic [ref=f125e234]:
+                        - paragraph [ref=f125e235]: Posted 3 years ago
+                        - paragraph [ref=f125e237]: · 3rd in this Competition
+                    - generic [ref=f125e239]:
+                      - generic [ref=f125e240]:
+                        - button "Upvote" [ref=f125e241] [cursor=pointer]:
+                          - generic [ref=f125e242]: arrow_drop_up
+                        - button "0 votes" [ref=f125e243] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f125e244] [cursor=pointer]: more_vert
+                    - paragraph [ref=f125e248]: Thank you! Congratulations, too! Winning a gold medal is outstanding.
+                    - button "Reply" [ref=f125e250] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f125e251]: reply
+              - separator [ref=f125e253]
+            - paragraph [ref=f125e260]: This comment has been deleted.
+  - alert [ref=f125e263]

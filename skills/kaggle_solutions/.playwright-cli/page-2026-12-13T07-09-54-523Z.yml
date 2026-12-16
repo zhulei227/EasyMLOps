@@ -1,0 +1,643 @@
+- generic [ref=f118e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f118e3]:
+    - generic [ref=f118e5]:
+      - button "Navigation menu" [ref=f118e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f118e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f118e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f118e14]:
+      - link [ref=f118e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fcafa-5-protein-function-prediction%2Fwriteups%2Fsynthetic-goose-first-kaggle-competition-10th-plac
+        - button "Login" [ref=f118e16]
+      - link [ref=f118e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fcafa-5-protein-function-prediction%2Fwriteups%2Fsynthetic-goose-first-kaggle-competition-10th-plac
+        - button "Sign Up" [ref=f118e19]
+  - main [ref=f118e21]:
+    - generic [ref=f118e23]:
+      - generic [ref=f118e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f118e25]:
+        - link "Learn more" [ref=f118e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f118e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f118e29]:
+      - generic [ref=f118e31]: "First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard — CAFA 5 Protein Function Prediction"
+      - separator [ref=f118e32]
+      - generic [ref=f118e34]:
+        - generic [ref=f118e35]:
+          - 'heading "First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard" [level=1] [ref=f118e36]'
+          - generic [ref=f118e37]:
+            - link [ref=f118e38] [cursor=pointer]:
+              - /url: /competitions/cafa-5-protein-function-prediction
+              - paragraph [ref=f118e40]: CAFA 5 Protein Function Prediction
+            - paragraph [ref=f118e41]: Solution Writeup · 4th place · Jan 3, 2024
+        - separator [ref=f118e43]
+        - generic [ref=f118e44]:
+          - generic [ref=f118e46]:
+            - heading [level=2] [ref=f118e47]:
+              - strong [ref=f118e48]: Introduction
+            - paragraph [ref=f118e49]: Firstly I want to thank the organizers for a very nice competition - having it based on Kaggle opened up submissions to a wider range of people compared to previous iterations when mainly specialist labs showed results so the wider net of people being exposed to CAFA is really gratifying to see. My team worked hard on this problem and although we fell short in the rankings it is humbling to look back at the progress we made. Both of us are molecular biologists with only limited bioinformatics and machine learning experience - so this competition was something of a trial by fire and we learned a lot from taking part.
+            - heading [level=2] [ref=f118e50]:
+              - strong [ref=f118e51]: Approach
+            - paragraph [ref=f118e52]: "We used these datasets in our model: 1) Prot-T5, ESM2, and Ankh Protein Language Model (PLM) embeddings. We carried out no further modifications or finetuning on the output of PLMs, only conversion to float32 to save memory. 2) A single binary matrix representing species taxonomy for each protein. 3) Text information obtained by tf-idf of abstract information from academic papers associated with each protein"
+            - paragraph [ref=f118e53]: For GO labels, we separately identified 1500 BPO, 800 CCO, and 800 MFO terms from each ontology for each model to classify by taking the top N labels sorted by IA*frequency.
+            - paragraph [ref=f118e54]: Datasets were sorted in alphabetical order to ensure identical ordering across datasets as well as removal of single duplicate row in test data.
+            - paragraph [ref=f118e55]: We made a simple dense neural network in keras that takes these as separate inputs before concatenating them into a final layer that attempts to predict every label from a single GO ontology/domain. We used binary cross entropy (BCE) as our loss function and Adam optimizer with lr=0.0003 and a simple lr scheduler. We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well.
+            - paragraph [ref=f118e56]: Our model was trained with KFold = 5 across 5 different random splits of the training data before a simple average of predictions was made for each ontology/domain and the results concatenated.
+            - paragraph [ref=f118e57]: One interesting thing we observed is that Ridge regression sometimes performed better on PLM embeddings compared to a neural network for some ontologies, which was unexpected and might indicate underfitting for the neural network.
+            - heading [level=2] [ref=f118e58]:
+              - strong [ref=f118e59]: What didn't work
+            - paragraph [ref=f118e60]:
+              - text: ProtBert embeddings performed poorly and were not utilized at all. Data from STRING did not prove helpful in the final model. We attempted to use a separate transformer layer that takes in label embeddings created with Anc2Vec (
+              - link "https://academic.oup.com/bib/article/23/2/bbac003/6523148 (opens in a new tab)" [ref=f118e61] [cursor=pointer]:
+                - /url: https://academic.oup.com/bib/article/23/2/bbac003/6523148
+                - text: https://academic.oup.com/bib/article/23/2/bbac003/6523148
+              - text: ) but it did not improve model performance. We attempted to use a hierarchy aware loss function (
+              - link "https://papers.nips.cc/paper/2020/file/6dd4e10e3296fa63738371ec0d5df818-Paper.pdf (opens in a new tab)" [ref=f118e62] [cursor=pointer]:
+                - /url: https://papers.nips.cc/paper/2020/file/6dd4e10e3296fa63738371ec0d5df818-Paper.pdf
+                - text: https://papers.nips.cc/paper/2020/file/6dd4e10e3296fa63738371ec0d5df818-Paper.pdf
+              - text: ) but it did not perform better than BCE.
+            - heading [level=2] [ref=f118e63]:
+              - strong [ref=f118e64]: Scores
+            - paragraph [ref=f118e65]:
+              - text: Using merely the PLM embeddings along with taxonomic information we obtained a public leaderboard (PL) score of about 0.55. Including text information increases the PL score to ~0.58. Ensembling with a public ensemble notebook (
+              - link "https://www.kaggle.com/code/adaluodao/merge-datasets (opens in a new tab)" [ref=f118e66] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/adaluodao/merge-datasets
+                - text: https://www.kaggle.com/code/adaluodao/merge-datasets
+              - text: ) increases PL score to ~0.62.
+            - heading [level=2] [ref=f118e67]:
+              - strong [ref=f118e68]: EDIT
+            - paragraph [ref=f118e69]:
+              - text: "4th place overall! Code used to generate our models can be found here:"
+              - link "https://github.com/zongmingchua/cafa5 (opens in a new tab)" [ref=f118e70] [cursor=pointer]:
+                - /url: https://github.com/zongmingchua/cafa5
+                - text: https://github.com/zongmingchua/cafa5
+              - text: "Final ensembling is shown here:"
+              - link "https://www.kaggle.com/code/zmcxjt/merge-datasets (opens in a new tab)" [ref=f118e71] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/zmcxjt/merge-datasets
+                - text: https://www.kaggle.com/code/zmcxjt/merge-datasets
+          - generic [ref=f118e72]:
+            - generic [ref=f118e73]:
+              - text: Authors
+              - generic [ref=f118e74]:
+                - link "ZMC's profile" [ref=f118e75] [cursor=pointer]:
+                  - /url: /zmcxjt
+                  - generic "ZMC" [ref=f118e76]
+                - generic [ref=f118e80]:
+                  - link "ZMC" [ref=f118e81] [cursor=pointer]:
+                    - /url: /zmcxjt
+                  - paragraph [ref=f118e82]: zmcxjt
+              - generic [ref=f118e83]:
+                - link "Adarsh Rajesh's profile" [ref=f118e84] [cursor=pointer]:
+                  - /url: /adarshr
+                  - generic "Adarsh Rajesh" [ref=f118e85]
+                - generic [ref=f118e89]:
+                  - link "Adarsh Rajesh" [ref=f118e90] [cursor=pointer]:
+                    - /url: /adarshr
+                  - paragraph [ref=f118e91]: adarshr
+            - separator [ref=f118e92]
+            - generic [ref=f118e93]:
+              - generic [ref=f118e94]:
+                - button "Upvote" [ref=f118e95] [cursor=pointer]:
+                  - generic [ref=f118e96]: arrow_drop_up
+                - button "25 votes" [ref=f118e97] [cursor=pointer]: "25"
+              - button "Share" [ref=f118e98] [cursor=pointer]
+              - button "Writeup actions" [ref=f118e100] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f118e101]
+        - paragraph [ref=f118e102]: "ZMC, Adarsh Rajesh. First Kaggle competition : 10th place public leaderboard; Nth place private leaderboard. https://www.kaggle.com/competitions/cafa-5-protein-function-prediction/writeups/synthetic-goose-first-kaggle-competition-10th-plac. 2023. Kaggle"
+        - separator [ref=f118e103]
+        - generic [ref=f118e106]:
+          - img "love" [ref=f118e108]
+          - generic [ref=f118e109]: "1"
+        - separator [ref=f118e110]
+        - generic [ref=f118e111]:
+          - generic [ref=f118e113]:
+            - generic [ref=f118e114]:
+              - generic [aria-hidden] [ref=f118e115]: comment
+              - heading "16 Comments" [level=2] [ref=f118e117]
+            - generic [ref=f118e120]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f118e121] [cursor=pointer]:
+                - generic [ref=f118e122]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f118e124]:
+            - generic [ref=f118e125]:
+              - generic [ref=f118e129]:
+                - link "Slow's profile" [ref=f118e130] [cursor=pointer]:
+                  - /url: /songqizhou
+                  - generic "Slow" [ref=f118e131]
+                - generic [ref=f118e137]:
+                  - link [ref=f118e139] [cursor=pointer]:
+                    - /url: /songqizhou
+                    - heading "Slow" [level=3] [ref=f118e140]
+                  - generic [ref=f118e141]:
+                    - paragraph [ref=f118e142]: Posted 3 years ago
+                    - paragraph [ref=f118e144]: · 423rd in this Competition
+                - generic [ref=f118e146]:
+                  - generic [ref=f118e147]:
+                    - button "Upvote" [ref=f118e148] [cursor=pointer]:
+                      - generic [ref=f118e149]: arrow_drop_up
+                    - button "2 votes" [ref=f118e150] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f118e151] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e155]:
+                  - text: Congratulations,
+                  - link "@zmcxjt (opens in a new tab)" [ref=f118e156] [cursor=pointer]:
+                    - /url: /zmcxjt
+                    - text: "@zmcxjt"
+                  - text: "! Although this is your first time participating, you have achieved such a good ranking! Your plan is very helpful, especially using \"2) A single binary matrix representing species taxonomy for each protein\" and \"3) Text information obtained by tf-idf of abstract information from academic papers associated with each protein\"."
+                - button "Reply" [ref=f118e158] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e159]: reply
+              - separator [ref=f118e161]
+            - generic [ref=f118e162]:
+              - generic [ref=f118e166]:
+                - link "Tilii's profile" [ref=f118e167] [cursor=pointer]:
+                  - /url: /tilii7
+                  - generic "Tilii" [ref=f118e168]
+                - generic [ref=f118e174]:
+                  - link [ref=f118e176] [cursor=pointer]:
+                    - /url: /tilii7
+                    - heading "Tilii" [level=3] [ref=f118e177]
+                  - generic [ref=f118e178]:
+                    - paragraph [ref=f118e179]: Posted 3 years ago
+                    - paragraph [ref=f118e181]: · 82nd in this Competition
+                - generic [ref=f118e183]:
+                  - generic [ref=f118e184]:
+                    - button "Upvote" [ref=f118e185] [cursor=pointer]:
+                      - generic [ref=f118e186]: arrow_drop_up
+                    - button "2 votes" [ref=f118e187] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f118e188] [cursor=pointer]: more_vert
+                - generic [ref=f118e191]:
+                  - blockquote [ref=f118e192]:
+                    - paragraph [ref=f118e193]: My team worked hard on this problem and although we fell short in the rankings it is humbling to look back at the progress we made.
+                  - paragraph [ref=f118e194]: Given your background, I would hardly consider that you fell short.
+                  - paragraph [ref=f118e195]: There are many nice ideas in your solution. I haven't thought about adding text-based information, though it makes sense in retrospect. I don't think that would necessarily work as a general solution because many proteins are not correctly annotated. Still, for relatively well studied organisms that are targeted in this competition it should work.
+                - button "Reply" [ref=f118e197] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e198]: reply
+                - generic [ref=f118e205]:
+                  - link "ZMC's profile" [ref=f118e206] [cursor=pointer]:
+                    - /url: /zmcxjt
+                    - generic "ZMC" [ref=f118e207]
+                  - generic [ref=f118e213]:
+                    - generic [ref=f118e214]:
+                      - link [ref=f118e215] [cursor=pointer]:
+                        - /url: /zmcxjt
+                        - heading "ZMC" [level=3] [ref=f118e216]
+                      - paragraph [ref=f118e219]: Topic Author
+                    - generic [ref=f118e220]:
+                      - paragraph [ref=f118e221]: Posted 3 years ago
+                      - paragraph [ref=f118e223]: · 4th in this Competition
+                  - generic [ref=f118e225]:
+                    - generic [ref=f118e226]:
+                      - button "Upvote" [ref=f118e227] [cursor=pointer]:
+                        - generic [ref=f118e228]: arrow_drop_up
+                      - button "1 votes" [ref=f118e229] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f118e230] [cursor=pointer]: more_vert
+                  - paragraph [ref=f118e234]: Thank you for the kind words. Using text based information from paper abstracts is a method we borrowed directly from that of Zhu lab's NetGO model but it really only helps you with proteins that are adequately described in the literature!
+                  - button "Reply" [ref=f118e236] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f118e237]: reply
+              - separator [ref=f118e239]
+            - generic [ref=f118e240]:
+              - generic [ref=f118e244]:
+                - link "KUMMARI VASANTHI's profile" [ref=f118e245] [cursor=pointer]:
+                  - /url: /kummarivasanthi
+                  - generic "KUMMARI VASANTHI" [ref=f118e246]
+                - generic [ref=f118e252]:
+                  - link [ref=f118e254] [cursor=pointer]:
+                    - /url: /kummarivasanthi
+                    - heading "KUMMARI VASANTHI" [level=3] [ref=f118e255]
+                  - paragraph [ref=f118e257]: Posted 3 years ago
+                - generic [ref=f118e259]:
+                  - generic [ref=f118e260]:
+                    - button "Upvote" [ref=f118e261] [cursor=pointer]:
+                      - generic [ref=f118e262]: arrow_drop_up
+                    - button "1 votes" [ref=f118e263] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f118e264] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e268]: Congratulations on your impressive 10th place finish on the public leaderboard!!!
+                - button "Reply" [ref=f118e270] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e271]: reply
+              - separator [ref=f118e273]
+            - generic [ref=f118e274]:
+              - generic [ref=f118e278]:
+                - link "ISAKA Tsuyoshi's profile" [ref=f118e279] [cursor=pointer]:
+                  - /url: /isakatsuyoshi
+                  - generic "ISAKA Tsuyoshi" [ref=f118e280]
+                - generic [ref=f118e286]:
+                  - link [ref=f118e288] [cursor=pointer]:
+                    - /url: /isakatsuyoshi
+                    - heading "ISAKA Tsuyoshi" [level=3] [ref=f118e289]
+                  - generic [ref=f118e290]:
+                    - paragraph [ref=f118e291]: Posted 3 years ago
+                    - paragraph [ref=f118e293]: · 331st in this Competition
+                - generic [ref=f118e295]:
+                  - generic [ref=f118e296]:
+                    - button "Upvote" [ref=f118e297] [cursor=pointer]:
+                      - generic [ref=f118e298]: arrow_drop_up
+                    - button "1 votes" [ref=f118e299] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f118e300] [cursor=pointer]: more_vert
+                - generic [ref=f118e303]:
+                  - paragraph [ref=f118e304]: Congratulations on achieving a high ranking in your first participation! Thank you for always contributing to the discussions with valuable insights.
+                  - blockquote [ref=f118e305]:
+                    - paragraph [ref=f118e306]: "\"3) Information about the academic abstracts related to each protein, obtained through tf-idf processing of the text.\""
+                  - paragraph [ref=f118e307]: This idea is absolutely brilliant! I never thought of that.
+                  - blockquote [ref=f118e308]:
+                    - paragraph [ref=f118e309]: "\"ProtBert embedding performance was low, and it was not used at all.\""
+                  - paragraph [ref=f118e310]: In my experiments as well, concatenating ProtBERT rather led to a decline in score. I suspect this might be due to a lower information density compared to others like T5. However, when I reduced the dimensions of ProtBERT to 3dims using UMAP/tSNE and added it, the score improved. I think this was because the information was compressed.
+                - button "Reply" [ref=f118e312] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e313]: reply
+                - generic [ref=f118e315]:
+                  - generic [ref=f118e320]:
+                    - link "ZMC's profile" [ref=f118e321] [cursor=pointer]:
+                      - /url: /zmcxjt
+                      - generic "ZMC" [ref=f118e322]
+                    - generic [ref=f118e328]:
+                      - generic [ref=f118e329]:
+                        - link [ref=f118e330] [cursor=pointer]:
+                          - /url: /zmcxjt
+                          - heading "ZMC" [level=3] [ref=f118e331]
+                        - paragraph [ref=f118e334]: Topic Author
+                      - generic [ref=f118e335]:
+                        - paragraph [ref=f118e336]: Posted 3 years ago
+                        - paragraph [ref=f118e338]: · 4th in this Competition
+                    - generic [ref=f118e340]:
+                      - generic [ref=f118e341]:
+                        - button "Upvote" [ref=f118e342] [cursor=pointer]:
+                          - generic [ref=f118e343]: arrow_drop_up
+                        - button "1 votes" [ref=f118e344] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f118e345] [cursor=pointer]: more_vert
+                    - generic [ref=f118e348]:
+                      - blockquote [ref=f118e349]:
+                        - paragraph [ref=f118e350]: when I reduced the dimensions of ProtBERT to 3dims using UMAP/tSNE and added it, the score improved. I think this was because the information was compressed.
+                      - paragraph [ref=f118e351]: That's a very nice approach, something I should definitely have experimented more with!
+                    - button "Reply" [ref=f118e353] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f118e354]: reply
+                  - generic [ref=f118e360]:
+                    - link "Dan Ofer's profile" [ref=f118e361] [cursor=pointer]:
+                      - /url: /danofer
+                      - generic "Dan Ofer" [ref=f118e362]
+                    - generic [ref=f118e368]:
+                      - link [ref=f118e370] [cursor=pointer]:
+                        - /url: /danofer
+                        - heading "Dan Ofer" [level=3] [ref=f118e371]
+                      - generic [ref=f118e372]:
+                        - paragraph [ref=f118e373]: Posted 3 years ago
+                        - paragraph [ref=f118e375]: · 460th in this Competition
+                    - generic [ref=f118e377]:
+                      - generic [ref=f118e378]:
+                        - button "Upvote" [ref=f118e379] [cursor=pointer]:
+                          - generic [ref=f118e380]: arrow_drop_up
+                        - button "0 votes" [ref=f118e381] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f118e382] [cursor=pointer]: more_vert
+                    - generic [ref=f118e385]:
+                      - paragraph [ref=f118e386]:
+                        - text: Re "ProtBERT to 3dims using UMAP/tSNE" - Dang, there goes my standing argument that PCA/compression of embeddings
+                        - emphasis [ref=f118e387]: never
+                        - text: improved a representation 😭
+                      - paragraph [ref=f118e388]: Nice work! Sounds like a really nice, surprisingly simple rep! How much did the free text/tf-idf contrib? Did you try processing that further (e.g. embeddings from BioBERT models)?
+                    - button "Reply" [ref=f118e390] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f118e391]: reply
+              - separator [ref=f118e393]
+            - generic [ref=f118e394]:
+              - generic [ref=f118e398]:
+                - link "Darek Kłeczek's profile" [ref=f118e399] [cursor=pointer]:
+                  - /url: /thedrcat
+                  - generic "Darek Kłeczek" [ref=f118e400]
+                - generic [ref=f118e406]:
+                  - link [ref=f118e408] [cursor=pointer]:
+                    - /url: /thedrcat
+                    - heading "Darek Kłeczek" [level=3] [ref=f118e409]
+                  - generic [ref=f118e410]:
+                    - paragraph [ref=f118e411]: Posted 3 years ago
+                    - paragraph [ref=f118e413]: · 18th in this Competition
+                - generic [ref=f118e415]:
+                  - generic [ref=f118e416]:
+                    - button "Upvote" [ref=f118e417] [cursor=pointer]:
+                      - generic [ref=f118e418]: arrow_drop_up
+                    - button "1 votes" [ref=f118e419] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f118e420] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e424]: Congratulations and thanks for a detailed write up! STRING and Anc2Vec didn't work for us either, glad to see your experience is consistent here.
+                - button "Reply" [ref=f118e426] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e427]: reply
+              - separator [ref=f118e429]
+            - generic [ref=f118e430]:
+              - generic [ref=f118e434]:
+                - link "Anton M's profile" [ref=f118e435] [cursor=pointer]:
+                  - /url: /dustinthewind
+                  - generic "Anton M" [ref=f118e436]
+                - generic [ref=f118e442]:
+                  - link [ref=f118e444] [cursor=pointer]:
+                    - /url: /dustinthewind
+                    - heading "Anton M" [level=3] [ref=f118e445]
+                  - generic [ref=f118e446]:
+                    - paragraph [ref=f118e447]: Posted 3 years ago
+                    - paragraph [ref=f118e449]: · 1189th in this Competition
+                - generic [ref=f118e451]:
+                  - generic [ref=f118e452]:
+                    - button "Upvote" [ref=f118e453] [cursor=pointer]:
+                      - generic [ref=f118e454]: arrow_drop_up
+                    - button "1 votes" [ref=f118e455] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f118e456] [cursor=pointer]: more_vert
+                - generic [ref=f118e459]:
+                  - paragraph [ref=f118e460]:
+                    - text: Hi
+                    - link "@zmcxjt (opens in a new tab)" [ref=f118e461] [cursor=pointer]:
+                      - /url: /zmcxjt
+                      - text: "@zmcxjt"
+                    - text: ", thank you for sharing details on your approach. I'm new to these kind of competitions and don't have possess any domain knowledge, so may I ask a few questions:"
+                  - blockquote [ref=f118e462]:
+                    - paragraph [ref=f118e463]: For GO labels, we separately identified 1500 BPO, 800 CCO, and 800 MFO terms from each ontology for each model
+                  - paragraph [ref=f118e464]: Were you submitting all 1500+800+800 for each protein or did further pre-selection?
+                  - paragraph [ref=f118e465]:
+                    - text: I was banging my head a lot about how to do the final selection for submission due to this
+                    - link "line (opens in a new tab)" [ref=f118e466] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/competitions/cafa-5-protein-function-prediction/overview/evaluation
+                      - text: line
+                    - text: ", which I probably misunderstood"
+                  - blockquote [ref=f118e467]:
+                    - paragraph [ref=f118e468]: Finally, to limit prediction file sizes, one target cannot be associated with more than 1500 terms for MF, BP, and CC subontologies combined.
+                  - paragraph [ref=f118e469]: "I read it as: for each protein, the evaluation code will take up to 500 labels from each ontology, so there is no point to provide more than 1,500 per protein and one needs to come up with a ranking scheme."
+                  - blockquote [ref=f118e470]:
+                    - paragraph [ref=f118e471]: We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well.
+                  - paragraph [ref=f118e472]:
+                    - text: Did you experiment with other schemes to weigh positive labels? (maybe
+                    - code [ref=f118e473]: IA*frequency
+                    - text: that you mentioned above)? In my not-so-ideal validation scheme, I was comparing the inverse frequency scheme with
+                    - code [ref=f118e474]: IA*frequency
+                    - text: for an MLP but my validation scheme is not ideal, and I forgot to test the simpler IA weights.
+                  - blockquote [ref=f118e475]:
+                    - paragraph [ref=f118e476]: We further used the IA weights as class_weight when calling model.fit(). We added dropout and batch normalization layers to our model as well
+                  - paragraph [ref=f118e477]:
+                    - text: I've seen people
+                    - link "arguing (opens in a new tab)" [ref=f118e478] [cursor=pointer]:
+                      - /url: http://karpathy.github.io/2019/04/25/recipe/
+                      - text: arguing
+                    - text: against combining batch norm and dropout citing this
+                    - link "paper (opens in a new tab)" [ref=f118e479] [cursor=pointer]:
+                      - /url: https://arxiv.org/abs/1801.05134
+                      - text: paper
+                    - text: but your stellar results suggest that potential drop in performance is limited after all!
+                - button "Reply" [ref=f118e481] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e482]: reply
+                - generic [ref=f118e489]:
+                  - link "ZMC's profile" [ref=f118e490] [cursor=pointer]:
+                    - /url: /zmcxjt
+                    - generic "ZMC" [ref=f118e491]
+                  - generic [ref=f118e497]:
+                    - generic [ref=f118e498]:
+                      - link [ref=f118e499] [cursor=pointer]:
+                        - /url: /zmcxjt
+                        - heading "ZMC" [level=3] [ref=f118e500]
+                      - paragraph [ref=f118e503]: Topic Author
+                    - generic [ref=f118e504]:
+                      - paragraph [ref=f118e505]: Posted 3 years ago
+                      - paragraph [ref=f118e507]: · 4th in this Competition
+                  - generic [ref=f118e509]:
+                    - generic [ref=f118e510]:
+                      - button "Upvote" [ref=f118e511] [cursor=pointer]:
+                        - generic [ref=f118e512]: arrow_drop_up
+                      - button "3 votes" [ref=f118e513] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f118e514] [cursor=pointer]: more_vert
+                  - generic [ref=f118e517]:
+                    - blockquote [ref=f118e518]:
+                      - paragraph [ref=f118e519]: Were you submitting all 1500+800+800 for each protein or did further pre-selection?
+                    - paragraph [ref=f118e520]: In order to minimize our submission size, we actually only selected the top 5% of predictions based on probability assigned by our model. The final submission file ends up in the range of 500mb in size.
+                    - paragraph [ref=f118e521]: Due to the rarity and low IA weight of many GO terms, most proteins will have drastically lower than 1500 GO terms predicted for them.
+                    - blockquote [ref=f118e522]:
+                      - paragraph [ref=f118e523]: Did you experiment with other schemes to weigh positive labels? (maybe IA*frequency that you mentioned above)?
+                    - paragraph [ref=f118e524]: Unfortunately we did not! But I think the effects would be subtle.
+                    - blockquote [ref=f118e525]:
+                      - paragraph [ref=f118e526]: I've seen people arguing against combining batch norm and dropout citing this paper but your stellar results suggest that potential drop in performance is limited after all!
+                    - paragraph [ref=f118e527]: Due to the large number of input data being simultaneously fed in, the model quite rapidly begins to overfit which was not something we ever managed to completely overcome. We attempted many ways to regularize but were not too successful in doing so.
+                  - button "Reply" [ref=f118e529] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f118e530]: reply
+                  - generic [ref=f118e537]:
+                    - link "Anton M's profile" [ref=f118e538] [cursor=pointer]:
+                      - /url: /dustinthewind
+                      - generic "Anton M" [ref=f118e539]
+                    - generic [ref=f118e545]:
+                      - link [ref=f118e547] [cursor=pointer]:
+                        - /url: /dustinthewind
+                        - heading "Anton M" [level=3] [ref=f118e548]
+                      - generic [ref=f118e549]:
+                        - paragraph [ref=f118e550]: Posted 3 years ago
+                        - paragraph [ref=f118e552]: · 1189th in this Competition
+                    - generic [ref=f118e554]:
+                      - generic [ref=f118e555]:
+                        - button "Upvote" [ref=f118e556] [cursor=pointer]:
+                          - generic [ref=f118e557]: arrow_drop_up
+                        - button "0 votes" [ref=f118e558] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f118e559] [cursor=pointer]: more_vert
+                    - paragraph [ref=f118e563]: Understood, thank you for the prompt reply!
+                    - button "Reply" [ref=f118e565] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f118e566]: reply
+              - separator [ref=f118e568]
+            - generic [ref=f118e569]:
+              - generic [ref=f118e573]:
+                - link "common-people's profile" [ref=f118e574] [cursor=pointer]:
+                  - /url: /aizealotwu
+                  - generic "common-people" [ref=f118e575]
+                - generic [ref=f118e581]:
+                  - link [ref=f118e583] [cursor=pointer]:
+                    - /url: /aizealotwu
+                    - heading "common-people" [level=3] [ref=f118e584]
+                  - paragraph [ref=f118e586]: Posted a year ago
+                - generic [ref=f118e588]:
+                  - generic [ref=f118e589]:
+                    - button "Upvote" [ref=f118e590] [cursor=pointer]:
+                      - generic [ref=f118e591]: arrow_drop_up
+                    - button "0 votes" [ref=f118e592] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f118e593] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e597]: hello, sir, I am wondering if the 3 specialists is better than a generalist model, did you do annealing experiment in this side. Then I also have a question, how you choose the topk label for 3 specialist, if it is IA * frequency?Then the loss should also be multiply with the weight of IA, simply multiply with IA?Im I correct, because I tried this in CAFA6 and found it did not work in my experiment
+                - button "Reply" [ref=f118e599] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e600]: reply
+              - separator [ref=f118e602]
+            - generic [ref=f118e603]:
+              - generic [ref=f118e607]:
+                - link "common-people's profile" [ref=f118e608] [cursor=pointer]:
+                  - /url: /aizealotwu
+                  - generic "common-people" [ref=f118e609]
+                - generic [ref=f118e615]:
+                  - link [ref=f118e617] [cursor=pointer]:
+                    - /url: /aizealotwu
+                    - heading "common-people" [level=3] [ref=f118e618]
+                  - paragraph [ref=f118e620]: Posted a year ago
+                - generic [ref=f118e622]:
+                  - generic [ref=f118e623]:
+                    - button "Upvote" [ref=f118e624] [cursor=pointer]:
+                      - generic [ref=f118e625]: arrow_drop_up
+                    - button "0 votes" [ref=f118e626] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f118e627] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e631]: Hello， sir， did you have the esemble notebook offline, because the link could not be used now
+                - button "Reply" [ref=f118e633] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e634]: reply
+              - separator [ref=f118e636]
+            - generic [ref=f118e637]:
+              - generic [ref=f118e641]:
+                - link "Dan Ofer's profile" [ref=f118e642] [cursor=pointer]:
+                  - /url: /danofer
+                  - generic "Dan Ofer" [ref=f118e643]
+                - generic [ref=f118e649]:
+                  - link [ref=f118e651] [cursor=pointer]:
+                    - /url: /danofer
+                    - heading "Dan Ofer" [level=3] [ref=f118e652]
+                  - generic [ref=f118e653]:
+                    - paragraph [ref=f118e654]: Posted 3 years ago
+                    - paragraph [ref=f118e656]: · 460th in this Competition
+                - generic [ref=f118e658]:
+                  - generic [ref=f118e659]:
+                    - button "Upvote" [ref=f118e660] [cursor=pointer]:
+                      - generic [ref=f118e661]: arrow_drop_up
+                    - button "0 votes" [ref=f118e662] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f118e663] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e667]:
+                  - text: Didja try
+                  - link "ProteinBert (opens in a new tab)" [ref=f118e668] [cursor=pointer]:
+                    - /url: https://doi.org/10.1093/bioinformatics/btac020
+                    - text: ProteinBert
+                  - text: (not ProtBert!) embeddings? (e.g. Global layer rep)?
+                  - link "https://github.com/nadavbra/protein_bert (opens in a new tab)" [ref=f118e669] [cursor=pointer]:
+                    - /url: https://github.com/nadavbra/protein_bert
+                    - text: https://github.com/nadavbra/protein_bert
+                - button "Reply" [ref=f118e671] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e672]: reply
+              - separator [ref=f118e674]
+            - generic [ref=f118e675]:
+              - generic [ref=f118e679]:
+                - link "Tilii's profile" [ref=f118e680] [cursor=pointer]:
+                  - /url: /tilii7
+                  - generic "Tilii" [ref=f118e681]
+                - generic [ref=f118e687]:
+                  - link [ref=f118e689] [cursor=pointer]:
+                    - /url: /tilii7
+                    - heading "Tilii" [level=3] [ref=f118e690]
+                  - generic [ref=f118e691]:
+                    - paragraph [ref=f118e692]: Posted 3 years ago
+                    - paragraph [ref=f118e694]: · 82nd in this Competition
+                - generic [ref=f118e696]:
+                  - generic [ref=f118e697]:
+                    - button "Upvote" [ref=f118e698] [cursor=pointer]:
+                      - generic [ref=f118e699]: arrow_drop_up
+                    - button "0 votes" [ref=f118e700] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f118e701] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e705]: Congratulations to your team!
+                - button "Reply" [ref=f118e707] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e708]: reply
+              - separator [ref=f118e710]
+            - generic [ref=f118e711]:
+              - generic [ref=f118e715]:
+                - link "Dan Ofer's profile" [ref=f118e716] [cursor=pointer]:
+                  - /url: /danofer
+                  - generic "Dan Ofer" [ref=f118e717]
+                - generic [ref=f118e723]:
+                  - link [ref=f118e725] [cursor=pointer]:
+                    - /url: /danofer
+                    - heading "Dan Ofer" [level=3] [ref=f118e726]
+                  - generic [ref=f118e727]:
+                    - paragraph [ref=f118e728]: Posted 3 years ago
+                    - paragraph [ref=f118e730]: · 460th in this Competition
+                - generic [ref=f118e732]:
+                  - generic [ref=f118e733]:
+                    - button "Upvote" [ref=f118e734] [cursor=pointer]:
+                      - generic [ref=f118e735]: arrow_drop_up
+                    - button "0 votes" [ref=f118e736] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f118e737] [cursor=pointer]: more_vert
+                - paragraph [ref=f118e741]: Nice and simple with literature aug!
+                - button "Reply" [ref=f118e743] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f118e744]: reply
+              - separator [ref=f118e746]
+            - generic [ref=f118e751]:
+              - link "LoopholeInExistence's profile" [ref=f118e752] [cursor=pointer]:
+                - /url: /yashsachan4yrbtech
+                - generic "LoopholeInExistence" [ref=f118e753]
+              - generic [ref=f118e759]:
+                - link [ref=f118e761] [cursor=pointer]:
+                  - /url: /yashsachan4yrbtech
+                  - heading "LoopholeInExistence" [level=3] [ref=f118e762]
+                - paragraph [ref=f118e764]: Posted 3 years ago
+              - generic [ref=f118e766]:
+                - generic [ref=f118e767]:
+                  - button "Upvote" [ref=f118e768] [cursor=pointer]:
+                    - generic [ref=f118e769]: arrow_drop_up
+                  - button "0 votes" [ref=f118e770] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f118e771] [cursor=pointer]: more_vert
+              - paragraph [ref=f118e775]: Congratulations on your achievement!
+              - button "Reply" [ref=f118e777] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f118e778]: reply
+  - alert [ref=f118e782]

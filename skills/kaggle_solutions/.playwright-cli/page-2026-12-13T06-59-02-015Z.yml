@@ -1,0 +1,735 @@
+- generic [ref=f65e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f65e3]:
+    - generic [ref=f65e5]:
+      - button "Navigation menu" [ref=f65e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f65e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f65e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f65e14]:
+      - link [ref=f65e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fc%2Frsna-intracranial-aneurysm-detection%2Fwriteups%2F4th-place-solution
+        - button "Login" [ref=f65e16]
+      - link [ref=f65e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fc%2Frsna-intracranial-aneurysm-detection%2Fwriteups%2F4th-place-solution
+        - button "Sign Up" [ref=f65e19]
+  - main [ref=f65e21]:
+    - generic [ref=f65e23]:
+      - generic [ref=f65e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f65e25]:
+        - link "Learn more" [ref=f65e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f65e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f65e29]:
+      - generic [ref=f65e31]: 4th Place Solution — RSNA Intracranial Aneurysm Detection
+      - separator [ref=f65e32]
+      - generic [ref=f65e34]:
+        - generic [ref=f65e35]:
+          - heading "4th Place Solution" [level=1] [ref=f65e36]
+          - generic [ref=f65e37]:
+            - link [ref=f65e38] [cursor=pointer]:
+              - /url: /competitions/rsna-intracranial-aneurysm-detection
+              - paragraph [ref=f65e40]: RSNA Intracranial Aneurysm Detection
+            - paragraph [ref=f65e41]: Solution Writeup · 4th place · Oct 15, 2025
+        - separator [ref=f65e43]
+        - generic [ref=f65e44]:
+          - generic [ref=f65e46]:
+            - paragraph [ref=f65e47]: Sincere Thank You to RSNA and Kaggle for hosting this competition
+            - paragraph [ref=f65e48]: I tackled the challenge as a speedrun as I had only 14 days left on the competition when I started, which is nowhere near enough to cover everything one can do with this dataset, the dataset is super cool and I have barely scratched the surface. I managed to get in the gold medal line in 8 days.
+            - paragraph [ref=f65e49]: Finally a GM, yay!
+            - heading "Segmentation Model Failure" [level=2] [ref=f65e50]
+            - paragraph [ref=f65e51]: I started with training a segmentation model… which was not really happy to learn beyond 0.6 Dice in the short time I tried which was nowhere near enough for my confidence in the approach.
+            - heading "ROI Crop coordinates Model" [level=2] [ref=f65e52]
+            - paragraph [ref=f65e53]: "I shifted to a ViT (dinov3) model that takes in input of equidistant 48 slices for each patient, input shape: 48x1x128x128 volume and predicts x1, x2, y1, y2 values of where the crop boundaries of segmetation mask should be at patient-level, this model was far more reliable and efficient for ROI cropping"
+            - paragraph [ref=f65e54]: "Original:"
+            - paragraph [ref=f65e55]
+            - paragraph [ref=f65e56]: "ROI Crop:"
+            - paragraph [ref=f65e57]
+            - paragraph [ref=f65e58]: I kept the ROI relatively large as I did not want to miss out on aneurisms, I tested with the coordinate data and doing it in this configuration let me keep 95%+ of aneurism locations inside the cropped region
+            - heading "Classification Model" [level=2] [ref=f65e59]
+            - paragraph [ref=f65e60]: "I took ~2.2k samples in the train_localizer csv file and all samples from negative patients which gives me a dataset of:"
+            - list [ref=f65e61]:
+              - listitem [ref=f65e62]: 545k samples with ~2.2K positive samples and rest negative samples (1 in 250 positive),
+              - listitem [ref=f65e63]: There are 14 labels in the dataset, which keeps it that model needs to predict 1/1700 values to be 1, rest 0s
+            - paragraph [ref=f65e64]: I managed to find a combination of pipeline where model starts to learn even in this highly imbalance without weighted sampling (weighted sampling did not help).
+            - paragraph [ref=f65e65]: My entire solution is this classification model and here’s how I improve it’s score (very simple once baseline starts learning)
+            - paragraph [ref=f65e66]: "My baseline hyperparameters:"
+            - list [ref=f65e67]:
+              - listitem [ref=f65e68]: "Model: CoaT-Lite-Medium"
+              - listitem [ref=f65e69]: "Optimizer: AdamW | Learning-Rate: 1e-4 cosine annealing down to ~3e-5"
+              - listitem [ref=f65e70]: "Augmentations: HFlip, VFlip, no TTA"
+              - listitem [ref=f65e71]: "Image size: 384x384"
+              - listitem [ref=f65e72]: "Global Batch-Size: 192"
+            - table [ref=f65e73]:
+              - rowgroup [ref=f65e74]:
+                - row [ref=f65e75]:
+                  - columnheader "Approach" [ref=f65e76]
+                  - columnheader "CV" [ref=f65e77]
+                  - columnheader "Public/Private Leaderboard" [ref=f65e78]
+              - rowgroup [ref=f65e79]:
+                - row [ref=f65e80]:
+                  - cell "CoaT-Lite-Medium on ROI Crops" [ref=f65e81]
+                  - cell "0.805" [ref=f65e82]
+                  - cell "0.78/0.78" [ref=f65e83]
+                - row [ref=f65e84]:
+                  - cell "+ Rotate (-25, 25)" [ref=f65e85]
+                  - cell "0.83" [ref=f65e86]
+                  - cell "0.8/0.81" [ref=f65e87]
+                - row [ref=f65e88]:
+                  - cell "+ 2.5D (-2, 0, +2)" [ref=f65e89]
+                  - cell "0.86" [ref=f65e90]
+                  - cell "0.86/0.83" [ref=f65e91]
+                - row [ref=f65e92]:
+                  - cell "+ Soft Pseudo-Distill on remaining 500k potentially positive samples" [ref=f65e93]
+                  - cell "0.89" [ref=f65e94]
+                  - cell "0.86/0.84" [ref=f65e95]
+                - row [ref=f65e96]:
+                  - cell "Ensembling with MaxViT + CoaT" [ref=f65e97]
+                  - cell "0.896" [ref=f65e98]
+                  - cell "0.87/0.84" [ref=f65e99]
+            - paragraph [ref=f65e100]
+            - paragraph [ref=f65e101]: On inference, the model predicts on every image for each patient, and final predictions are simply max aggregated
+            - paragraph [ref=f65e102]:
+              - strong [ref=f65e103]: Thank you for reading!
+            - paragraph [ref=f65e104]:
+              - text: Inference Code
+              - link "here (opens in a new tab)" [ref=f65e105] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/harshitsheoran/rsna-aneurysm-detection-demo-submission
+                - text: here
+              - text: Training Code
+              - link "here (opens in a new tab)" [ref=f65e106] [cursor=pointer]:
+                - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-training-code
+                - text: here
+              - text: Model Weights
+              - link "here (opens in a new tab)" [ref=f65e107] [cursor=pointer]:
+                - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-raw-models
+                - text: here
+          - generic [ref=f65e108]:
+            - generic [ref=f65e109]:
+              - text: Author
+              - generic [ref=f65e110]:
+                - link "Harshit Sheoran's profile" [ref=f65e111] [cursor=pointer]:
+                  - /url: /harshitsheoran
+                  - generic "Harshit Sheoran" [ref=f65e112]
+                - generic [ref=f65e116]:
+                  - link "Harshit Sheoran" [ref=f65e117] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                  - paragraph [ref=f65e118]: harshitsheoran
+            - separator [ref=f65e119]
+            - generic [ref=f65e120]:
+              - generic [ref=f65e121]:
+                - button "Upvote" [ref=f65e122] [cursor=pointer]:
+                  - generic [ref=f65e123]: arrow_drop_up
+                - button "44 votes" [ref=f65e124] [cursor=pointer]: "44"
+              - button "Share" [ref=f65e125] [cursor=pointer]
+              - button "Writeup actions" [ref=f65e127] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f65e128]
+        - paragraph [ref=f65e129]: Harshit Sheoran. 4th Place Solution. https://www.kaggle.com/competitions/rsna-intracranial-aneurysm-detection/writeups/4th-place-solution. 2025. Kaggle
+        - separator [ref=f65e130]
+        - generic [ref=f65e133]:
+          - img "thankYou" [ref=f65e135]
+          - generic [ref=f65e136]: "6"
+        - separator [ref=f65e137]
+        - generic [ref=f65e138]:
+          - generic [ref=f65e140]:
+            - generic [ref=f65e141]:
+              - generic [aria-hidden] [ref=f65e142]: comment
+              - heading "15 Comments" [level=2] [ref=f65e144]
+            - generic [ref=f65e147]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f65e148] [cursor=pointer]:
+                - generic [ref=f65e149]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f65e151]:
+            - generic [ref=f65e152]:
+              - generic [ref=f65e156]:
+                - link "Tom's profile" [ref=f65e157] [cursor=pointer]:
+                  - /url: /tom99763
+                  - generic "Tom" [ref=f65e158]
+                - generic [ref=f65e164]:
+                  - link [ref=f65e166] [cursor=pointer]:
+                    - /url: /tom99763
+                    - heading "Tom" [level=3] [ref=f65e167]
+                  - generic [ref=f65e168]:
+                    - paragraph [ref=f65e169]: Posted a year ago
+                    - paragraph [ref=f65e171]: · 9th in this Competition
+                - generic [ref=f65e173]:
+                  - generic [ref=f65e174]:
+                    - button "Upvote" [ref=f65e175] [cursor=pointer]:
+                      - generic [ref=f65e176]: arrow_drop_up
+                    - button "2 votes" [ref=f65e177] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f65e178] [cursor=pointer]: more_vert
+                - generic [ref=f65e181]:
+                  - paragraph [ref=f65e182]:
+                    - text: HI
+                    - link "@harshitsheoran (opens in a new tab)" [ref=f65e183] [cursor=pointer]:
+                      - /url: /harshitsheoran
+                      - text: "@harshitsheoran"
+                    - text: ", congratulations on your 4th-place finish! Your approach is simple yet very effective. I’m really impressed that you managed to develop everything within just 14 days, it must have taken quite some effort to verify the effectiveness of each component."
+                  - paragraph [ref=f65e184]: "I have two questions:"
+                  - list [ref=f65e185]:
+                    - listitem [ref=f65e186]:
+                      - paragraph [ref=f65e187]: it seems the 2.5D contributed the most to your approach. Our team didn’t experiment with different sampling ranges like (-2, 0, 2) or wider. How did the sampling range affect your results? Have you tried other ranges?
+                    - listitem [ref=f65e188]:
+                      - paragraph [ref=f65e189]: Also, I’m curious, what was your motivation for choosing ROI classification instead of pursuing a more refined object detection approach? Our team observes doing localization + classification task have better result then only doing classification.
+                  - paragraph [ref=f65e190]: Thank you!
+                - button "Reply" [ref=f65e192] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e193]: reply
+                - generic [ref=f65e200]:
+                  - link "Harshit Sheoran's profile" [ref=f65e201] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - generic "Harshit Sheoran" [ref=f65e202]
+                  - generic [ref=f65e208]:
+                    - generic [ref=f65e209]:
+                      - link [ref=f65e210] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - heading "Harshit Sheoran" [level=3] [ref=f65e211]
+                      - paragraph [ref=f65e214]: Topic Author
+                    - generic [ref=f65e215]:
+                      - paragraph [ref=f65e216]: Posted a year ago
+                      - paragraph [ref=f65e218]: · 4th in this Competition
+                  - generic [ref=f65e220]:
+                    - generic [ref=f65e221]:
+                      - button "Upvote" [ref=f65e222] [cursor=pointer]:
+                        - generic [ref=f65e223]: arrow_drop_up
+                      - button "2 votes" [ref=f65e224] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f65e225] [cursor=pointer]: more_vert
+                  - generic [ref=f65e228]:
+                    - paragraph [ref=f65e229]: Hi Tom,
+                    - paragraph [ref=f65e230]: Thank you for appreciating my work
+                    - paragraph [ref=f65e231]: 14 days meant limited experiments on my part and I wish that I could have refined every method more much
+                    - paragraph [ref=f65e232]: I had tried with [-1, 0, 1] earlier but at that time my sampling was positive-overweighted and it did not improve (neither did [-2,0,2]), I did not check on [-1,0,1] when the model reached 0.8 AUC
+                    - paragraph [ref=f65e233]: ROI classification is simpler, yet effective, it's a tried and tested technique that I have developed many times, being short on time and thinking about complexity that an object detection approach would have both to train and infer, direct ROI coordinate prediction was just a couple hours of work from idea to finish.
+                  - generic [ref=f65e234]:
+                    - button "Reply" [ref=f65e235] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f65e236]: reply
+                    - generic [ref=f65e240]:
+                      - img "thankYou" [ref=f65e242]
+                      - generic [ref=f65e243]: "1"
+              - separator [ref=f65e244]
+            - generic [ref=f65e245]:
+              - generic [ref=f65e249]:
+                - link "IAmParadox's profile" [ref=f65e250] [cursor=pointer]:
+                  - /url: /iamparadox
+                  - generic "IAmParadox" [ref=f65e251]
+                - generic [ref=f65e257]:
+                  - link [ref=f65e259] [cursor=pointer]:
+                    - /url: /iamparadox
+                    - heading "IAmParadox" [level=3] [ref=f65e260]
+                  - generic [ref=f65e261]:
+                    - paragraph [ref=f65e262]: Posted a year ago
+                    - paragraph [ref=f65e264]: · 9th in this Competition
+                - generic [ref=f65e266]:
+                  - generic [ref=f65e267]:
+                    - button "Upvote" [ref=f65e268] [cursor=pointer]:
+                      - generic [ref=f65e269]: arrow_drop_up
+                    - button "2 votes" [ref=f65e270] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f65e271] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e275]:
+                  - text: Hey
+                  - link "@harshitsheoran (opens in a new tab)" [ref=f65e276] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - text: "@harshitsheoran"
+                  - text: congrats on GM!, Your solution is very simple and elegant. I am trying to replicate your solution by taking some insights from your
+                  - link "prelims-code (opens in a new tab)" [ref=f65e277] [cursor=pointer]:
+                    - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna-prilim-code
+                    - text: prelims-code
+                  - text: . But it doesn't seems to have the training pipeline for cropping (maybe I just missed it). I am curious to what IoU score you got when doing such cropping using dinoV3? I am getting around ~0.65 on val
+                - button "Reply" [ref=f65e279] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e280]: reply
+                - generic [ref=f65e287]:
+                  - link "Harshit Sheoran's profile" [ref=f65e288] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - generic "Harshit Sheoran" [ref=f65e289]
+                  - generic [ref=f65e295]:
+                    - generic [ref=f65e296]:
+                      - link [ref=f65e297] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - heading "Harshit Sheoran" [level=3] [ref=f65e298]
+                      - paragraph [ref=f65e301]: Topic Author
+                    - generic [ref=f65e302]:
+                      - paragraph [ref=f65e303]: Posted a year ago
+                      - paragraph [ref=f65e305]: · 4th in this Competition
+                  - generic [ref=f65e307]:
+                    - generic [ref=f65e308]:
+                      - button "Upvote" [ref=f65e309] [cursor=pointer]:
+                        - generic [ref=f65e310]: arrow_drop_up
+                      - button "1 votes" [ref=f65e311] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f65e312] [cursor=pointer]: more_vert
+                  - generic [ref=f65e315]:
+                    - paragraph [ref=f65e316]:
+                      - text: Hi
+                      - link "@iamparadox (opens in a new tab)" [ref=f65e317] [cursor=pointer]:
+                        - /url: /iamparadox
+                        - text: "@iamparadox"
+                      - text: ","
+                    - paragraph [ref=f65e318]: Congratulations to you too, Happy that you liked my solution and are excited to dive in
+                    - paragraph [ref=f65e319]:
+                      - text: For cropping, I am training a ViT-Small-Plus DinoV3 pretrained model, you can use any model really…, to take input a volume
+                      - code [ref=f65e320]: (48, 1, 128, 128)
+                      - text: and predict
+                      - code [ref=f65e321]: (x1, x2, y1, y2)
+                      - text: for where the volume should be cropped x1, x2, y1, y2 are calculated by taking xmin, xmax, ymin, ymax around the 3D mask volume The metric I am using is MAE, I get an MAE of 0.027 (xy values normalized to 0 and 1)
+                    - paragraph [ref=f65e322]:
+                      - text: for cropping I take
+                      - code [ref=f65e323]: image[0.9*ymin:1.1*ymax, 0.9*xmin:1.1*xmax]
+                    - paragraph [ref=f65e324]: "I am sharing just about all of my code to reproduce everything:"
+                    - paragraph [ref=f65e325]:
+                      - link "https://www.kaggle.com/datasets/harshitsheoran/rsna2025-training-code (opens in a new tab)" [ref=f65e326] [cursor=pointer]:
+                        - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-training-code
+                        - text: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-training-code
+                    - paragraph [ref=f65e327]: "And all the raw logs, OOF outputs, and model weights:"
+                    - paragraph [ref=f65e328]:
+                      - link "https://www.kaggle.com/datasets/harshitsheoran/rsna2025-raw-models/data (opens in a new tab)" [ref=f65e329] [cursor=pointer]:
+                        - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-raw-models/data
+                        - text: https://www.kaggle.com/datasets/harshitsheoran/rsna2025-raw-models/data
+                  - generic [ref=f65e330]:
+                    - button "Reply" [ref=f65e331] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f65e332]: reply
+                    - generic [ref=f65e334]:
+                      - generic [ref=f65e336]:
+                        - img "thankYou" [ref=f65e338]
+                        - generic [ref=f65e339]: "1"
+                      - generic [ref=f65e341]:
+                        - img "love" [ref=f65e343]
+                        - generic [ref=f65e344]: "1"
+              - separator [ref=f65e345]
+            - generic [ref=f65e346]:
+              - generic [ref=f65e350]:
+                - link "Theo Viel's profile" [ref=f65e351] [cursor=pointer]:
+                  - /url: /theoviel
+                  - generic "Theo Viel" [ref=f65e352]
+                - generic [ref=f65e358]:
+                  - link [ref=f65e360] [cursor=pointer]:
+                    - /url: /theoviel
+                    - heading "Theo Viel" [level=3] [ref=f65e361]
+                  - generic [ref=f65e362]:
+                    - paragraph [ref=f65e363]: Posted a year ago
+                    - paragraph [ref=f65e365]: · 6th in this Competition
+                - generic [ref=f65e367]:
+                  - generic [ref=f65e368]:
+                    - button "Upvote" [ref=f65e369] [cursor=pointer]:
+                      - generic [ref=f65e370]: arrow_drop_up
+                    - button "2 votes" [ref=f65e371] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f65e372] [cursor=pointer]: more_vert
+                - generic [ref=f65e375]:
+                  - paragraph [ref=f65e376]: Congratz on GM !
+                  - paragraph [ref=f65e377]: Looks like we went for quite similar approaches, yours is much simpler though, I'm impressed it scores that well.
+                - button "Reply" [ref=f65e379] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e380]: reply
+                - generic [ref=f65e387]:
+                  - link "Harshit Sheoran's profile" [ref=f65e388] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - generic "Harshit Sheoran" [ref=f65e389]
+                  - generic [ref=f65e395]:
+                    - generic [ref=f65e396]:
+                      - link [ref=f65e397] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - heading "Harshit Sheoran" [level=3] [ref=f65e398]
+                      - paragraph [ref=f65e401]: Topic Author
+                    - generic [ref=f65e402]:
+                      - paragraph [ref=f65e403]: Posted a year ago
+                      - paragraph [ref=f65e405]: · 4th in this Competition
+                  - generic [ref=f65e407]:
+                    - generic [ref=f65e408]:
+                      - button "Upvote" [ref=f65e409] [cursor=pointer]:
+                        - generic [ref=f65e410]: arrow_drop_up
+                      - button "2 votes" [ref=f65e411] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f65e412] [cursor=pointer]: more_vert
+                  - generic [ref=f65e415]:
+                    - paragraph [ref=f65e416]: Thank you and congrats to you too on developing a very stable solution (public vs private)
+                    - paragraph [ref=f65e417]: Yes, I think our approach aligns a lot, If I had time to work on each area, I may have developed to something as refined as yours
+                    - paragraph [ref=f65e418]: The score difference is a bit confusing but it might just be coat-lite-medium being an exceptionally good model in my experiments (on CV, did not compare on LB)
+                  - button "Reply" [ref=f65e420] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f65e421]: reply
+                  - generic [ref=f65e428]:
+                    - link "Theo Viel's profile" [ref=f65e429] [cursor=pointer]:
+                      - /url: /theoviel
+                      - generic "Theo Viel" [ref=f65e430]
+                    - generic [ref=f65e436]:
+                      - link [ref=f65e438] [cursor=pointer]:
+                        - /url: /theoviel
+                        - heading "Theo Viel" [level=3] [ref=f65e439]
+                      - generic [ref=f65e440]:
+                        - paragraph [ref=f65e441]: Posted a year ago
+                        - paragraph [ref=f65e443]: · 6th in this Competition
+                    - generic [ref=f65e445]:
+                      - generic [ref=f65e446]:
+                        - button "Upvote" [ref=f65e447] [cursor=pointer]:
+                          - generic [ref=f65e448]: arrow_drop_up
+                        - button "1 votes" [ref=f65e449] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f65e450] [cursor=pointer]: more_vert
+                    - paragraph [ref=f65e454]: I tried coat-lite-medium as well, it's CV was not as good. Did not submit though, maybe it does well on LB.
+                    - button "Reply" [ref=f65e456] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f65e457]: reply
+              - separator [ref=f65e459]
+            - generic [ref=f65e460]:
+              - generic [ref=f65e464]:
+                - link "Dimpi Mittal's profile" [ref=f65e465] [cursor=pointer]:
+                  - /url: /dimpimittal
+                  - generic "Dimpi Mittal" [ref=f65e466]
+                - generic [ref=f65e472]:
+                  - link [ref=f65e474] [cursor=pointer]:
+                    - /url: /dimpimittal
+                    - heading "Dimpi Mittal" [level=3] [ref=f65e475]
+                  - paragraph [ref=f65e477]: Posted a year ago
+                - generic [ref=f65e479]:
+                  - generic [ref=f65e480]:
+                    - button "Upvote" [ref=f65e481] [cursor=pointer]:
+                      - generic [ref=f65e482]: arrow_drop_up
+                    - button "1 votes" [ref=f65e483] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f65e484] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e488]: Amazing work! The stepwise improvements and final ensemble strategy are very insightful. Thanks for sharing your process and code!
+                - button "Reply" [ref=f65e490] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e491]: reply
+              - separator [ref=f65e493]
+            - generic [ref=f65e494]:
+              - generic [ref=f65e498]:
+                - link "shiba-inu's profile" [ref=f65e499] [cursor=pointer]:
+                  - /url: /npinpi
+                  - generic "shiba-inu" [ref=f65e500]
+                - generic [ref=f65e506]:
+                  - link [ref=f65e508] [cursor=pointer]:
+                    - /url: /npinpi
+                    - heading "shiba-inu" [level=3] [ref=f65e509]
+                  - generic [ref=f65e510]:
+                    - paragraph [ref=f65e511]: Posted a year ago
+                    - paragraph [ref=f65e513]: · 46th in this Competition
+                - generic [ref=f65e515]:
+                  - generic [ref=f65e516]:
+                    - button "Upvote" [ref=f65e517] [cursor=pointer]:
+                      - generic [ref=f65e518]: arrow_drop_up
+                    - button "1 votes" [ref=f65e519] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f65e520] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e524]: Congrats!!Thank you very much for providing such a simple solution! I have a question about Training. When I was training my model, I used BCELoss and FocalLoss, but the training loss was quite unstable no matter how much I adjusted the learning rate or scheduler. Did you experience the same issue in your training pipeline? Or did you confirm that the loss converged smoothly?
+                - button "Reply" [ref=f65e526] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e527]: reply
+                - generic [ref=f65e534]:
+                  - link "Harshit Sheoran's profile" [ref=f65e535] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - generic "Harshit Sheoran" [ref=f65e536]
+                  - generic [ref=f65e542]:
+                    - generic [ref=f65e543]:
+                      - link [ref=f65e544] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - heading "Harshit Sheoran" [level=3] [ref=f65e545]
+                      - paragraph [ref=f65e548]: Topic Author
+                    - generic [ref=f65e549]:
+                      - paragraph [ref=f65e550]: Posted a year ago
+                      - paragraph [ref=f65e552]: · 4th in this Competition
+                  - generic [ref=f65e554]:
+                    - generic [ref=f65e555]:
+                      - button "Upvote" [ref=f65e556] [cursor=pointer]:
+                        - generic [ref=f65e557]: arrow_drop_up
+                      - button "1 votes" [ref=f65e558] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f65e559] [cursor=pointer]: more_vert
+                  - generic [ref=f65e562]:
+                    - paragraph [ref=f65e563]: Hi, Glad you liked my solution
+                    - paragraph [ref=f65e564]: Your score is near 0.7 which indicates that the model is not learning to predict the aneurism, it is likely that model has been picking up on other clues like weight imbalance between several modalities or other clues in the image to produce a score near 0.7, once your model really starts learning the competition target (0.78+ in my experiments), the training/validation loss/score metrics gets stable
+                    - paragraph [ref=f65e565]: I did face heavy unstability issues when my score was lower than 0.7
+                    - paragraph [ref=f65e566]: Yes, in my most recent work of scores 0.8+ the loss converges smoothly
+                  - generic [ref=f65e567]:
+                    - button "Reply" [ref=f65e568] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f65e569]: reply
+                    - generic [ref=f65e573]:
+                      - img "love" [ref=f65e575]
+                      - generic [ref=f65e576]: "2"
+                  - generic [ref=f65e577]:
+                    - generic [ref=f65e582]:
+                      - link "shiba-inu's profile" [ref=f65e583] [cursor=pointer]:
+                        - /url: /npinpi
+                        - generic "shiba-inu" [ref=f65e584]
+                      - generic [ref=f65e590]:
+                        - link [ref=f65e592] [cursor=pointer]:
+                          - /url: /npinpi
+                          - heading "shiba-inu" [level=3] [ref=f65e593]
+                        - generic [ref=f65e594]:
+                          - paragraph [ref=f65e595]: Posted a year ago
+                          - paragraph [ref=f65e597]: · 46th in this Competition
+                      - generic [ref=f65e599]:
+                        - generic [ref=f65e600]:
+                          - button "Upvote" [ref=f65e601] [cursor=pointer]:
+                            - generic [ref=f65e602]: arrow_drop_up
+                          - button "0 votes" [ref=f65e603] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f65e604] [cursor=pointer]: more_vert
+                      - generic [ref=f65e607]:
+                        - paragraph [ref=f65e608]: Thank you for your reply! So, if the training is going well, the loss stabilizes and converges — that’s reassuring to hear.
+                        - paragraph [ref=f65e609]: "By the way, I have a question: when the loss became stable (from 0.7 to 0.78), did you do anything in particular to achieve that? For example, did you add class weights or something similar?"
+                      - button "Reply" [ref=f65e611] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f65e612]: reply
+                    - generic [ref=f65e618]:
+                      - link "Harshit Sheoran's profile" [ref=f65e619] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - generic "Harshit Sheoran" [ref=f65e620]
+                      - generic [ref=f65e626]:
+                        - generic [ref=f65e627]:
+                          - link [ref=f65e628] [cursor=pointer]:
+                            - /url: /harshitsheoran
+                            - heading "Harshit Sheoran" [level=3] [ref=f65e629]
+                          - paragraph [ref=f65e632]: Topic Author
+                        - generic [ref=f65e633]:
+                          - paragraph [ref=f65e634]: Posted a year ago
+                          - paragraph [ref=f65e636]: · 4th in this Competition
+                      - generic [ref=f65e638]:
+                        - generic [ref=f65e639]:
+                          - button "Upvote" [ref=f65e640] [cursor=pointer]:
+                            - generic [ref=f65e641]: arrow_drop_up
+                          - button "0 votes" [ref=f65e642] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f65e643] [cursor=pointer]: more_vert
+                      - generic [ref=f65e646]:
+                        - paragraph [ref=f65e647]: For me, it was data cleaning, I take 2k positive samples and 500k negative samples, it was hard for the model to start learning immediately
+                        - paragraph [ref=f65e648]: with ROI crop I think my score went from 0.7 to 0.8 (baseline)
+                      - generic [ref=f65e649]:
+                        - button "Reply" [ref=f65e650] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f65e651]: reply
+                        - generic [ref=f65e653]:
+                          - generic [ref=f65e655]:
+                            - img "thankYou" [ref=f65e657]
+                            - generic [ref=f65e658]: "2"
+                          - generic [ref=f65e660]:
+                            - img "love" [ref=f65e662]
+                            - generic [ref=f65e663]: "2"
+                    - generic [ref=f65e668]:
+                      - link "shiba-inu's profile" [ref=f65e669] [cursor=pointer]:
+                        - /url: /npinpi
+                        - generic "shiba-inu" [ref=f65e670]
+                      - generic [ref=f65e676]:
+                        - link [ref=f65e678] [cursor=pointer]:
+                          - /url: /npinpi
+                          - heading "shiba-inu" [level=3] [ref=f65e679]
+                        - generic [ref=f65e680]:
+                          - paragraph [ref=f65e681]: Posted a year ago
+                          - paragraph [ref=f65e683]: · 46th in this Competition
+                      - generic [ref=f65e685]:
+                        - generic [ref=f65e686]:
+                          - button "Upvote" [ref=f65e687] [cursor=pointer]:
+                            - generic [ref=f65e688]: arrow_drop_up
+                          - button "0 votes" [ref=f65e689] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f65e690] [cursor=pointer]: more_vert
+                      - paragraph [ref=f65e694]: It seems that increasing the resolution based on the ROI is the key point in this comp. I understand it well now. Thank you very much!!
+                      - button "Reply" [ref=f65e696] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f65e697]: reply
+              - separator [ref=f65e699]
+            - generic [ref=f65e700]:
+              - generic [ref=f65e704]:
+                - 'link "ban #wave''s profile" [ref=f65e705] [cursor=pointer]':
+                  - /url: /banwave
+                  - 'generic "ban #wave" [ref=f65e706]'
+                - generic [ref=f65e712]:
+                  - link [ref=f65e714] [cursor=pointer]:
+                    - /url: /banwave
+                    - 'heading "ban #wave" [level=3] [ref=f65e715]'
+                  - generic [ref=f65e716]:
+                    - paragraph [ref=f65e717]: Posted a year ago
+                    - paragraph [ref=f65e719]: · 929th in this Competition
+                - generic [ref=f65e721]:
+                  - generic [ref=f65e722]:
+                    - button "Upvote" [ref=f65e723] [cursor=pointer]:
+                      - generic [ref=f65e724]: arrow_drop_up
+                    - button "1 votes" [ref=f65e725] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f65e726] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e730]: congrats. This is the simplest and most clean solution I've ever seen
+                - button "Reply" [ref=f65e732] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e733]: reply
+              - separator [ref=f65e735]
+            - generic [ref=f65e736]:
+              - generic [ref=f65e740]:
+                - link "Navneet's profile" [ref=f65e741] [cursor=pointer]:
+                  - /url: /navneetbende
+                  - generic "Navneet" [ref=f65e742]
+                - generic [ref=f65e748]:
+                  - link [ref=f65e750] [cursor=pointer]:
+                    - /url: /navneetbende
+                    - heading "Navneet" [level=3] [ref=f65e751]
+                  - paragraph [ref=f65e753]: Posted a year ago
+                - generic [ref=f65e755]:
+                  - generic [ref=f65e756]:
+                    - button "Upvote" [ref=f65e757] [cursor=pointer]:
+                      - generic [ref=f65e758]: arrow_drop_up
+                    - button "1 votes" [ref=f65e759] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f65e760] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e764]:
+                  - text: Congrats
+                  - link "@harshitsheoran (opens in a new tab)" [ref=f65e765] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - text: "@harshitsheoran"
+                - button "Reply" [ref=f65e767] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e768]: reply
+              - separator [ref=f65e770]
+            - generic [ref=f65e771]:
+              - generic [ref=f65e775]:
+                - link "Optimo's profile" [ref=f65e776] [cursor=pointer]:
+                  - /url: /optimo
+                  - generic "Optimo" [ref=f65e777]
+                - generic [ref=f65e783]:
+                  - link [ref=f65e785] [cursor=pointer]:
+                    - /url: /optimo
+                    - heading "Optimo" [level=3] [ref=f65e786]
+                  - generic [ref=f65e787]:
+                    - paragraph [ref=f65e788]: Posted a year ago
+                    - paragraph [ref=f65e790]: · 17th in this Competition
+                - generic [ref=f65e792]:
+                  - generic [ref=f65e793]:
+                    - button "Upvote" [ref=f65e794] [cursor=pointer]:
+                      - generic [ref=f65e795]: arrow_drop_up
+                    - button "1 votes" [ref=f65e796] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f65e797] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e801]: Congratulations! This is remarkably simple! Any chance you can share your training code so that your solution can be reproduced ?
+                - button "Reply" [ref=f65e803] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e804]: reply
+                - generic [ref=f65e811]:
+                  - link "Harshit Sheoran's profile" [ref=f65e812] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - generic "Harshit Sheoran" [ref=f65e813]
+                  - generic [ref=f65e819]:
+                    - generic [ref=f65e820]:
+                      - link [ref=f65e821] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - heading "Harshit Sheoran" [level=3] [ref=f65e822]
+                      - paragraph [ref=f65e825]: Topic Author
+                    - generic [ref=f65e826]:
+                      - paragraph [ref=f65e827]: Posted a year ago
+                      - paragraph [ref=f65e829]: · 4th in this Competition
+                  - generic [ref=f65e831]:
+                    - generic [ref=f65e832]:
+                      - button "Upvote" [ref=f65e833] [cursor=pointer]:
+                        - generic [ref=f65e834]: arrow_drop_up
+                      - button "2 votes" [ref=f65e835] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f65e836] [cursor=pointer]: more_vert
+                  - generic [ref=f65e839]:
+                    - paragraph [ref=f65e840]: Yes, Simple is what one gets in 8 days :D,
+                    - paragraph [ref=f65e841]: I actually did not plan to use only a 2.5D model but wanted to use it as a pretraining for a 2.5D+1D pipeline that takes in multiple images but that was not improving the score any further for me, and I managed to make a really good 2.5D model so I ran with it to pseudo-distillation
+                    - paragraph [ref=f65e842]:
+                      - text: "I am sure that you are really excited to experiment with my code so I am making a priliminary open (sorry it's unclean):"
+                      - link "https://www.kaggle.com/datasets/harshitsheoran/rsna-prilim-code (opens in a new tab)" [ref=f65e843] [cursor=pointer]:
+                        - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna-prilim-code
+                        - text: https://www.kaggle.com/datasets/harshitsheoran/rsna-prilim-code
+                    - paragraph [ref=f65e844]: Ask if you are missing any file that I am forgetting to share
+                  - button "Reply" [ref=f65e846] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f65e847]: reply
+                  - generic [ref=f65e854]:
+                    - link "Optimo's profile" [ref=f65e855] [cursor=pointer]:
+                      - /url: /optimo
+                      - generic "Optimo" [ref=f65e856]
+                    - generic [ref=f65e862]:
+                      - link [ref=f65e864] [cursor=pointer]:
+                        - /url: /optimo
+                        - heading "Optimo" [level=3] [ref=f65e865]
+                      - generic [ref=f65e866]:
+                        - paragraph [ref=f65e867]: Posted a year ago
+                        - paragraph [ref=f65e869]: · 17th in this Competition
+                    - generic [ref=f65e871]:
+                      - generic [ref=f65e872]:
+                        - button "Upvote" [ref=f65e873] [cursor=pointer]:
+                          - generic [ref=f65e874]: arrow_drop_up
+                        - button "0 votes" [ref=f65e875] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f65e876] [cursor=pointer]: more_vert
+                    - paragraph [ref=f65e880]: Unclean is an understatement here ! 😅
+                    - button "Reply" [ref=f65e882] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f65e883]: reply
+              - separator [ref=f65e885]
+            - generic [ref=f65e886]:
+              - generic [ref=f65e890]:
+                - link "AK's profile" [ref=f65e891] [cursor=pointer]:
+                  - /url: /aman1391
+                  - generic "AK" [ref=f65e892]
+                - generic [ref=f65e898]:
+                  - link [ref=f65e900] [cursor=pointer]:
+                    - /url: /aman1391
+                    - heading "AK" [level=3] [ref=f65e901]
+                  - paragraph [ref=f65e903]: Posted 10 months ago
+                - generic [ref=f65e905]:
+                  - generic [ref=f65e906]:
+                    - button "Upvote" [ref=f65e907] [cursor=pointer]:
+                      - generic [ref=f65e908]: arrow_drop_up
+                    - button "0 votes" [ref=f65e909] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f65e910] [cursor=pointer]: more_vert
+                - paragraph [ref=f65e914]:
+                  - text: Nice solution
+                  - link "@harshitsheoran (opens in a new tab)" [ref=f65e915] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - text: "@harshitsheoran"
+                  - text: .. may I know what gpu you used for training the model and the training time in approx ?
+                - button "Reply" [ref=f65e917] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f65e918]: reply
+              - separator [ref=f65e920]
+            - paragraph [ref=f65e927]: This comment has been deleted.
+  - alert [ref=f65e930]

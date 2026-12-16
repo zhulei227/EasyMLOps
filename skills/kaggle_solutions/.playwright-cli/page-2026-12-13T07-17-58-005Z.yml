@@ -1,0 +1,456 @@
+- generic [ref=f157e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f157e3]:
+    - generic [ref=f157e5]:
+      - button "Navigation menu" [ref=f157e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f157e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f157e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f157e14]:
+      - link [ref=f157e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fsanta-2022%2Fwriteups%2Fnagiss-4th-place-solution
+        - button "Login" [ref=f157e16]
+      - link [ref=f157e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fsanta-2022%2Fwriteups%2Fnagiss-4th-place-solution
+        - button "Sign Up" [ref=f157e19]
+  - main [ref=f157e21]:
+    - generic [ref=f157e23]:
+      - generic [ref=f157e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f157e25]:
+        - link "Learn more" [ref=f157e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f157e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f157e29]:
+      - generic [ref=f157e31]: 4th place solution — Santa 2022 - The Christmas Card Conundrum
+      - separator [ref=f157e32]
+      - generic [ref=f157e34]:
+        - generic [ref=f157e35]:
+          - heading "4th place solution" [level=1] [ref=f157e36]
+          - generic [ref=f157e37]:
+            - link [ref=f157e38] [cursor=pointer]:
+              - /url: /competitions/santa-2022
+              - paragraph [ref=f157e40]: Santa 2022 - The Christmas Card Conundrum
+            - paragraph [ref=f157e41]: Solution Writeup · 4th place · Jan 18, 2023
+        - separator [ref=f157e43]
+        - generic [ref=f157e44]:
+          - generic [ref=f157e46]:
+            - paragraph [ref=f157e47]: First, I want to thank kaggle for hosting this annual santa competition. I enjoy it every time.
+            - paragraph [ref=f157e48]:
+              - link "Here (opens in a new tab)" [ref=f157e49] [cursor=pointer]:
+                - /url: https://www.kaggle.com/nagiss/4th-place-solution
+                - text: Here
+              - text: is a notebook that runs my solution in a short amount of time, with 74083 score.
+            - separator [ref=f157e50]
+            - paragraph [ref=f157e51]: "To Japanese speakers: The second half of this post contains the same content as the first half in Japanese. / 日本語話者へ: 投稿の後半に日本語で同じ内容を記載しています。"
+            - separator [ref=f157e52]
+            - paragraph [ref=f157e53]: Note that in my explanation, the 0-indexed, y-th pixel from the top and x-th pixel from the left are represented as (y, x). The center pixel is (128, 128).
+            - paragraph [ref=f157e54]: My solution is to solve the constrained TSP using Concorde and a genetic algorithm, then convert the resulting tour to configurations. Before I describe the solution method in detail, I will explain the considerations that were necessary to arrive at this solution method.
+            - paragraph [ref=f157e55]: First, some experiments show the following.
+            - list [ref=f157e56]:
+              - listitem [ref=f157e57]: The degree of freedom of the arm is high enough. For example, given a random pixel and a random configuration pointing to that pixel, the probability that we can move only one of the arms to the pixel to its right is quite high.
+            - paragraph [ref=f157e58]: From this, as already discussed, it is a valid strategy to first solve the TSP and then construct the configurations to follow that path.
+            - paragraph [ref=f157e59]: However, it does not seem to work to convert the solution obtained by solving the pure TSP directly into configurations.
+            - paragraph [ref=f157e60]: I thought that this was largely due to the restriction of the longest arm. For example, initially, the longest arm is straight to the right. Since the left side of the card cannot be printed when the longest arm is pointing to the right, the area with x < 128 (left half) must be painted after the longest arm has been moved up (or down) at least 64 times from the initial state.
+            - paragraph [ref=f157e61]: "In addition, there seemed to be three cases where constraints other than the longest arm prevented the construction of an efficient configuration:"
+            - list [ref=f157e62]:
+              - listitem [ref=f157e63]:
+                - text: trying to paint x < 128 too early
+                - list [ref=f157e64]:
+                  - listitem [ref=f157e65]: This is the same as the above example, but actually has a slightly stricter constraint than when only the longest arm is considered.
+              - listitem [ref=f157e66]:
+                - text: going too far to the right too early
+                - list [ref=f157e67]:
+                  - listitem [ref=f157e68]: For example, since the arms are all pointing left or right in the initial configuration, the first move is limited to up or down, and moving to the right is impossible. (The constraint of the longest arm already eliminates the option of left.) Moving up or down with the shortest arm on the first move allows two moves to the right, however, three moves, i.e., "down, right, right, right" from the initial state, still proves to be impossible.
+              - listitem [ref=f157e69]:
+                - text: moving along the second pixel from the outer edge
+                - list [ref=f157e70]:
+                  - listitem [ref=f157e71]: Perhaps due to an error in the algorithm that resizes the image, the outermost pixel is darker than the others, and the second outermost pixel is lighter than the others, so a pure TSP solution would contain a path along it. Of these, a path such as the second outer "冖" (e.g., (2, 1) → (1, 1) → (1, 2) → … → (1, 254) → (1, 255) → (2, 255)) cannot be used to construct an efficient configuration. (the cost of TSP and the cost of arm movements cannot be matched.)
+            - paragraph [ref=f157e72]: Based on the above considerations, I was able to reach the score 74075.7065416901 using the method described below.
+            - paragraph [ref=f157e73]: First, solve the TSP using a Genetic Algorithm (GA). At this time, the tours handled were always configurations that could be built. That is, each time a new tour was generated, the following check was performed, and if the result was False, the tour was immediately eliminated.
+            - code [ref=f157e75]: "def is_valid_tour(tour): if not simulate_longest_arm(tour): return False if left_side_pixel_in_beginning_or_end(tour): return False if far_right_pixel_in_first_or_last_paths(tour): return False if has_冖(tour): return False return True"
+            - paragraph [ref=f157e76]:
+              - code [ref=f157e77]: simulate_longest_arm()
+              - text: uses dynamic programming to calculate the longest arm as being either not moving or moving one unit downward when moving down on a tour. (The same applies for directions other than down.)
+            - paragraph [ref=f157e78]: "Tours, the first generation of GAs, were generated using the following procedure:"
+            - list [ref=f157e79]:
+              - listitem [ref=f157e80]: Create a tour that satisfies the above conditions in some way.
+              - listitem [ref=f157e81]: extract up to about 2400 vertices from the tour and replace them with the TSP solution by Concorde over and over again. (If the replaced tour does not pass the is_valid_tour() check, it is not replaced.)
+            - paragraph [ref=f157e82]:
+              - text: After about 100 tours are generated by this procedure, GA is performed. The edge assembly crossover (EAX) was used as the crossover algorithm for GA. I implemented it based on
+              - link "this paper (opens in a new tab)" [ref=f157e83] [cursor=pointer]:
+                - /url: https://www.jstage.jst.go.jp/article/tjsai/22/5/22_5_542/_article/
+                - text: this paper
+              - text: ", which is available in the Japanese language, but it is rather old."
+            - paragraph [ref=f157e84]: It would have been simpler if I could have modified LKH rather than implementing EAX on my own, but the LKH code was too complicated for me.
+            - paragraph [ref=f157e85]: After a good tour is obtained by GA, it is converted to configurations.
+            - paragraph [ref=f157e86]: "The conversion from tours to configurations uses a beam search as follows:"
+            - code [ref=f157e88]: "last_pixel = tour[0] last_configuration_and_cost_candidates = {(\"64 0;-32 0;-16 0;-8 0;-4 0;-2 0;-1 0;-1 0\", 0)} for pixel in tour[1:]: delta = (pixel.y - last_pixel.y, pixel.x - last_pixel.x) configuration_and_cost_candidates = {} for last_configuration, last_cost in last_configuration_and_cost_candidates: for configuration, cost in compute_all_possible_next_configurations(last_configuration, delta): configuration_and_cost_candidates.add((configuration, cost)) last_configuration_and_cost_candidates = narrow_down(configuration_and_cost_candidates) last_pixel = pixel"
+            - paragraph [ref=f157e89]: The beam search is a bit tricky to get it to work in practice; it seems that narrow_down() needs to include as many states of the longest arm as possible to find a good solution, rather than just picking the one with the smallest cost.
+            - separator [ref=f157e90]
+            - paragraph [ref=f157e91]: 私の解説では、0-indexed で上から y 番目、左から x 番目のピクセルを (y, x) と表現することにご注意ください。中央のピクセルは (128, 128) となります。
+            - paragraph [ref=f157e92]: 私の解法は、Concorde と遺伝的アルゴリズムを使って制約付きの TSP を解いた後、得られたツアーを configurations に変換するものです。 解法を詳しく説明する前に、この解法に辿り着くために必要だった考察を説明します。
+            - paragraph [ref=f157e93]: まず、いくつか実験を行うと、以下のようなことがわかります。
+            - list [ref=f157e94]:
+              - listitem [ref=f157e95]: アームの自由度は十分高い。例えば、適当なピクセルと、そのピクセルを指すランダムな configuration があったとして、そのうちの 1 つのアームだけを動かしてその右のピクセルに移動することができる確率はかなり高い。
+            - paragraph [ref=f157e96]: このことから、既に discussion でも議論されているように、最初に TSP を解いて、その経路に沿うように configurations を構築するのは有効な戦略だといえます。
+            - paragraph [ref=f157e97]: ただし、純粋な TSP を解くことによって得られた解をそのまま configurations に変換するのはうまくいかないようです。
+            - paragraph [ref=f157e98]: この原因は最長のアームの制約によるものが大きいと考えました。例えば、初期状態で最長のアームは真っ直ぐ右に伸びています。最長のアームが右に伸びた状態ではカードの左側を印刷することができないため、x < 128 (左半分) の領域を塗るのは、初期状態から最長のアームを上 (または下) に少なくとも 64 回動かした後である必要があります。
+            - paragraph [ref=f157e99]: また、最長のアーム以外の制約により効率の良い configuration が構築できないケースとして、以下の 3 つがあるようでした。
+            - list [ref=f157e100]:
+              - listitem [ref=f157e101]:
+                - text: 早い段階で x < 128 を塗ろうとしてしまう
+                - list [ref=f157e102]:
+                  - listitem [ref=f157e103]: これは上記の例と同じものですが、実際には最長アームだけ考慮する場合よりも少し厳しい制約があります。
+              - listitem [ref=f157e104]:
+                - text: 早い段階で右に行きすぎる
+                - list [ref=f157e105]:
+                  - listitem [ref=f157e106]: 例えば、初期状態の configuration でアームは全て左右を向いているため、初手の移動は上か下に限定され、右に移動することは不可能です。(最長アームの制約により、左という選択肢は既に排除されています。) 初手で最短のアームを使って上か下に移動することで右に 2 回移動することができるようになりますが、3 回の移動、すなわち初期状態から「下→右→右→右」のように移動することはやはり不可能だとわかります。
+              - listitem [ref=f157e107]:
+                - text: 外周から 2 番目のピクセルに沿って移動する
+                - list [ref=f157e108]:
+                  - listitem [ref=f157e109]: "画像のリサイズを行うアルゴリズムのエラーのためか、最も外側のピクセルは他より暗い色に、2 番目に外側のピクセルは他より明るい色になっているため、純粋な TSP の解はそれに沿うようなパスを含みます。このうち、2 番目に外側の \"冖\" のようなパス (例: (2, 1) → (1, 1) → (1, 2) → … → (1, 254) → (1, 255) → (2, 255)) からは、効率の良い configuration を構築することができません (TSP のコストとアームの移動コストを一致させられません)。"
+            - paragraph [ref=f157e110]: 上記の考察を踏まえて、私は以下に説明する方法でスコア 74075.7065416901 に到達できました。
+            - paragraph [ref=f157e111]: まず、遺伝的アルゴリズム (GA) を使って TSP を解きます。 この時、扱うツアーは常に configurations を構築可能なものとします。すなわち、新しいツアーを生成するたびに以下のようなチェックを行い、結果が False の場合はそのツアーを即座に消去します。
+            - code [ref=f157e113]: "def is_valid_tour(tour): if not simulate_longest_arm(tour): return False if left_side_pixel_in_beginning_or_end(tour): return False if far_right_pixel_in_first_or_last_paths(tour): return False if has_冖(tour): return False return True"
+            - paragraph [ref=f157e114]:
+              - code [ref=f157e115]: simulate_longest_arm()
+              - text: は、ツアー上で下に移動するとき最長のアームは動かないか下方向に 1 単位移動することが可能として、動的計画法を用いて計算します。(下以外の方向の場合も同様です。)
+            - paragraph [ref=f157e116]: GA の最初の世代となるツアーは、以下の手順で生成しました。
+            - list [ref=f157e117]:
+              - listitem [ref=f157e118]: 適当な方法で上記の条件を満たすツアーを作成する。
+              - listitem [ref=f157e119]: ツアーから最大 2400 個程度の頂点を抜き出し、Concorde により TSP の解を求めて置き換えるのを何度も繰り返す。(置き換えると is_valid_tour() でのチェックが通らなくない場合は置き換えない。)
+            - paragraph [ref=f157e120]: 2 では、ツアーの l 番目から r 番目までの頂点を抜き出す方法の他に、カード内の矩形領域を抜き出す方法も使っています。
+            - paragraph [ref=f157e121]:
+              - text: この手順により 100 個程度のツアーを生成し、GA を行います。 GA の交叉アルゴリズムには、枝組立交叉 (edge assembly crossover, EAX) を使用しました。日本語で利用可能だった
+              - link "この論文 (opens in a new tab)" [ref=f157e122] [cursor=pointer]:
+                - /url: https://www.jstage.jst.go.jp/article/tjsai/22/5/22_5_542/_article/
+                - text: この論文
+              - text: を参考に実装しましたが、やや古いです。
+            - paragraph [ref=f157e123]: 自力で EAX を実装するよりも、LKH を改造することができればよりシンプルな解法となったように思いますが、私には LKH のコードは難しすぎました。
+            - paragraph [ref=f157e124]: GA により良いツアーが得られたら、それを configurations に変換します。
+            - paragraph [ref=f157e125]: ツアーから configurations への変換には以下のようなビームサーチを用います。
+            - code [ref=f157e127]: "last_pixel = tour[0] last_configuration_and_cost_candidates = {(\"64 0;-32 0;-16 0;-8 0;-4 0;-2 0;-1 0;-1 0\", 0)} for pixel in tour[1:]: delta = (pixel.y - last_pixel.y, pixel.x - last_pixel.x) configuration_and_cost_candidates = {} for last_configuration, last_cost in last_configuration_and_cost_candidates: for configuration, cost in compute_all_possible_next_configurations(last_configuration, delta): configuration_and_cost_candidates.add((configuration, cost)) last_configuration_and_cost_candidates = narrow_down(configuration_and_cost_candidates) last_pixel = pixel"
+            - paragraph [ref=f157e128]: このビームサーチを実際に動かすには少しコツが必要で、narrow_down() では単にコストが小さいものを選ぶのではなく、なるべく多くの最長のアームの状態を含むようにしなければ、上手く解を見つけられないようです。
+          - generic [ref=f157e129]:
+            - generic [ref=f157e130]:
+              - text: Author
+              - generic [ref=f157e131]:
+                - link "nagiss's profile" [ref=f157e132] [cursor=pointer]:
+                  - /url: /nagiss
+                  - generic "nagiss" [ref=f157e133]
+                - generic [ref=f157e137]:
+                  - link "nagiss" [ref=f157e138] [cursor=pointer]:
+                    - /url: /nagiss
+                  - paragraph [ref=f157e139]: nagiss
+            - separator [ref=f157e140]
+            - generic [ref=f157e141]:
+              - generic [ref=f157e142]:
+                - button "Upvote" [ref=f157e143] [cursor=pointer]:
+                  - generic [ref=f157e144]: arrow_drop_up
+                - button "73 votes" [ref=f157e145] [cursor=pointer]: "73"
+              - button "Share" [ref=f157e146] [cursor=pointer]
+              - button "Writeup actions" [ref=f157e148] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f157e149]
+        - paragraph [ref=f157e150]: nagiss. 4th place solution. https://www.kaggle.com/competitions/santa-2022/writeups/nagiss-4th-place-solution. 2023. Kaggle
+        - separator [ref=f157e151]
+        - generic [ref=f157e152]:
+          - generic [ref=f157e154]:
+            - generic [ref=f157e155]:
+              - generic [aria-hidden] [ref=f157e156]: comment
+              - heading "11 Comments" [level=2] [ref=f157e158]
+            - generic [ref=f157e161]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f157e162] [cursor=pointer]:
+                - generic [ref=f157e163]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f157e165]:
+            - generic [ref=f157e166]:
+              - generic [ref=f157e170]:
+                - link "Vindar's profile" [ref=f157e171] [cursor=pointer]:
+                  - /url: /vindar
+                  - generic "Vindar" [ref=f157e172]
+                - generic [ref=f157e178]:
+                  - link [ref=f157e180] [cursor=pointer]:
+                    - /url: /vindar
+                    - heading "Vindar" [level=3] [ref=f157e181]
+                  - generic [ref=f157e182]:
+                    - paragraph [ref=f157e183]: Posted 4 years ago
+                    - paragraph [ref=f157e185]: · 2nd in this Competition
+                - generic [ref=f157e187]:
+                  - generic [ref=f157e188]:
+                    - button "Upvote" [ref=f157e189] [cursor=pointer]:
+                      - generic [ref=f157e190]: arrow_drop_up
+                    - button "1 votes" [ref=f157e191] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f157e192] [cursor=pointer]: more_vert
+                - generic [ref=f157e195]:
+                  - paragraph [ref=f157e196]: Congratulation Nagiss !
+                  - paragraph [ref=f157e197]: It looks like we ended up with the same paths restrictions 1. 2. 3. 😃
+                - button "Reply" [ref=f157e199] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e200]: reply
+              - separator [ref=f157e202]
+            - generic [ref=f157e203]:
+              - generic [ref=f157e207]:
+                - link "vialactea's profile" [ref=f157e208] [cursor=pointer]:
+                  - /url: /vialactea
+                  - generic "vialactea" [ref=f157e209]
+                - generic [ref=f157e215]:
+                  - link [ref=f157e217] [cursor=pointer]:
+                    - /url: /vialactea
+                    - heading "vialactea" [level=3] [ref=f157e218]
+                  - generic [ref=f157e219]:
+                    - paragraph [ref=f157e220]: Posted 4 years ago
+                    - paragraph [ref=f157e222]: · 8th in this Competition
+                - generic [ref=f157e224]:
+                  - generic [ref=f157e225]:
+                    - button "Upvote" [ref=f157e226] [cursor=pointer]:
+                      - generic [ref=f157e227]: arrow_drop_up
+                    - button "0 votes" [ref=f157e228] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f157e229] [cursor=pointer]: more_vert
+                - generic [ref=f157e232]:
+                  - paragraph [ref=f157e233]: Congratulations for the 4th place and thanks for sharing your solution.
+                  - paragraph [ref=f157e234]: "I was surprised to learn that several top teams used beam search. Our team assumed that such an approach was not viable, because it would take took long. You did a great job pruning and optimizing the search. I'd appreciate your input with the following questions:"
+                  - list [ref=f157e235]:
+                    - listitem [ref=f157e236]: When you started what was your expectation regarding how long it would take to run?
+                    - listitem [ref=f157e237]: Your hashing function helps with pruning, but also increases the risk that an existing solution is not found. Can you elaborate on the process you followed to adjust it? How many times did you have to change it?
+                    - listitem [ref=f157e238]: How good was the last version of your hashing function? Did it work for all the viable tours of points you tried it on?
+                    - listitem [ref=f157e239]: The code you shared is a bit different from the pseudo code you included in your description. Is it because the code it's not the last version, or because the pseudo code just summarizes the key components of the algorithm?
+                - button "Reply" [ref=f157e241] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e242]: reply
+                - generic [ref=f157e249]:
+                  - link "nagiss's profile" [ref=f157e250] [cursor=pointer]:
+                    - /url: /nagiss
+                    - generic "nagiss" [ref=f157e251]
+                  - generic [ref=f157e257]:
+                    - generic [ref=f157e258]:
+                      - link [ref=f157e259] [cursor=pointer]:
+                        - /url: /nagiss
+                        - heading "nagiss" [level=3] [ref=f157e260]
+                      - paragraph [ref=f157e263]: Topic Author
+                    - generic [ref=f157e264]:
+                      - paragraph [ref=f157e265]: Posted 4 years ago
+                      - paragraph [ref=f157e267]: · 4th in this Competition
+                  - generic [ref=f157e269]:
+                    - generic [ref=f157e270]:
+                      - button "Upvote" [ref=f157e271] [cursor=pointer]:
+                        - generic [ref=f157e272]: arrow_drop_up
+                      - button "1 votes" [ref=f157e273] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f157e274] [cursor=pointer]: more_vert
+                  - generic [ref=f157e277]:
+                    - paragraph [ref=f157e278]: Thank you very much. And I apologize for not sending you an email declining the team merge and ignoring you. I only noticed your email after the deadline. I’m glad your team won the gold medal!
+                    - blockquote [ref=f157e279]:
+                      - paragraph [ref=f157e280]: When you started what was your expectation regarding how long it would take to run?
+                    - paragraph [ref=f157e281]: I expected that if I didn't use C++, I wouldn't be able to get a solution in a reasonable amount of time.
+                    - blockquote [ref=f157e282]:
+                      - paragraph [ref=f157e283]: Your hashing function helps with pruning, but also increases the risk that an existing solution is not found. Can you elaborate on the process you followed to adjust it? How many times did you have to change it?
+                    - paragraph [ref=f157e284]: Except for minor modifications like adjusting the constants, I think I only changed it once. It was a modification so that the states with different angles of the longest arm would always have different hashes.
+                    - blockquote [ref=f157e285]:
+                      - paragraph [ref=f157e286]: How good was the last version of your hashing function? Did it work for all the viable tours of points you tried it on?
+                    - paragraph [ref=f157e287]: The shared code will probably work for more than 90% of the viable tours.
+                    - blockquote [ref=f157e288]:
+                      - paragraph [ref=f157e289]: The code you shared is a bit different from the pseudo code you included in your description. Is it because the code it's not the last version, or because the pseudo code just summarizes the key components of the algorithm?
+                    - paragraph [ref=f157e290]: In the shared code, the equivalent of narrow_down() is done with hash in a nested for loop, but it is not an essential difference. Or perhaps I am not remembering the shared code well and have summarized it incorrectly. The code I shared is the latest version.
+                  - button "Reply" [ref=f157e292] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f157e293]: reply
+              - separator [ref=f157e295]
+            - generic [ref=f157e296]:
+              - generic [ref=f157e300]:
+                - link "EronSe's profile" [ref=f157e301] [cursor=pointer]:
+                  - /url: /eronse
+                  - generic "EronSe" [ref=f157e302]
+                - generic [ref=f157e308]:
+                  - link [ref=f157e310] [cursor=pointer]:
+                    - /url: /eronse
+                    - heading "EronSe" [level=3] [ref=f157e311]
+                  - paragraph [ref=f157e313]: Posted 4 years ago
+                - generic [ref=f157e315]:
+                  - generic [ref=f157e316]:
+                    - button "Upvote" [ref=f157e317] [cursor=pointer]:
+                      - generic [ref=f157e318]: arrow_drop_up
+                    - button "0 votes" [ref=f157e319] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f157e320] [cursor=pointer]: more_vert
+                - paragraph [ref=f157e324]: Congrats! It looks interesting.
+                - button "Reply" [ref=f157e326] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e327]: reply
+              - separator [ref=f157e329]
+            - generic [ref=f157e330]:
+              - generic [ref=f157e334]:
+                - link "OverfitterAI's profile" [ref=f157e335] [cursor=pointer]:
+                  - /url: /overfitterai
+                  - generic "OverfitterAI" [ref=f157e336]
+                - generic [ref=f157e342]:
+                  - link [ref=f157e344] [cursor=pointer]:
+                    - /url: /overfitterai
+                    - heading "OverfitterAI" [level=3] [ref=f157e345]
+                  - paragraph [ref=f157e347]: Posted 4 years ago
+                - generic [ref=f157e349]:
+                  - generic [ref=f157e350]:
+                    - button "Upvote" [ref=f157e351] [cursor=pointer]:
+                      - generic [ref=f157e352]: arrow_drop_up
+                    - button "0 votes" [ref=f157e353] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f157e354] [cursor=pointer]: more_vert
+                - paragraph [ref=f157e358]: Interesting Algorithm !
+                - button "Reply" [ref=f157e360] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e361]: reply
+              - separator [ref=f157e363]
+            - generic [ref=f157e364]:
+              - generic [ref=f157e368]:
+                - link "WOOSUNG YOON's profile" [ref=f157e369] [cursor=pointer]:
+                  - /url: /woosungyoon
+                  - generic "WOOSUNG YOON" [ref=f157e370]
+                - generic [ref=f157e376]:
+                  - link [ref=f157e378] [cursor=pointer]:
+                    - /url: /woosungyoon
+                    - heading "WOOSUNG YOON" [level=3] [ref=f157e379]
+                  - generic [ref=f157e380]:
+                    - paragraph [ref=f157e381]: Posted 4 years ago
+                    - paragraph [ref=f157e383]: · 83rd in this Competition
+                - generic [ref=f157e385]:
+                  - generic [ref=f157e386]:
+                    - button "Upvote" [ref=f157e387] [cursor=pointer]:
+                      - generic [ref=f157e388]: arrow_drop_up
+                    - button "0 votes" [ref=f157e389] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f157e390] [cursor=pointer]: more_vert
+                - generic [ref=f157e393]:
+                  - paragraph [ref=f157e394]: I learned a lot from your Notebook. My major is pure mathematics, and I participate in the Competitions like solving math problems. I could see what I needed to improve from this discussion posting. Thank you.
+                  - paragraph [ref=f157e395]: あなたのラップトップからたくさん学びました。 私の専攻は純粋数学で、私は数学の問題を解くようにキャグルコンペティションに参加します。 私が精進しなければならない部分が分かりました。 ありがとうございます。
+                - button "Reply" [ref=f157e397] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e398]: reply
+              - separator [ref=f157e400]
+            - generic [ref=f157e401]:
+              - generic [ref=f157e405]:
+                - link "Jaewook Kim's profile" [ref=f157e406] [cursor=pointer]:
+                  - /url: /jaewook704
+                  - generic "Jaewook Kim" [ref=f157e407]
+                - generic [ref=f157e413]:
+                  - link [ref=f157e415] [cursor=pointer]:
+                    - /url: /jaewook704
+                    - heading "Jaewook Kim" [level=3] [ref=f157e416]
+                  - generic [ref=f157e417]:
+                    - paragraph [ref=f157e418]: Posted 4 years ago
+                    - paragraph [ref=f157e420]: · 84th in this Competition
+                - generic [ref=f157e422]:
+                  - generic [ref=f157e423]:
+                    - button "Upvote" [ref=f157e424] [cursor=pointer]:
+                      - generic [ref=f157e425]: arrow_drop_up
+                    - button "0 votes" [ref=f157e426] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f157e427] [cursor=pointer]: more_vert
+                - generic [ref=f157e430]:
+                  - paragraph [ref=f157e431]: Congratulations. 🎉 Looking at your explanation, I think I'm still less aware of this problem. 😌 I spent too much time realizing, "the cost of TSP and the cost of arm movements can not be matched."
+                  - paragraph [ref=f157e432]:
+                    - link "@nagiss (opens in a new tab)" [ref=f157e433] [cursor=pointer]:
+                      - /url: /nagiss
+                      - text: "@nagiss"
+                    - text: One thing I'm curious about is that the winners seem to have received the same score, and 74075.7065416901 seems to be near the limit. Do you think there's room for lower costs?
+                - button "Reply" [ref=f157e435] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f157e436]: reply
+                - generic [ref=f157e443]:
+                  - link "nagiss's profile" [ref=f157e444] [cursor=pointer]:
+                    - /url: /nagiss
+                    - generic "nagiss" [ref=f157e445]
+                  - generic [ref=f157e451]:
+                    - generic [ref=f157e452]:
+                      - link [ref=f157e453] [cursor=pointer]:
+                        - /url: /nagiss
+                        - heading "nagiss" [level=3] [ref=f157e454]
+                      - paragraph [ref=f157e457]: Topic Author
+                    - generic [ref=f157e458]:
+                      - paragraph [ref=f157e459]: Posted 4 years ago
+                      - paragraph [ref=f157e461]: · 4th in this Competition
+                  - generic [ref=f157e463]:
+                    - generic [ref=f157e464]:
+                      - button "Upvote" [ref=f157e465] [cursor=pointer]:
+                        - generic [ref=f157e466]: arrow_drop_up
+                      - button "0 votes" [ref=f157e467] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f157e468] [cursor=pointer]: more_vert
+                  - generic [ref=f157e471]:
+                    - paragraph [ref=f157e472]: Oh, my explanation may have been somewhat inadequate. By solving TSP with the constraints I wrote above, we can generate tours that can be converted to arm movements without increasing the cost.
+                    - paragraph [ref=f157e473]: Seeing that no one could get a score lower than 74075.7065416901, I am about 85% sure that this is the optimal solution.
+                  - button "Reply" [ref=f157e475] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f157e476]: reply
+              - separator [ref=f157e478]
+            - generic [ref=f157e479]:
+              - paragraph [ref=f157e485]: This comment has been deleted.
+              - separator [ref=f157e486]
+            - generic [ref=f157e487]:
+              - paragraph [ref=f157e493]: This comment has been deleted.
+              - separator [ref=f157e494]
+            - paragraph [ref=f157e501]: This comment has been deleted.
+  - alert [ref=f157e504]

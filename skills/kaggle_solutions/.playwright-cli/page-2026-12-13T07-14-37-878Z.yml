@@ -1,0 +1,304 @@
+- generic [ref=f141e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f141e3]:
+    - generic [ref=f141e5]:
+      - button "Navigation menu" [ref=f141e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f141e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f141e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f141e14]:
+      - link [ref=f141e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Ftlvmc-parkinsons-freezing-gait-prediction%2Fwriteups%2Fzinxira-4th-place-solution-a-multilayer-bidirectio
+        - button "Login" [ref=f141e16]
+      - link [ref=f141e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Ftlvmc-parkinsons-freezing-gait-prediction%2Fwriteups%2Fzinxira-4th-place-solution-a-multilayer-bidirectio
+        - button "Sign Up" [ref=f141e19]
+  - main [ref=f141e21]:
+    - generic [ref=f141e23]:
+      - generic [ref=f141e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f141e25]:
+        - link "Learn more" [ref=f141e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f141e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f141e29]:
+      - generic [ref=f141e31]: "4th Place Solution: a MultiLayer Bidirectional GRU with Residual Connections — Parkinson's Freezing of Gait Prediction"
+      - separator [ref=f141e32]
+      - generic [ref=f141e34]:
+        - generic [ref=f141e35]:
+          - 'heading "4th Place Solution: a MultiLayer Bidirectional GRU with Residual Connections" [level=1] [ref=f141e36]'
+          - generic [ref=f141e37]:
+            - link [ref=f141e38] [cursor=pointer]:
+              - /url: /competitions/tlvmc-parkinsons-freezing-gait-prediction
+              - paragraph [ref=f141e40]: Parkinson's Freezing of Gait Prediction
+            - paragraph [ref=f141e41]: Solution Writeup · 4th place · Jun 19, 2023
+        - separator [ref=f141e43]
+        - generic [ref=f141e44]:
+          - generic [ref=f141e46]:
+            - paragraph [ref=f141e47]: Thanks to Kaggle and the competition hosts for this competition, and congratulations to the other teams! This was for me the first Kaggle competition in which I invested myself, and it was an awesome experience, I truly learnt a lot.
+            - paragraph [ref=f141e48]: "The model that performed the best for me is a variant of a multi-layer GRU model in which some residual connections and fully connected layers have been added between the GRU layers:"
+            - paragraph [ref=f141e49]
+            - paragraph [ref=f141e50]: "Here are the PyTorch classes corresponding to this model:"
+            - code [ref=f141e52]: "class ResidualBiGRU(nn.Module): def __init__(self, hidden_size, n_layers=1, bidir=True): super(ResidualBiGRU, self).__init__() self.hidden_size = hidden_size self.n_layers = n_layers self.gru = nn.GRU( hidden_size, hidden_size, n_layers, batch_first=True, bidirectional=bidir, ) dir_factor = 2 if bidir else 1 self.fc1 = nn.Linear( hidden_size * dir_factor, hidden_size * dir_factor * 2 ) self.ln1 = nn.LayerNorm(hidden_size * dir_factor * 2) self.fc2 = nn.Linear(hidden_size * dir_factor * 2, hidden_size) self.ln2 = nn.LayerNorm(hidden_size) def forward(self, x, h=None): res, new_h = self.gru(x, h) # res.shape = (batch_size, sequence_size, 2*hidden_size) res = self.fc1(res) res = self.ln1(res) res = nn.functional.relu(res) res = self.fc2(res) res = self.ln2(res) res = nn.functional.relu(res) # skip connection res = res + x return res, new_h class MultiResidualBiGRU(nn.Module): def __init__(self, input_size, hidden_size, out_size, n_layers, bidir=True): super(MultiResidualBiGRU, self).__init__() self.input_size = input_size self.hidden_size = hidden_size self.out_size = out_size self.n_layers = n_layers self.fc_in = nn.Linear(input_size, hidden_size) self.ln = nn.LayerNorm(hidden_size) self.res_bigrus = nn.ModuleList( [ ResidualBiGRU(hidden_size, n_layers=1, bidir=bidir) for _ in range(n_layers) ] ) self.fc_out = nn.Linear(hidden_size, out_size) def forward(self, x, h=None): # if we are at the beginning of a sequence (no hidden state) if h is None: # (re)initialize the hidden state h = [None for _ in range(self.n_layers)] x = self.fc_in(x) x = self.ln(x) x = nn.functional.relu(x) new_h = [] for i, res_bigru in enumerate(self.res_bigrus): x, new_hi = res_bigru(x, h[i]) new_h.append(new_hi) x = self.fc_out(x) return x, new_h # log probabilities + hidden states"
+            - paragraph [ref=f141e53]: "Note that the code can be simplified: for my best model which performed a private lb score of 0.417, the \"h\" was actually always initialized with None."
+            - heading "Preprocessing" [level=2] [ref=f141e54]
+            - paragraph [ref=f141e55]: "In terms of data, the choice I made for my model is very simplistic: consider only the accelerometer data (AccV, AccML, AccAP), merge the data from tdcsfog and defog together and train a single model on it. The main steps of my preprocessing pipeline are the following ones:"
+            - list [ref=f141e56]:
+              - listitem [ref=f141e57]: downsample each sequence from their initial frequency (resp. 128 and 100 Hz) to 50Hz;
+              - listitem [ref=f141e58]:
+                - text: "for defog:"
+                - list [ref=f141e59]:
+                  - listitem [ref=f141e60]: convert from g units to m/s^2 units;
+                  - listitem [ref=f141e61]: build a mask using "Valid" and "Task" to know which time steps are labeled during the training. The unlabeled time steps are fed to the model to get the full sequence context, but they are masked during the loss computation.
+              - listitem [ref=f141e62]: "add a 4th \"no-activity\" class: the model is trained to recognize this class in the same way as the other classes. Outside of the loss, during the validation, i only use the 3 other classes to compute my metrics;"
+              - listitem [ref=f141e63]: per-sequence standard normalization (StandardScaler).
+            - paragraph [ref=f141e64]: Outside of the unlabeled time steps coming from defog, I did not use any other unlabeled data.
+            - paragraph [ref=f141e65]: For the prototype of another model i did not have the time to finish, I also began to consider some of the characteristics associated to the person who was producing the sequence, in particular I used "Visit", "Age", "Sex", "YearsSinceDx", "UPDRSIII_On" and "NFOGQ". This prototype was roughly following the same architecture as my best model ; the main idea was to initialize the GRU's hidden states with these characteristics, after using some fully connected layers to project them in the dimension of the hidden states. This prototype was also using 1D convolutions to extract features from the accelerometer data before passing them to the GRU layers, and I also considered adding dropout. I think that with more time for me to tune it, it would have beaten my current best model. The first version achieved a private lb score of 0.398.
+            - heading "Training details" [level=2] [ref=f141e66]
+            - paragraph [ref=f141e67]: My best model - the one which performed 0.417 on the private leaderboard - has been trained without any form of cross-validation, only with a train/validation split of 80% / 20%. To be honest, this model appeared as a prototype in my early experimentation process, and I considered stratified cross-validation only after.
+            - paragraph [ref=f141e68]:
+              - text: In this solution, I fed
+              - strong [ref=f141e69]: each whole downsampled (50Hz)
+              - text: sequence to my model, one after the other ie with
+              - strong [ref=f141e70]: a batch size of 1
+              - text: . Note that I would have been unable to feed some of the sequences to my model without downsampling them. I tried multiple different approaches with this architecture, but was unable to produce a better score when increasing the batch size. I tried multiple window sizes for my sequences ; however as I am pretty new in time series and as I also arrived pretty late in the competition, I did not implement any form of overlap and only thought about it too late. This could have probably been a key. Also when increasing the batch size, it seemed apparent that batch normalization was better than layer normalization.
+            - paragraph [ref=f141e71]: For the loss, I used a simple cross entropy. As the classes are pretty imbalanced (in particular with my 4th artificial one), I also considered using a weighted cross-entropy, using the inverse frequency of each class as a weight. I also considered trying a focal loss ; but these initial tests seemed unable to perform better than the cross entropy in my case. Despite these negative experiments, I still think that dealing with the imbalance nature of the problem in a better way than I did is important.
+            - paragraph [ref=f141e72]: In terms of optimizer, I used Ranger. I also tried Adam and AdamW and honestly i don't think this choice mattered too much. With Ranger I used a learning rate of 1e-3 with 20 epochs, with a cosine annealing schedule starting at 15.
+            - paragraph [ref=f141e73]: Note that I also used mixed precision training and gradient clipping.
+            - paragraph [ref=f141e74]: "The best parameters I found for the architecture of my model are:"
+            - list [ref=f141e75]:
+              - listitem [ref=f141e76]: "hidden_size: 128;"
+              - listitem [ref=f141e77]: "n_layers: 3;"
+              - listitem [ref=f141e78]: "bidir: True."
+            - paragraph [ref=f141e79]: Later on, I also tried a stratified k-fold cross-validation in which I stacked the predictions of my k models via a simple average. The architecture and the training details for each fold were the same as for my 0.417 lb model, and this stacking process led to my 2nd best model, performing a score of 0.415 on the private leaderboard (with k=5). I also tried retraining my model on the whole dataset, but this approach did not improve my lb score.
+            - paragraph [ref=f141e80]: "In no particular order, here are a few other architectures that I also tried but did not improve my score:"
+            - list [ref=f141e81]:
+              - listitem [ref=f141e82]: "replacing GRU by LSTM in my model: with my architecture, GRUs outperformed LSTMs in all the tests I've realized;"
+              - listitem [ref=f141e83]:
+                - text: multiple variants of
+                - link "https://www.researchgate.net/publication/349964066_Multi-input_CNN-GRU_based_human_activity_recognition_using_wearable_sensors (opens in a new tab)" [ref=f141e84] [cursor=pointer]:
+                  - /url: https://www.researchgate.net/publication/349964066_Multi-input_CNN-GRU_based_human_activity_recognition_using_wearable_sensors
+                  - text: https://www.researchgate.net/publication/349964066_Multi-input_CNN-GRU_based_human_activity_recognition_using_wearable_sensors
+                - text: ;
+              - listitem [ref=f141e85]: a classic multi-layers bidirectional GRU followed by one or more fully connected layers, also with layer normalization and ReLUs.
+            - paragraph [ref=f141e86]:
+              - text: "Edit: Submission Notebook:"
+              - link "https://www.kaggle.com/zinxira/parkinson-fog-pred-4th-place-submission-notebook (opens in a new tab)" [ref=f141e87] [cursor=pointer]:
+                - /url: https://www.kaggle.com/zinxira/parkinson-fog-pred-4th-place-submission-notebook
+                - text: https://www.kaggle.com/zinxira/parkinson-fog-pred-4th-place-submission-notebook
+            - paragraph [ref=f141e88]:
+              - text: "Pretrained models \"dataset\":"
+              - link "https://www.kaggle.com/datasets/zinxira/models (opens in a new tab)" [ref=f141e89] [cursor=pointer]:
+                - /url: https://www.kaggle.com/datasets/zinxira/models
+                - text: https://www.kaggle.com/datasets/zinxira/models
+            - paragraph [ref=f141e90]:
+              - text: "Full open-source code:"
+              - link "https://github.com/Zinxira/tlvmc-parkinsons-fog-prediction-4th-place-solution (opens in a new tab)" [ref=f141e91] [cursor=pointer]:
+                - /url: https://github.com/Zinxira/tlvmc-parkinsons-fog-prediction-4th-place-solution
+                - text: https://github.com/Zinxira/tlvmc-parkinsons-fog-prediction-4th-place-solution
+          - generic [ref=f141e92]:
+            - generic [ref=f141e93]:
+              - text: Author
+              - generic [ref=f141e94]:
+                - link "jlacombe's profile" [ref=f141e95] [cursor=pointer]:
+                  - /url: /zinxira
+                  - generic "jlacombe" [ref=f141e96]
+                - generic [ref=f141e100]:
+                  - link "jlacombe" [ref=f141e101] [cursor=pointer]:
+                    - /url: /zinxira
+                  - paragraph [ref=f141e102]: zinxira
+            - separator [ref=f141e103]
+            - generic [ref=f141e104]:
+              - generic [ref=f141e105]:
+                - button "Upvote" [ref=f141e106] [cursor=pointer]:
+                  - generic [ref=f141e107]: arrow_drop_up
+                - button "37 votes" [ref=f141e108] [cursor=pointer]: "37"
+              - button "Share" [ref=f141e109] [cursor=pointer]
+              - button "Writeup actions" [ref=f141e111] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f141e112]
+        - paragraph [ref=f141e113]: "Zinxira. 4th Place Solution: a MultiLayer Bidirectional GRU with Residual Connections. https://www.kaggle.com/competitions/tlvmc-parkinsons-freezing-gait-prediction/writeups/zinxira-4th-place-solution-a-multilayer-bidirectio. 2023. Kaggle"
+        - separator [ref=f141e114]
+        - generic [ref=f141e115]:
+          - generic [ref=f141e117]:
+            - generic [ref=f141e118]:
+              - generic [aria-hidden] [ref=f141e119]: comment
+              - heading "4 Comments" [level=2] [ref=f141e121]
+            - generic [ref=f141e124]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f141e125] [cursor=pointer]:
+                - generic [ref=f141e126]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f141e128]:
+            - generic [ref=f141e129]:
+              - generic [ref=f141e133]:
+                - link "Kate's profile" [ref=f141e134] [cursor=pointer]:
+                  - /url: /zikate
+                  - generic "Kate" [ref=f141e135]
+                - generic [ref=f141e141]:
+                  - link [ref=f141e143] [cursor=pointer]:
+                    - /url: /zikate
+                    - heading "Kate" [level=3] [ref=f141e144]
+                  - generic [ref=f141e145]:
+                    - paragraph [ref=f141e146]: Posted 4 years ago
+                    - paragraph [ref=f141e148]: · 120th in this Competition
+                - generic [ref=f141e150]:
+                  - generic [ref=f141e151]:
+                    - button "Upvote" [ref=f141e152] [cursor=pointer]:
+                      - generic [ref=f141e153]: arrow_drop_up
+                    - button "4 votes" [ref=f141e154] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f141e155] [cursor=pointer]: more_vert
+                - paragraph [ref=f141e159]: Such a clean solution and explanation! Thank you for sharing.
+                - button "Reply" [ref=f141e161] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f141e162]: reply
+              - separator [ref=f141e164]
+            - generic [ref=f141e165]:
+              - generic [ref=f141e169]:
+                - link "Alberto Annoni's profile" [ref=f141e170] [cursor=pointer]:
+                  - /url: /albertoannoni
+                  - generic "Alberto Annoni" [ref=f141e171]
+                - generic [ref=f141e177]:
+                  - link [ref=f141e179] [cursor=pointer]:
+                    - /url: /albertoannoni
+                    - heading "Alberto Annoni" [level=3] [ref=f141e180]
+                  - generic [ref=f141e181]:
+                    - paragraph [ref=f141e182]: Posted 3 years ago
+                    - paragraph [ref=f141e184]: · 202nd in this Competition
+                - generic [ref=f141e186]:
+                  - generic [ref=f141e187]:
+                    - button "Upvote" [ref=f141e188] [cursor=pointer]:
+                      - generic [ref=f141e189]: arrow_drop_up
+                    - button "1 votes" [ref=f141e190] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f141e191] [cursor=pointer]: more_vert
+                - paragraph [ref=f141e195]: Hi and thank you, in particular for the well written code!! It seems like a residual network but with Recurrent instead of Convolutional layers Did you have a reference for such architecture?
+                - button "Reply" [ref=f141e197] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f141e198]: reply
+                - generic [ref=f141e205]:
+                  - link "jlacombe's profile" [ref=f141e206] [cursor=pointer]:
+                    - /url: /zinxira
+                    - generic "jlacombe" [ref=f141e207]
+                  - generic [ref=f141e213]:
+                    - generic [ref=f141e214]:
+                      - link [ref=f141e215] [cursor=pointer]:
+                        - /url: /zinxira
+                        - heading "jlacombe" [level=3] [ref=f141e216]
+                      - paragraph [ref=f141e219]: Topic Author
+                    - generic [ref=f141e220]:
+                      - paragraph [ref=f141e221]: Posted 3 years ago
+                      - paragraph [ref=f141e223]: · 4th in this Competition
+                  - generic [ref=f141e225]:
+                    - generic [ref=f141e226]:
+                      - button "Upvote" [ref=f141e227] [cursor=pointer]:
+                        - generic [ref=f141e228]: arrow_drop_up
+                      - button "1 votes" [ref=f141e229] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f141e230] [cursor=pointer]: more_vert
+                  - paragraph [ref=f141e234]:
+                    - text: Hi, thank you :) I do not have a reference for this architecture in particular, but I inspired myself from a part of
+                    - 'link "the #1 solution from the" [ref=f141e235] [cursor=pointer]':
+                      - /url: https://www.kaggle.com/competitions/ventilator-pressure-prediction/discussion/285965
+                      - text: "the #1 solution from the \"Google Brain - Ventilator Pressure Prediction\" competition"
+                    - text: . In
+                    - link "their code (opens in a new tab)" [ref=f141e236] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/code/shujun717/1-solution-lstm-cnn-transformer-1-fold/notebook
+                      - text: their code
+                    - text: ", they are using a ResidualLSTM module where they also use fully connected layers between the LSTMs. Their architecture is complex, and the ResidualLSTM only represents a small part of it, but that was one of my main starting points in my brainstorming process to build my model. Also note that I did not have the time to explore all the possible variations one can think about when looking at my architecture: some design choices I made can be seen as arbitrary, and the architecture could probably be refined by a large margin"
+                  - button "Reply" [ref=f141e238] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f141e239]: reply
+              - separator [ref=f141e241]
+            - generic [ref=f141e246]:
+              - link "Satheesh Bhukya's profile" [ref=f141e247] [cursor=pointer]:
+                - /url: /satheeshbhukya1
+                - generic "Satheesh Bhukya" [ref=f141e248]
+              - generic [ref=f141e254]:
+                - link [ref=f141e256] [cursor=pointer]:
+                  - /url: /satheeshbhukya1
+                  - heading "Satheesh Bhukya" [level=3] [ref=f141e257]
+                - paragraph [ref=f141e259]: Posted 3 years ago
+              - generic [ref=f141e261]:
+                - generic [ref=f141e262]:
+                  - button "Upvote" [ref=f141e263] [cursor=pointer]:
+                    - generic [ref=f141e264]: arrow_drop_up
+                  - button "0 votes" [ref=f141e265] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f141e266] [cursor=pointer]: more_vert
+              - generic [ref=f141e269]:
+                - paragraph [ref=f141e270]: can you explain how you did best_model and simple_model
+                - paragraph [ref=f141e271]: "how you created data card this is : tlvmc-fog-pred-4th-place-pretrained-models"
+              - button "Reply" [ref=f141e273] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f141e274]: reply
+  - alert [ref=f141e278]

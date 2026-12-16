@@ -1,0 +1,450 @@
+- generic [ref=f88e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f88e3]:
+    - generic [ref=f88e5]:
+      - button "Navigation menu" [ref=f88e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f88e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f88e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f88e14]:
+      - link [ref=f88e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fnfl-impact-detection%2Fwriteups%2Fazat-davletshin-4th-place-solution
+        - button "Login" [ref=f88e16]
+      - link [ref=f88e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fnfl-impact-detection%2Fwriteups%2Fazat-davletshin-4th-place-solution
+        - button "Sign Up" [ref=f88e19]
+  - main [ref=f88e21]:
+    - generic [ref=f88e23]:
+      - generic [ref=f88e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f88e25]:
+        - link "Learn more" [ref=f88e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f88e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f88e29]:
+      - generic [ref=f88e31]: 4th place solution — NFL 1st and Future - Impact Detection
+      - separator [ref=f88e32]
+      - generic [ref=f88e34]:
+        - generic [ref=f88e35]:
+          - heading "4th place solution" [level=1] [ref=f88e36]
+          - generic [ref=f88e37]:
+            - link [ref=f88e38] [cursor=pointer]:
+              - /url: /competitions/nfl-impact-detection
+              - paragraph [ref=f88e40]: NFL 1st and Future - Impact Detection
+            - paragraph [ref=f88e41]: Solution Writeup · 4th place
+        - separator [ref=f88e43]
+        - generic [ref=f88e44]:
+          - generic [ref=f88e46]:
+            - paragraph [ref=f88e47]: "When I started solving this competition, a solution based on a two-class detector and post-processing was already published on the forum. At first I wanted to use this approach, but after looking at the data carefully, I realized that in order to achieve a high score, it is necessary to use a temporal context. Therefore, I chose a two-stage approach: helmet detection and ROI classification using a 3D convolutional network."
+            - heading "Data preparation" [level=2] [ref=f88e48]
+            - paragraph [ref=f88e49]: For convenience, I extracted all video frames into separate files. There weren't very many frames, so I saved them to the SSD without any problems. Then I split all the data into training and validation (20%) randomly by game_id.
+            - heading "Helmet detector" [level=2] [ref=f88e50]
+            - paragraph [ref=f88e51]:
+              - text: It was the easiest part. I trained Faster-RCNN with ResNet-50 FPN backbone using
+              - link "detectron2 (opens in a new tab)" [ref=f88e52] [cursor=pointer]:
+                - /url: https://github.com/facebookresearch/detectron2
+                - text: detectron2
+              - text: . I made the following changes to the
+              - link "standard (opens in a new tab)" [ref=f88e53] [cursor=pointer]:
+                - /url: https://github.com/facebookresearch/detectron2/blob/master/configs/COCO-Detection/faster_rcnn_R_50_FPN_1x.yaml
+                - text: standard
+              - text: "config:"
+            - list [ref=f88e54]:
+              - listitem [ref=f88e55]: reduced the minimum anchor size from 32 to 16, since there are many small helmets in the dataset
+              - listitem [ref=f88e56]: used single class (helmet only)
+              - listitem [ref=f88e57]: used both frames and images for training
+              - listitem [ref=f88e58]: used SyncBN
+            - paragraph [ref=f88e59]: The first trained model achieved a fairly good detection accuracy. On validation, the AP50 is 93.607 (the recall of ground truth boxes with definite impact label is 84%). I did not do more experiments with the detector, but perhaps a more accurate detector would give a better final result.
+            - heading "ROI classifier" [level=2] [ref=f88e60]
+            - paragraph [ref=f88e61]:
+              - text: I used FAIR's
+              - link "SlowFast (opens in a new tab)" [ref=f88e62] [cursor=pointer]:
+                - /url: https://github.com/facebookresearch/SlowFast
+                - text: SlowFast
+              - text: "library to train the ROI classifier. With this library, I have implemented two alternative approaches:"
+            - heading "Action detection" [level=3] [ref=f88e63]
+            - paragraph [ref=f88e64]: "The approach is as follows: a sequence of full frames is fed to the 3D CNN input, a feature map is calculated, and using the ROIAlign operation, features for the ROIs are extracted and classified. I used the SlowFast model with the ResNet50 backbone with the following modifications:"
+            - list [ref=f88e65]:
+              - listitem [ref=f88e66]: used a sequence of 20 frames
+              - listitem [ref=f88e67]: removed stage5 from the backbone and added 3 upscale deconvolutions to make the feature map large enough
+              - listitem [ref=f88e68]: for each ground truth impact added additional ground truths to +-2 adjacent frames
+              - listitem [ref=f88e69]: increased the number of frames that have an impact to 25% of the total number of frames using oversampling
+              - listitem [ref=f88e70]: from augmentations used multiscale, random crop, random flip and color augmentation
+              - listitem [ref=f88e71]: to remove duplicates on inference, I used an IOU tracker. The tracker combines impact boxes from adjacent frames and then the most confident prediction is selected from each track.
+            - paragraph [ref=f88e72]: The result of this model is 0.3915 on the private leaderboard.
+            - heading "Action classification" [level=3] [ref=f88e73]
+            - paragraph [ref=f88e74]: "The approach is as follows: the sequence of frames cropped around the target box, then the sequence of crops is fed to the 3D CNN input, and then the impact probability is calculated directly. Again I used the SlowFast model with the ResNet50 backbone with the following modifications:"
+            - list [ref=f88e75]:
+              - listitem [ref=f88e76]: used a sequence of 20 frames
+              - listitem [ref=f88e77]: used 128 x 128 input size
+              - listitem [ref=f88e78]: used 5 input channels instead of 3 RGB channels. The first additional channel is the heatmap of the center of the helmet of interest. The second additional channel is the heatmap of the centers of all helmets (see picture below).
+              - listitem [ref=f88e79]: for each ground truth impact added additional ground truths to +-2 adjacent frames
+              - listitem [ref=f88e80]: increased the number of definite impact crops to 10% of the total number of crops using oversampling
+              - listitem [ref=f88e81]: from augmentations used multiscale, random crop, random flip and color augmentation
+              - listitem [ref=f88e82]: to remove duplicates on inference, I used an IOU tracker. The tracker combines impact boxes from adjacent frames and then the most confident prediction is selected from each track.
+            - paragraph [ref=f88e83]:
+              - img "input example"
+            - paragraph [ref=f88e84]: "The result of this model is 0.6037 on the private leaderboard. Then I added horizontal flips as a TTA and increased the score to 0.6341. Finally, I added the action detector described above to the ensemble and got a minor improvement: 0.6355 on the private leaderboard."
+          - generic [ref=f88e85]:
+            - generic [ref=f88e86]:
+              - text: Author
+              - generic [ref=f88e87]:
+                - link "Azat Davletshin's profile" [ref=f88e88] [cursor=pointer]:
+                  - /url: /davletag
+                  - generic "Azat Davletshin" [ref=f88e89]
+                - generic [ref=f88e93]:
+                  - link "Azat Davletshin" [ref=f88e94] [cursor=pointer]:
+                    - /url: /davletag
+                  - paragraph [ref=f88e95]: davletag
+            - separator [ref=f88e96]
+            - generic [ref=f88e97]:
+              - generic [ref=f88e98]:
+                - button "Upvote" [ref=f88e99] [cursor=pointer]:
+                  - generic [ref=f88e100]: arrow_drop_up
+                - button "52 votes" [ref=f88e101] [cursor=pointer]: "52"
+              - button "Share" [ref=f88e102] [cursor=pointer]
+              - button "Writeup actions" [ref=f88e104] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f88e105]
+        - paragraph [ref=f88e106]: Azat Davletshin. 4th place solution. https://www.kaggle.com/competitions/nfl-impact-detection/writeups/azat-davletshin-4th-place-solution. 2021. Kaggle
+        - separator [ref=f88e107]
+        - generic [ref=f88e108]:
+          - generic [ref=f88e110]:
+            - generic [ref=f88e111]:
+              - generic [aria-hidden] [ref=f88e112]: comment
+              - heading "10 Comments" [level=2] [ref=f88e114]
+            - generic [ref=f88e117]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f88e118] [cursor=pointer]:
+                - generic [ref=f88e119]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f88e121]:
+            - generic [ref=f88e122]:
+              - generic [ref=f88e126]:
+                - link "Rob Mulla's profile" [ref=f88e127] [cursor=pointer]:
+                  - /url: /robikscube
+                  - generic "Rob Mulla" [ref=f88e128]
+                - generic [ref=f88e134]:
+                  - link [ref=f88e136] [cursor=pointer]:
+                    - /url: /robikscube
+                    - heading "Rob Mulla" [level=3] [ref=f88e137]
+                  - generic [ref=f88e138]:
+                    - paragraph [ref=f88e139]: Posted 6 years ago
+                    - paragraph [ref=f88e141]: · 2nd in this Competition
+                - generic [ref=f88e143]:
+                  - generic [ref=f88e144]:
+                    - button "Upvote" [ref=f88e145] [cursor=pointer]:
+                      - generic [ref=f88e146]: arrow_drop_up
+                    - button "2 votes" [ref=f88e147] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f88e148] [cursor=pointer]: more_vert
+                - generic [ref=f88e151]:
+                  - paragraph [ref=f88e152]: Great solution write-up and congrats on your strong solo finish! It's amazing how many similar you has as our team. I had tried something similar with the 5 channels. The only difference being that channels were split by team - we couldn't get it to boost our CV score much. Do you happen to know how much improvement the 5 channels added?
+                  - paragraph [ref=f88e153]: "Here is what ours looked like:"
+                - button "Reply" [ref=f88e155] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f88e156]: reply
+                - generic [ref=f88e158]:
+                  - generic [ref=f88e163]:
+                    - link "Azat Davletshin's profile" [ref=f88e164] [cursor=pointer]:
+                      - /url: /davletag
+                      - generic "Azat Davletshin" [ref=f88e165]
+                    - generic [ref=f88e171]:
+                      - generic [ref=f88e172]:
+                        - link [ref=f88e173] [cursor=pointer]:
+                          - /url: /davletag
+                          - heading "Azat Davletshin" [level=3] [ref=f88e174]
+                        - paragraph [ref=f88e177]: Topic Author
+                      - generic [ref=f88e178]:
+                        - paragraph [ref=f88e179]: Posted 6 years ago
+                        - paragraph [ref=f88e181]: · 4th in this Competition
+                    - generic [ref=f88e183]:
+                      - generic [ref=f88e184]:
+                        - button "Upvote" [ref=f88e185] [cursor=pointer]:
+                          - generic [ref=f88e186]: arrow_drop_up
+                        - button "1 votes" [ref=f88e187] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f88e188] [cursor=pointer]: more_vert
+                    - paragraph [ref=f88e192]: Thank you! Congratulations to your team for a well-deserved place! Unfortunately, I didn't have time to do the experiment without 5 channels. As you can see, I've made large ROI around the helmet to capture more context. There may be other helmets in the ROI, so it seems to me that additional channels should help a lot. Without these channels, it will be difficult for the neural network to figure out which helmet to make predictions for. I think that in the near future I will do an experiment without additional channels and write the result here.
+                    - button "Reply" [ref=f88e194] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f88e195]: reply
+                  - generic [ref=f88e201]:
+                    - link "Azat Davletshin's profile" [ref=f88e202] [cursor=pointer]:
+                      - /url: /davletag
+                      - generic "Azat Davletshin" [ref=f88e203]
+                    - generic [ref=f88e209]:
+                      - generic [ref=f88e210]:
+                        - link [ref=f88e211] [cursor=pointer]:
+                          - /url: /davletag
+                          - heading "Azat Davletshin" [level=3] [ref=f88e212]
+                        - paragraph [ref=f88e215]: Topic Author
+                      - generic [ref=f88e216]:
+                        - paragraph [ref=f88e217]: Posted 6 years ago
+                        - paragraph [ref=f88e219]: · 4th in this Competition
+                    - generic [ref=f88e221]:
+                      - generic [ref=f88e222]:
+                        - button "Upvote" [ref=f88e223] [cursor=pointer]:
+                          - generic [ref=f88e224]: arrow_drop_up
+                        - button "1 votes" [ref=f88e225] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f88e226] [cursor=pointer]: more_vert
+                    - paragraph [ref=f88e230]:
+                      - link "@robikscube (opens in a new tab)" [ref=f88e231] [cursor=pointer]:
+                        - /url: /robikscube
+                        - text: "@robikscube"
+                      - text: I just did an experiment with 3 channels instead of 5. On validation, the result is slightly worse than with 5 channels (0.569 vs 0.594)
+                    - button "Reply" [ref=f88e233] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f88e234]: reply
+                  - generic [ref=f88e240]:
+                    - link "Rob Mulla's profile" [ref=f88e241] [cursor=pointer]:
+                      - /url: /robikscube
+                      - generic "Rob Mulla" [ref=f88e242]
+                    - generic [ref=f88e248]:
+                      - link [ref=f88e250] [cursor=pointer]:
+                        - /url: /robikscube
+                        - heading "Rob Mulla" [level=3] [ref=f88e251]
+                      - generic [ref=f88e252]:
+                        - paragraph [ref=f88e253]: Posted 6 years ago
+                        - paragraph [ref=f88e255]: · 2nd in this Competition
+                    - generic [ref=f88e257]:
+                      - generic [ref=f88e258]:
+                        - button "Upvote" [ref=f88e259] [cursor=pointer]:
+                          - generic [ref=f88e260]: arrow_drop_up
+                        - button "1 votes" [ref=f88e261] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f88e262] [cursor=pointer]: more_vert
+                    - generic [ref=f88e265]:
+                      - paragraph [ref=f88e266]:
+                        - text: Thanks for running that experiment
+                        - link "@davletag (opens in a new tab)" [ref=f88e267] [cursor=pointer]:
+                          - /url: /davletag
+                          - text: "@davletag"
+                        - text: . I think the main difference that probably made your approach work better than ours was that I separated channels by teams in preprocessing. The way I understand it, your 4th channel is
+                        - emphasis [ref=f88e268]: only
+                        - text: the player of interest's helmet. Also we only used 9 frames surrounding the impact. Maybe the masks helped more with 20 frames like you had used.
+                      - paragraph [ref=f88e269]: Anyways - great work and congrats again!
+                    - button "Reply" [ref=f88e271] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f88e272]: reply
+              - separator [ref=f88e274]
+            - generic [ref=f88e275]:
+              - generic [ref=f88e279]:
+                - link "Heroseo's profile" [ref=f88e280] [cursor=pointer]:
+                  - /url: /piantic
+                  - generic "Heroseo" [ref=f88e281]
+                - generic [ref=f88e287]:
+                  - link [ref=f88e289] [cursor=pointer]:
+                    - /url: /piantic
+                    - heading "Heroseo" [level=3] [ref=f88e290]
+                  - generic [ref=f88e291]:
+                    - paragraph [ref=f88e292]: Posted 6 years ago
+                    - paragraph [ref=f88e294]: · 178th in this Competition
+                - generic [ref=f88e296]:
+                  - generic [ref=f88e297]:
+                    - button "Upvote" [ref=f88e298] [cursor=pointer]:
+                      - generic [ref=f88e299]: arrow_drop_up
+                    - button "1 votes" [ref=f88e300] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f88e301] [cursor=pointer]: more_vert
+                - generic [ref=f88e304]:
+                  - paragraph [ref=f88e305]: Thanks for sharing and great write-up!
+                  - paragraph [ref=f88e306]:
+                    - text: Your solution deserves 4th place and congrats on your solo gold medal!
+                    - link "@davletag (opens in a new tab)" [ref=f88e307] [cursor=pointer]:
+                      - /url: /davletag
+                      - text: "@davletag"
+                - button "Reply" [ref=f88e309] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f88e310]: reply
+              - separator [ref=f88e312]
+            - generic [ref=f88e313]:
+              - generic [ref=f88e317]:
+                - link "hujianxin's profile" [ref=f88e318] [cursor=pointer]:
+                  - /url: /jianxinhu
+                  - generic "hujianxin" [ref=f88e319]
+                - generic [ref=f88e325]:
+                  - link [ref=f88e327] [cursor=pointer]:
+                    - /url: /jianxinhu
+                    - heading "hujianxin" [level=3] [ref=f88e328]
+                  - paragraph [ref=f88e330]: Posted 6 years ago
+                - generic [ref=f88e332]:
+                  - generic [ref=f88e333]:
+                    - button "Upvote" [ref=f88e334] [cursor=pointer]:
+                      - generic [ref=f88e335]: arrow_drop_up
+                    - button "0 votes" [ref=f88e336] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f88e337] [cursor=pointer]: more_vert
+                - paragraph [ref=f88e341]: Wow,slowfast is an useful approach for this competition,thanks for sharing.
+                - button "Reply" [ref=f88e343] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f88e344]: reply
+              - separator [ref=f88e346]
+            - generic [ref=f88e347]:
+              - generic [ref=f88e351]:
+                - link "Bilgee's profile" [ref=f88e352] [cursor=pointer]:
+                  - /url: /mlubbilgee
+                  - generic "Bilgee" [ref=f88e353]
+                - generic [ref=f88e359]:
+                  - link [ref=f88e361] [cursor=pointer]:
+                    - /url: /mlubbilgee
+                    - heading "Bilgee" [level=3] [ref=f88e362]
+                  - generic [ref=f88e363]:
+                    - paragraph [ref=f88e364]: Posted 6 years ago
+                    - paragraph [ref=f88e366]: · 30th in this Competition
+                - generic [ref=f88e368]:
+                  - generic [ref=f88e369]:
+                    - button "Upvote" [ref=f88e370] [cursor=pointer]:
+                      - generic [ref=f88e371]: arrow_drop_up
+                    - button "0 votes" [ref=f88e372] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f88e373] [cursor=pointer]: more_vert
+                - generic [ref=f88e376]:
+                  - paragraph [ref=f88e377]: Congratulations to you!
+                  - paragraph [ref=f88e378]: Is your notebook publicly available?
+                - button "Reply" [ref=f88e380] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f88e381]: reply
+                - generic [ref=f88e388]:
+                  - link "Azat Davletshin's profile" [ref=f88e389] [cursor=pointer]:
+                    - /url: /davletag
+                    - generic "Azat Davletshin" [ref=f88e390]
+                  - generic [ref=f88e396]:
+                    - generic [ref=f88e397]:
+                      - link [ref=f88e398] [cursor=pointer]:
+                        - /url: /davletag
+                        - heading "Azat Davletshin" [level=3] [ref=f88e399]
+                      - paragraph [ref=f88e402]: Topic Author
+                    - generic [ref=f88e403]:
+                      - paragraph [ref=f88e404]: Posted 6 years ago
+                      - paragraph [ref=f88e406]: · 4th in this Competition
+                  - generic [ref=f88e408]:
+                    - generic [ref=f88e409]:
+                      - button "Upvote" [ref=f88e410] [cursor=pointer]:
+                        - generic [ref=f88e411]: arrow_drop_up
+                      - button "1 votes" [ref=f88e412] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f88e413] [cursor=pointer]: more_vert
+                  - paragraph [ref=f88e417]:
+                    - text: Thanks
+                    - link "@mlubbilgee (opens in a new tab)" [ref=f88e418] [cursor=pointer]:
+                      - /url: /mlubbilgee
+                      - text: "@mlubbilgee"
+                    - text: My notebook is not publicly available, but I plan to upload the code to GitHub soon.
+                  - button "Reply" [ref=f88e420] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f88e421]: reply
+              - separator [ref=f88e423]
+            - generic [ref=f88e428]:
+              - link "CPMP's profile" [ref=f88e429] [cursor=pointer]:
+                - /url: /cpmpml
+                - generic "CPMP" [ref=f88e430]
+              - generic [ref=f88e436]:
+                - link [ref=f88e438] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - heading "CPMP" [level=3] [ref=f88e439]
+                - generic [ref=f88e440]:
+                  - paragraph [ref=f88e441]: Posted 6 years ago
+                  - paragraph [ref=f88e443]: · 23rd in this Competition
+              - generic [ref=f88e445]:
+                - generic [ref=f88e446]:
+                  - button "Upvote" [ref=f88e447] [cursor=pointer]:
+                    - generic [ref=f88e448]: arrow_drop_up
+                  - button "0 votes" [ref=f88e449] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f88e450] [cursor=pointer]: more_vert
+              - generic [ref=f88e453]:
+                - paragraph [ref=f88e454]: Congrats on the amazing solo gold! Lots to learn here for me. I'll need to read it again…
+                - paragraph [ref=f88e455]: "What do you mean by:"
+                - blockquote [ref=f88e456]:
+                  - paragraph [ref=f88e457]: used both frames and images for training
+              - button "Reply" [ref=f88e459] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f88e460]: reply
+              - generic [ref=f88e467]:
+                - link "Azat Davletshin's profile" [ref=f88e468] [cursor=pointer]:
+                  - /url: /davletag
+                  - generic "Azat Davletshin" [ref=f88e469]
+                - generic [ref=f88e475]:
+                  - generic [ref=f88e476]:
+                    - link [ref=f88e477] [cursor=pointer]:
+                      - /url: /davletag
+                      - heading "Azat Davletshin" [level=3] [ref=f88e478]
+                    - paragraph [ref=f88e481]: Topic Author
+                  - generic [ref=f88e482]:
+                    - paragraph [ref=f88e483]: Posted 6 years ago
+                    - paragraph [ref=f88e485]: · 4th in this Competition
+                - generic [ref=f88e487]:
+                  - generic [ref=f88e488]:
+                    - button "Upvote" [ref=f88e489] [cursor=pointer]:
+                      - generic [ref=f88e490]: arrow_drop_up
+                    - button "1 votes" [ref=f88e491] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f88e492] [cursor=pointer]: more_vert
+                - paragraph [ref=f88e496]:
+                  - text: Thanks
+                  - link "@cpmpml (opens in a new tab)" [ref=f88e497] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - text: "@cpmpml"
+                  - text: I mean, I used the data from the images folder (image_labels.csv) and extracted frames from video files.
+                - button "Reply" [ref=f88e499] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f88e500]: reply
+  - alert [ref=f88e504]

@@ -1,0 +1,456 @@
+- generic [ref=f133e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f133e3]:
+    - generic [ref=f133e5]:
+      - button "Navigation menu" [ref=f133e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f133e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f133e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f133e14]:
+      - link [ref=f133e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fgoogle-research-identify-contrails-reduce-global-warming%2Fwriteups%2Fkdl-4th-place-solution
+        - button "Login" [ref=f133e16]
+      - link [ref=f133e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fgoogle-research-identify-contrails-reduce-global-warming%2Fwriteups%2Fkdl-4th-place-solution
+        - button "Sign Up" [ref=f133e19]
+  - main [ref=f133e21]:
+    - generic [ref=f133e23]:
+      - generic [ref=f133e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f133e25]:
+        - link "Learn more" [ref=f133e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f133e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f133e29]:
+      - generic [ref=f133e31]: 4th place solution — Google Research - Identify Contrails to Reduce Global Warming
+      - separator [ref=f133e32]
+      - generic [ref=f133e34]:
+        - generic [ref=f133e35]:
+          - heading "4th place solution" [level=1] [ref=f133e36]
+          - generic [ref=f133e37]:
+            - link [ref=f133e38] [cursor=pointer]:
+              - /url: /competitions/google-research-identify-contrails-reduce-global-warming
+              - paragraph [ref=f133e40]: Google Research - Identify Contrails to Reduce Global Warming
+            - paragraph [ref=f133e41]: Solution Writeup · 4th place · Aug 20, 2023
+        - separator [ref=f133e43]
+        - generic [ref=f133e44]:
+          - generic [ref=f133e46]:
+            - paragraph [ref=f133e47]: This was a fantastic competition - thanks to organizers and my team. Past 3 months have not been easy, but I’m glad that in the end it was worth it.
+            - heading "Overview" [level=2] [ref=f133e48]
+            - list [ref=f133e49]:
+              - listitem [ref=f133e50]: U-Net models with a diverse set of encoders (both convolution-based, and transformer-based).
+              - listitem [ref=f133e51]: Creating pseudo-labels for the unlabelled part of the data (7/8 of all the data) using folds and ensembles.
+              - listitem [ref=f133e52]: Composite loss (CE, Dice, Focal).
+              - listitem [ref=f133e53]: EMA + SWA.
+              - listitem [ref=f133e54]: High resolution (512 + 768).
+              - listitem [ref=f133e55]: 4TTA (hflip, rot90, rot270).
+            - heading "Base models" [level=2] [ref=f133e56]
+            - paragraph [ref=f133e57]: "Quite early we realized that heavy models and long training work well here, so we mostly ran experiments with backbones like effnet_v2_large and heavier. The final solution includes:"
+            - list [ref=f133e58]:
+              - listitem [ref=f133e59]: effnet_v2_l.
+              - listitem [ref=f133e60]: effnet_v2_xl.
+              - listitem [ref=f133e61]: effnet_l2.
+              - listitem [ref=f133e62]: maxvit.
+            - paragraph [ref=f133e63]: It takes about a week to train with 4xA6000 (most of the training time goes into creation of good pseudo-labels).
+            - heading "Validation" [level=2] [ref=f133e64]
+            - paragraph [ref=f133e65]: After we figured out that some geometric augmentations don’t really work (for example, vertical flips), we removed them from the augmentation pipeline. Additionally, the 4TTA validation and regular one didn’t have a perfect correlation, so the validation during training was performed with 4TTA, which gave a significant boost early in the competition.
+            - paragraph [ref=f133e66]: In terms of split - the splitting proposed by organizers was used.
+            - heading "Pseudo labels" [level=2] [ref=f133e67]
+            - paragraph [ref=f133e68]: "The original dataset (of 20519 records, each of 8 images) is already quite big for U-Net like models, however we wanted to expand it further. That’s why we created pseudo-labels for the whole dataset by training 3 models with 4 folds for 2 rounds. The following scheme illustrates the idea:"
+            - paragraph [ref=f133e69]
+            - paragraph [ref=f133e70]: "Then we train final models with a sampler: 50% original data, 50% soft pseudo labels."
+            - heading "Additional tricks" [level=2] [ref=f133e71]
+            - paragraph [ref=f133e72]: "Not a lot of things worked well here, so we added some simple tricks to improve the pipeline a bit. Those things include:"
+            - list [ref=f133e73]:
+              - listitem [ref=f133e74]: Weighted loss between CE, Dice, and Focal.
+              - listitem [ref=f133e75]: EMA during training.
+              - listitem [ref=f133e76]: SWA on checkpoints after training.
+              - listitem [ref=f133e77]: Remove BN from the decoder in U-Net.
+              - listitem [ref=f133e78]: Add different resolutions in final ensemble (512 + 768).
+            - heading "Things that didn’t work" [level=2] [ref=f133e79]
+            - list [ref=f133e80]:
+              - listitem [ref=f133e81]: Twersky loss (with focus on either FN or FP).
+              - listitem [ref=f133e82]: Post-processing to remove FP.
+              - listitem [ref=f133e83]: 3D models (including conv-lstm).
+              - listitem [ref=f133e84]: Training on individual annotations (shame on us for not trying to train with mean of annotations).
+              - listitem [ref=f133e85]: Figuring-out why geometric augmentations don’t work (our guess was annotators’ bias. Turns out, it was conversion bias that other top teams found).
+              - listitem [ref=f133e86]: Heavy augmentations.
+              - listitem [ref=f133e87]: Adding classifier.
+              - listitem [ref=f133e88]: Predicting additional frames or using additional channels during training.
+              - listitem [ref=f133e89]: Validation based on geography.
+              - listitem [ref=f133e90]: Training only with positive data.
+            - heading "Links" [level=2] [ref=f133e91]
+            - list [ref=f133e92]:
+              - listitem [ref=f133e93]:
+                - text: "Inference kernel:"
+                - link "link (opens in a new tab)" [ref=f133e94] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/selimsef/kdl-unet-768-inference-contrails
+                  - text: link
+                - text: .
+              - listitem [ref=f133e95]:
+                - text: "GitHub repo with training code:"
+                - link "link (opens in a new tab)" [ref=f133e96] [cursor=pointer]:
+                  - /url: https://github.com/selimsef/kaggle-identify-contrails-4th/
+                  - text: link
+                - text: .
+          - generic [ref=f133e97]:
+            - generic [ref=f133e98]:
+              - text: Authors
+              - generic [ref=f133e99]:
+                - link "Ivan Panshin's profile" [ref=f133e100] [cursor=pointer]:
+                  - /url: /ivanpan
+                  - generic "Ivan Panshin" [ref=f133e101]
+                - generic [ref=f133e105]:
+                  - link "Ivan Panshin" [ref=f133e106] [cursor=pointer]:
+                    - /url: /ivanpan
+                  - paragraph [ref=f133e107]: ivanpan
+              - generic [ref=f133e108]:
+                - link "MPWARE's profile" [ref=f133e109] [cursor=pointer]:
+                  - /url: /mpware
+                  - generic "MPWARE" [ref=f133e110]
+                - generic [ref=f133e114]:
+                  - link "MPWARE" [ref=f133e115] [cursor=pointer]:
+                    - /url: /mpware
+                  - paragraph [ref=f133e116]: mpware
+              - generic [ref=f133e117]:
+                - link "Selim Seferbekov's profile" [ref=f133e118] [cursor=pointer]:
+                  - /url: /selimsef
+                  - generic "Selim Seferbekov" [ref=f133e119]
+                - generic [ref=f133e123]:
+                  - link "Selim Seferbekov" [ref=f133e124] [cursor=pointer]:
+                    - /url: /selimsef
+                  - paragraph [ref=f133e125]: selimsef
+            - separator [ref=f133e126]
+            - generic [ref=f133e127]:
+              - generic [ref=f133e128]:
+                - button "Upvote" [ref=f133e129] [cursor=pointer]:
+                  - generic [ref=f133e130]: arrow_drop_up
+                - button "18 votes" [ref=f133e131] [cursor=pointer]: "18"
+              - button "Share" [ref=f133e132] [cursor=pointer]
+              - button "Writeup actions" [ref=f133e134] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f133e135]
+        - paragraph [ref=f133e136]: Ivan Panshin, MPWARE, Selim Seferbekov. 4th place solution. https://www.kaggle.com/competitions/google-research-identify-contrails-reduce-global-warming/writeups/kdl-4th-place-solution. 2023. Kaggle
+        - separator [ref=f133e137]
+        - generic [ref=f133e138]:
+          - generic [ref=f133e140]:
+            - generic [ref=f133e141]:
+              - generic [aria-hidden] [ref=f133e142]: comment
+              - heading "8 Comments" [level=2] [ref=f133e144]
+            - generic [ref=f133e147]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f133e148] [cursor=pointer]:
+                - generic [ref=f133e149]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f133e151]:
+            - generic [ref=f133e152]:
+              - generic [ref=f133e156]:
+                - link "NewToAI_i's profile" [ref=f133e157] [cursor=pointer]:
+                  - /url: /newtoaii
+                  - generic "NewToAI_i" [ref=f133e158]
+                - generic [ref=f133e164]:
+                  - link [ref=f133e166] [cursor=pointer]:
+                    - /url: /newtoaii
+                    - heading "NewToAI_i" [level=3] [ref=f133e167]
+                  - paragraph [ref=f133e169]: Posted 3 years ago
+                - generic [ref=f133e171]:
+                  - generic [ref=f133e172]:
+                    - button "Upvote" [ref=f133e173] [cursor=pointer]:
+                      - generic [ref=f133e174]: arrow_drop_up
+                    - button "2 votes" [ref=f133e175] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f133e176] [cursor=pointer]: more_vert
+                - paragraph [ref=f133e180]:
+                  - text: Wow! what a laborious project! Congratulations
+                  - link "@ivanpan (opens in a new tab)" [ref=f133e181] [cursor=pointer]:
+                    - /url: /ivanpan
+                    - text: "@ivanpan"
+                  - text: Transformers seem to be very useful in various AI problems. Can you please suggest me a good source to learn them?
+                - button "Reply" [ref=f133e183] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f133e184]: reply
+                - generic [ref=f133e191]:
+                  - link "Ivan Panshin's profile" [ref=f133e192] [cursor=pointer]:
+                    - /url: /ivanpan
+                    - generic "Ivan Panshin" [ref=f133e193]
+                  - generic [ref=f133e199]:
+                    - generic [ref=f133e200]:
+                      - link [ref=f133e201] [cursor=pointer]:
+                        - /url: /ivanpan
+                        - heading "Ivan Panshin" [level=3] [ref=f133e202]
+                      - paragraph [ref=f133e205]: Topic Author
+                    - generic [ref=f133e206]:
+                      - paragraph [ref=f133e207]: Posted 3 years ago
+                      - paragraph [ref=f133e209]: · 4th in this Competition
+                  - generic [ref=f133e211]:
+                    - generic [ref=f133e212]:
+                      - button "Upvote" [ref=f133e213] [cursor=pointer]:
+                        - generic [ref=f133e214]: arrow_drop_up
+                      - button "2 votes" [ref=f133e215] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f133e216] [cursor=pointer]: more_vert
+                  - generic [ref=f133e219]:
+                    - paragraph [ref=f133e220]:
+                      - text: Sure. The main idea that you should understand before diving into any transformers (whether tailored for Computer Vision or NLP or anything else) is attention mechanism that was proposed (or at least popularized) in
+                      - link "this paper (opens in a new tab)" [ref=f133e221] [cursor=pointer]:
+                        - /url: https://arxiv.org/abs/1706.03762
+                        - text: this paper
+                      - text: .
+                    - paragraph [ref=f133e222]:
+                      - text: I heavily recommend
+                      - link "this article (opens in a new tab)" [ref=f133e223] [cursor=pointer]:
+                        - /url: http://jalammar.github.io/illustrated-transformer/
+                        - text: this article
+                      - text: that explains it the best.
+                    - paragraph [ref=f133e224]:
+                      - text: After you're done with the fundamentals, just google "TRANSFORMER_NAME explained medium" to understand any particular architecture. For implementations - look either at
+                      - link "timm (opens in a new tab)" [ref=f133e225] [cursor=pointer]:
+                        - /url: https://github.com/huggingface/pytorch-image-models
+                        - text: timm
+                      - text: or
+                      - link "HuggingFace (opens in a new tab)" [ref=f133e226] [cursor=pointer]:
+                        - /url: http://huggingface.co/
+                        - text: HuggingFace
+                      - text: .
+                    - paragraph [ref=f133e227]: To give you pointers, for NLP check out BERT, T5 and GPT models. For CV - ViT and Swin.
+                  - button "Reply" [ref=f133e229] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f133e230]: reply
+                  - generic [ref=f133e237]:
+                    - link "NewToAI_i's profile" [ref=f133e238] [cursor=pointer]:
+                      - /url: /newtoaii
+                      - generic "NewToAI_i" [ref=f133e239]
+                    - generic [ref=f133e245]:
+                      - link [ref=f133e247] [cursor=pointer]:
+                        - /url: /newtoaii
+                        - heading "NewToAI_i" [level=3] [ref=f133e248]
+                      - paragraph [ref=f133e250]: Posted 3 years ago
+                    - generic [ref=f133e252]:
+                      - generic [ref=f133e253]:
+                        - button "Upvote" [ref=f133e254] [cursor=pointer]:
+                          - generic [ref=f133e255]: arrow_drop_up
+                        - button "1 votes" [ref=f133e256] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f133e257] [cursor=pointer]: more_vert
+                    - paragraph [ref=f133e261]: Thanks a lot. you really helped me🙏
+                    - button "Reply" [ref=f133e263] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f133e264]: reply
+              - separator [ref=f133e266]
+            - generic [ref=f133e267]:
+              - generic [ref=f133e271]:
+                - link "delai50's profile" [ref=f133e272] [cursor=pointer]:
+                  - /url: /delai50
+                  - generic "delai50" [ref=f133e273]
+                - generic [ref=f133e279]:
+                  - link [ref=f133e281] [cursor=pointer]:
+                    - /url: /delai50
+                    - heading "delai50" [level=3] [ref=f133e282]
+                  - generic [ref=f133e283]:
+                    - paragraph [ref=f133e284]: Posted 3 years ago
+                    - paragraph [ref=f133e286]: · 30th in this Competition
+                - generic [ref=f133e288]:
+                  - generic [ref=f133e289]:
+                    - button "Upvote" [ref=f133e290] [cursor=pointer]:
+                      - generic [ref=f133e291]: arrow_drop_up
+                    - button "1 votes" [ref=f133e292] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f133e293] [cursor=pointer]: more_vert
+                - generic [ref=f133e296]:
+                  - paragraph [ref=f133e297]: Congratulations and thanks for sharing, it is a very impressive result, and even more w/o correcting the labels and using the mean of annotations.
+                  - paragraph [ref=f133e298]: In this case, what would be the advantage of doing pseudolabeling using folds (as you did) vs doing pseudolabeling using all training data at once (i.e. train the 3 models with all available 4th slice training data to predict the 5-8 slices)?
+                - button "Reply" [ref=f133e300] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f133e301]: reply
+                - generic [ref=f133e308]:
+                  - link "Selim Seferbekov's profile" [ref=f133e309] [cursor=pointer]:
+                    - /url: /selimsef
+                    - generic "Selim Seferbekov" [ref=f133e310]
+                  - generic [ref=f133e316]:
+                    - link [ref=f133e318] [cursor=pointer]:
+                      - /url: /selimsef
+                      - heading "Selim Seferbekov" [level=3] [ref=f133e319]
+                    - generic [ref=f133e320]:
+                      - paragraph [ref=f133e321]: Posted 3 years ago
+                      - paragraph [ref=f133e323]: · 4th in this Competition
+                  - generic [ref=f133e325]:
+                    - generic [ref=f133e326]:
+                      - button "Upvote" [ref=f133e327] [cursor=pointer]:
+                        - generic [ref=f133e328]: arrow_drop_up
+                      - button "4 votes" [ref=f133e329] [cursor=pointer]: "4"
+                    - button "More Options for this Comment" [ref=f133e330] [cursor=pointer]: more_vert
+                  - paragraph [ref=f133e334]: With OOF one can run a few rounds of pseudolabeling. Otherwise confirmation bias will lead to zero improvements after the 1st round.
+                  - button "Reply" [ref=f133e336] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f133e337]: reply
+                  - generic [ref=f133e339]:
+                    - generic [ref=f133e344]:
+                      - link "Man of the year's profile" [ref=f133e345] [cursor=pointer]:
+                        - /url: /manwithaflower
+                        - generic "Man of the year" [ref=f133e346]
+                      - generic [ref=f133e352]:
+                        - link [ref=f133e354] [cursor=pointer]:
+                          - /url: /manwithaflower
+                          - heading "Man of the year" [level=3] [ref=f133e355]
+                        - generic [ref=f133e356]:
+                          - paragraph [ref=f133e357]: Posted 3 years ago
+                          - paragraph [ref=f133e359]: · 92nd in this Competition
+                      - generic [ref=f133e361]:
+                        - generic [ref=f133e362]:
+                          - button "Upvote" [ref=f133e363] [cursor=pointer]:
+                            - generic [ref=f133e364]: arrow_drop_up
+                          - button "0 votes" [ref=f133e365] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f133e366] [cursor=pointer]: more_vert
+                      - paragraph [ref=f133e370]:
+                        - link "@selimsef (opens in a new tab)" [ref=f133e371] [cursor=pointer]:
+                          - /url: /selimsef
+                          - text: "@selimsef"
+                        - text: could you clarify the thing about the OOF please? Am I correct, that you firstly train the model on 3 folds, leaving the 4th fold for the validation? Then you do pseudo. Thereafter you train models again on the previous 3 folds+pseudo. And then you are doing pseudo again (the 2nd round)? So basically, do you leave the same fold for the validation each time?
+                      - button "Reply" [ref=f133e373] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f133e374]: reply
+                    - generic [ref=f133e380]:
+                      - link "Selim Seferbekov's profile" [ref=f133e381] [cursor=pointer]:
+                        - /url: /selimsef
+                        - generic "Selim Seferbekov" [ref=f133e382]
+                      - generic [ref=f133e388]:
+                        - link [ref=f133e390] [cursor=pointer]:
+                          - /url: /selimsef
+                          - heading "Selim Seferbekov" [level=3] [ref=f133e391]
+                        - generic [ref=f133e392]:
+                          - paragraph [ref=f133e393]: Posted 3 years ago
+                          - paragraph [ref=f133e395]: · 4th in this Competition
+                      - generic [ref=f133e397]:
+                        - generic [ref=f133e398]:
+                          - button "Upvote" [ref=f133e399] [cursor=pointer]:
+                            - generic [ref=f133e400]: arrow_drop_up
+                          - button "1 votes" [ref=f133e401] [cursor=pointer]: "1"
+                        - button "More Options for this Comment" [ref=f133e402] [cursor=pointer]: more_vert
+                      - paragraph [ref=f133e406]: Generally, it's crucial to make out-of-fold (OOF) predictions at each stage (standard k-fold approach). That's the only requirement in this process. So it will work even if you train with 3-4-5-6-7 folds in 5 stage pseudo it will work as well.
+                      - button "Reply" [ref=f133e408] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f133e409]: reply
+              - separator [ref=f133e411]
+            - generic [ref=f133e412]:
+              - generic [ref=f133e416]:
+                - link "kongweihao's profile" [ref=f133e417] [cursor=pointer]:
+                  - /url: /kongweihao
+                  - generic "kongweihao" [ref=f133e418]
+                - generic [ref=f133e424]:
+                  - link [ref=f133e426] [cursor=pointer]:
+                    - /url: /kongweihao
+                    - heading "kongweihao" [level=3] [ref=f133e427]
+                  - generic [ref=f133e428]:
+                    - paragraph [ref=f133e429]: Posted 3 years ago
+                    - paragraph [ref=f133e431]: · 332nd in this Competition
+                - generic [ref=f133e433]:
+                  - generic [ref=f133e434]:
+                    - button "Upvote" [ref=f133e435] [cursor=pointer]:
+                      - generic [ref=f133e436]: arrow_drop_up
+                    - button "0 votes" [ref=f133e437] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f133e438] [cursor=pointer]: more_vert
+                - generic [ref=f133e441]:
+                  - paragraph [ref=f133e442]: "I'm sorry to ask three very novice questions:"
+                  - list [ref=f133e443]:
+                    - listitem [ref=f133e444]: Is TTA only used during the testing phase? If so, what needs to be done during the validation phase?
+                    - listitem [ref=f133e445]: Where does the data from the pseudo label stage come from? What is the confidence level of the pseudo label to be used? And what does OOF in the picture mean?
+                    - listitem [ref=f133e446]: How did you find hyperparameters such as Composite loss and backbone? Did you use some automl tools? If so, which tool are you using?
+                  - paragraph [ref=f133e447]: Thank you very much, if you can answer
+                - button "Reply" [ref=f133e449] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f133e450]: reply
+              - separator [ref=f133e452]
+            - generic [ref=f133e453]:
+              - generic [ref=f133e457]:
+                - link "Arvind (Yetirajan) Narayanan Iyengar's profile" [ref=f133e458] [cursor=pointer]:
+                  - /url: /arviinndn
+                  - generic "Arvind (Yetirajan) Narayanan Iyengar" [ref=f133e459]
+                - generic [ref=f133e465]:
+                  - link [ref=f133e467] [cursor=pointer]:
+                    - /url: /arviinndn
+                    - heading "Arvind (Yetirajan) Narayanan Iyengar" [level=3] [ref=f133e468]
+                  - paragraph [ref=f133e470]: Posted 3 years ago
+                - generic [ref=f133e472]:
+                  - generic [ref=f133e473]:
+                    - button "Upvote" [ref=f133e474] [cursor=pointer]:
+                      - generic [ref=f133e475]: arrow_drop_up
+                    - button "0 votes" [ref=f133e476] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f133e477] [cursor=pointer]: more_vert
+                - paragraph [ref=f133e481]:
+                  - text: Wow very complex and great work
+                  - link "@ivanpan (opens in a new tab)" [ref=f133e482] [cursor=pointer]:
+                    - /url: /ivanpan
+                    - text: "@ivanpan"
+                  - text: "!"
+                - button "Reply" [ref=f133e484] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f133e485]: reply
+              - separator [ref=f133e487]
+            - generic [ref=f133e488]:
+              - paragraph [ref=f133e494]: This comment has been deleted.
+              - separator [ref=f133e495]
+            - paragraph [ref=f133e502]: This comment has been deleted.
+  - alert [ref=f133e505]

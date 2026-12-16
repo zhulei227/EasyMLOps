@@ -1,0 +1,315 @@
+- generic [ref=f122e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f122e3]:
+    - generic [ref=f122e5]:
+      - button "Navigation menu" [ref=f122e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f122e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f122e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f122e14]:
+      - link [ref=f122e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fpredict-ai-model-runtime%2Fwriteups%2Fri-ethan-4th-simple-mlp-solution
+        - button "Login" [ref=f122e16]
+      - link [ref=f122e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fpredict-ai-model-runtime%2Fwriteups%2Fri-ethan-4th-simple-mlp-solution
+        - button "Sign Up" [ref=f122e19]
+  - main [ref=f122e21]:
+    - generic [ref=f122e23]:
+      - generic [ref=f122e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f122e25]:
+        - link "Learn more" [ref=f122e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f122e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f122e29]:
+      - generic [ref=f122e31]: 4th simple mlp solution — Google - Fast or Slow? Predict AI Model Runtime
+      - separator [ref=f122e32]
+      - generic [ref=f122e34]:
+        - generic [ref=f122e35]:
+          - heading "4th simple mlp solution" [level=1] [ref=f122e36]
+          - generic [ref=f122e37]:
+            - link [ref=f122e38] [cursor=pointer]:
+              - /url: /competitions/predict-ai-model-runtime
+              - paragraph [ref=f122e40]: Google - Fast or Slow? Predict AI Model Runtime
+            - paragraph [ref=f122e41]: Solution Writeup · 4th place · Nov 20, 2023
+        - separator [ref=f122e43]
+        - generic [ref=f122e44]:
+          - generic [ref=f122e46]:
+            - paragraph [ref=f122e47]: "`class SimpleMLP(torch.nn.Module):"
+            - code [ref=f122e49]: "def __init__(self): super().__init__() self.embedding = torch.nn.Embedding(120,10) self.config_dense = torch.nn.Sequential(nn.Linear(128+8, 1024), nn.ReLU(), nn.Linear(1024, 128), nn.ReLU(), ) self.node_dense = torch.nn.Sequential(nn.Linear(12*2+20, 1024), nn.ReLU(), nn.Linear(1024, 128), nn.ReLU(), ) self.output=torch.nn.Sequential(nn.Linear(128*128+128, 1024), nn.ReLU(), nn.Linear(1024, 1), ) def forward(self,x_cfg,x_feat,x_op): x_feat=x_feat.squeeze() x_op=x_op.squeeze() x_op = self.embedding(x_op).reshape(-1,20) x_feat = torch.concat([x_feat,x_op],dim =1) x_feat = self.node_dense(x_feat) x_graph = x_feat.unsqueeze(0) x_graph = x_graph.repeat_interleave(len(x_cfg),dim=0) x_cfg = torch.concat([x_cfg,x_graph],axis=2) x_cfg = self.config_dense(x_cfg) x=(x_feat.T@x_cfg).reshape(len(x_cfg),-1) x_cfg_mean=x_cfg.mean(dim=1) x = torch.concat([x,x_cfg_mean],axis=1) x=self.output(x) x=torch.flatten(x) return x"
+            - paragraph [ref=f122e50]: "def load_data(row):"
+            - code [ref=f122e52]: "node_feat_index=[21,22,23,24,28, 101,102,103,104, 134,135,136, ] config_index=[0,1,2,6,7,8,12,13] data= dict(np.load(row.path)) X=data[\"node_feat\"][:,node_feat_index] node_feat=pd.DataFrame(X,columns=[\"fe%s\"% i for i in range(X.shape[1])]) node_feat[\"id\"]=range(len(node_feat)) node_feat_link=node_feat.copy() node_feat_link.columns=[i+\"_link\" for i in node_feat_link.columns] node_config_ids=pd.DataFrame({\"id\":data[\"node_config_ids\"],\"ind\":range(len(data[\"node_config_ids\"]))}) node_opcode=pd.DataFrame({\"id\":range(len(data[\"node_opcode\"])),\"node_opcode\":data[\"node_opcode\"]}) edge_index=pd.DataFrame(data[\"edge_index\"],columns=[\"id\",\"id_link\"]) edge_index=edge_index[edge_index.id.isin(data[\"node_config_ids\"])] edge_index=edge_index.merge(node_opcode,on=\"id\",how=\"left\").merge(node_opcode.rename(columns={\"id\":\"id_link\",\"node_opcode\":\"node_opcode_link\"}),on=\"id_link\",how=\"left\") edge_index=edge_index.merge(node_config_ids,on=\"id\",how=\"left\") edge_index=edge_index.merge(node_feat,on=\"id\",how=\"left\").merge(node_feat_link,on=\"id_link\",how=\"left\") all_features=[i for i in edge_index.columns if i not in ['id', 'id_link', 'node_opcode','node_opcode_link', 'ind']] node_feat_array=edge_index[all_features].values.astype(np.float32) node_config_feat=data[\"node_config_feat\"][:,:,config_index] node_opcode_array=edge_index[[\"node_opcode\",\"node_opcode_link\"]].values node_config_feat=node_config_feat[:,edge_index[\"ind\"].values,:] label=data[\"config_runtime\"].argsort().argsort()/len(data[\"config_runtime\"]) return {\"node_feat\":node_feat_array, #x_feat \"node_config_feat\":node_config_feat, #x_cfg \"node_opcode\":node_opcode_array, #x_op \"target\":label, \"config_runtime\":data[\"config_runtime\"], \"ind\":np.array(range(len(label))) }`"
+          - generic [ref=f122e53]:
+            - generic [ref=f122e54]:
+              - text: Authors
+              - generic [ref=f122e55]:
+                - link "Ethan's profile" [ref=f122e56] [cursor=pointer]:
+                  - /url: /chenxin1991
+                  - generic "Ethan" [ref=f122e57]
+                - generic [ref=f122e61]:
+                  - link "Ethan" [ref=f122e62] [cursor=pointer]:
+                    - /url: /chenxin1991
+                  - paragraph [ref=f122e63]: chenxin1991
+              - generic [ref=f122e64]:
+                - link "Rib~'s profile" [ref=f122e65] [cursor=pointer]:
+                  - /url: /dc5e964768ef56302a32
+                  - generic "Rib~" [ref=f122e66]
+                - generic [ref=f122e70]:
+                  - link "Rib~" [ref=f122e71] [cursor=pointer]:
+                    - /url: /dc5e964768ef56302a32
+                  - paragraph [ref=f122e72]: dc5e964768ef56302a32
+              - generic [ref=f122e73]:
+                - link "Ria~'s profile" [ref=f122e74] [cursor=pointer]:
+                  - /url: /emiria
+                  - generic "Ria~" [ref=f122e75]
+                - generic [ref=f122e79]:
+                  - link "Ria~" [ref=f122e80] [cursor=pointer]:
+                    - /url: /emiria
+                  - paragraph [ref=f122e81]: emiria
+            - separator [ref=f122e82]
+            - generic [ref=f122e83]:
+              - generic [ref=f122e84]:
+                - button "Upvote" [ref=f122e85] [cursor=pointer]:
+                  - generic [ref=f122e86]: arrow_drop_up
+                - button "25 votes" [ref=f122e87] [cursor=pointer]: "25"
+              - button "Share" [ref=f122e88] [cursor=pointer]
+              - button "Writeup actions" [ref=f122e90] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f122e91]
+        - paragraph [ref=f122e92]: Ethan, Rib~, Sakuya. 4th simple mlp solution. https://www.kaggle.com/competitions/predict-ai-model-runtime/writeups/ri-ethan-4th-simple-mlp-solution. 2023. Kaggle
+        - separator [ref=f122e93]
+        - generic [ref=f122e96]:
+          - img "thankYou" [ref=f122e98]
+          - generic [ref=f122e99]: "1"
+        - separator [ref=f122e100]
+        - generic [ref=f122e101]:
+          - generic [ref=f122e103]:
+            - generic [ref=f122e104]:
+              - generic [aria-hidden] [ref=f122e105]: comment
+              - heading "6 Comments" [level=2] [ref=f122e107]
+            - generic [ref=f122e110]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f122e111] [cursor=pointer]:
+                - generic [ref=f122e112]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f122e114]:
+            - generic [ref=f122e115]:
+              - generic [ref=f122e119]:
+                - link "narsil (jobs-in-data.com)'s profile" [ref=f122e120] [cursor=pointer]:
+                  - /url: /narsil
+                  - generic "narsil (jobs-in-data.com)" [ref=f122e121]
+                - generic [ref=f122e127]:
+                  - link [ref=f122e129] [cursor=pointer]:
+                    - /url: /narsil
+                    - heading "narsil (jobs-in-data.com)" [level=3] [ref=f122e130]
+                  - generic [ref=f122e131]:
+                    - paragraph [ref=f122e132]: Posted 3 years ago
+                    - paragraph [ref=f122e134]: · 474th in this Competition
+                - generic [ref=f122e136]:
+                  - generic [ref=f122e137]:
+                    - button "Upvote" [ref=f122e138] [cursor=pointer]:
+                      - generic [ref=f122e139]: arrow_drop_up
+                    - button "2 votes" [ref=f122e140] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f122e141] [cursor=pointer]: more_vert
+                - generic [ref=f122e144]:
+                  - paragraph [ref=f122e145]: Simple and beautiful. Excellent.
+                  - paragraph [ref=f122e146]: It is just so great to see you achieve great scores without "fancy" stuff - makes you think if it is really needed.
+                - button "Reply" [ref=f122e148] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f122e149]: reply
+              - separator [ref=f122e151]
+            - generic [ref=f122e152]:
+              - generic [ref=f122e156]:
+                - link "hengck23's profile" [ref=f122e157] [cursor=pointer]:
+                  - /url: /hengck23
+                  - generic "hengck23" [ref=f122e158]
+                - generic [ref=f122e164]:
+                  - link [ref=f122e166] [cursor=pointer]:
+                    - /url: /hengck23
+                    - heading "hengck23" [level=3] [ref=f122e167]
+                  - generic [ref=f122e168]:
+                    - paragraph [ref=f122e169]: Posted 3 years ago
+                    - paragraph [ref=f122e171]: · 6th in this Competition
+                - generic [ref=f122e173]:
+                  - generic [ref=f122e174]:
+                    - button "Upvote" [ref=f122e175] [cursor=pointer]:
+                      - generic [ref=f122e176]: arrow_drop_up
+                    - button "2 votes" [ref=f122e177] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f122e178] [cursor=pointer]: more_vert
+                - generic [ref=f122e181]:
+                  - paragraph [ref=f122e182]: surprise that MLP can work. good work!
+                  - paragraph [ref=f122e183]: but the paper claim that GNN performs better than MLP (which is used as a baseline)
+                - button "Reply" [ref=f122e185] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f122e186]: reply
+                - generic [ref=f122e193]:
+                  - link "Ermak's profile" [ref=f122e194] [cursor=pointer]:
+                    - /url: /yermvad
+                    - generic "Ermak" [ref=f122e195]
+                  - generic [ref=f122e201]:
+                    - link [ref=f122e203] [cursor=pointer]:
+                      - /url: /yermvad
+                      - heading "Ermak" [level=3] [ref=f122e204]
+                    - generic [ref=f122e205]:
+                      - paragraph [ref=f122e206]: Posted 3 years ago
+                      - paragraph [ref=f122e208]: · 202nd in this Competition
+                  - generic [ref=f122e210]:
+                    - generic [ref=f122e211]:
+                      - button "Upvote" [ref=f122e212] [cursor=pointer]:
+                        - generic [ref=f122e213]: arrow_drop_up
+                      - button "0 votes" [ref=f122e214] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f122e215] [cursor=pointer]: more_vert
+                  - paragraph [ref=f122e219]: What paper you're talking about? Still, it's most likely uses node level MLP, while this solution uses some sort of edge level MLP. Considering that some top solutions reduce graph to "1 node from configurable", edge MLP is not so different from them.
+                  - button "Reply" [ref=f122e221] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f122e222]: reply
+              - separator [ref=f122e224]
+            - generic [ref=f122e225]:
+              - generic [ref=f122e229]:
+                - link "tr's profile" [ref=f122e230] [cursor=pointer]:
+                  - /url: /thomasbfr
+                  - generic "tr" [ref=f122e231]
+                  - generic [aria-hidden] [ref=f122e236]: emoji_people
+                - generic [ref=f122e239]:
+                  - link [ref=f122e241] [cursor=pointer]:
+                    - /url: /thomasbfr
+                    - heading "tr" [level=3] [ref=f122e242]
+                  - generic [ref=f122e243]:
+                    - paragraph [ref=f122e244]: Posted 3 years ago
+                    - paragraph [ref=f122e246]: · 82nd in this Competition
+                - generic [ref=f122e248]:
+                  - generic [ref=f122e249]:
+                    - button "Upvote" [ref=f122e250] [cursor=pointer]:
+                      - generic [ref=f122e251]: arrow_drop_up
+                    - button "1 votes" [ref=f122e252] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f122e253] [cursor=pointer]: more_vert
+                - paragraph [ref=f122e257]: "very cool to pull this off with just an MLP. well done! Did you have to experiment much with the architecture? I wonder if you could share your thought process a bit more: how did you pick these feats? did you start with MLP as a \"start simple\" approach or was there another reason you dropped the GNNs?"
+                - button "Reply" [ref=f122e259] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f122e260]: reply
+              - separator [ref=f122e262]
+            - generic [ref=f122e263]:
+              - generic [ref=f122e267]:
+                - link "belgraviton's profile" [ref=f122e268] [cursor=pointer]:
+                  - /url: /belgraviton
+                  - generic "belgraviton" [ref=f122e269]
+                - generic [ref=f122e275]:
+                  - link [ref=f122e277] [cursor=pointer]:
+                    - /url: /belgraviton
+                    - heading "belgraviton" [level=3] [ref=f122e278]
+                  - generic [ref=f122e279]:
+                    - paragraph [ref=f122e280]: Posted 3 years ago
+                    - paragraph [ref=f122e282]: · 53rd in this Competition
+                - generic [ref=f122e284]:
+                  - generic [ref=f122e285]:
+                    - button "Upvote" [ref=f122e286] [cursor=pointer]:
+                      - generic [ref=f122e287]: arrow_drop_up
+                    - button "0 votes" [ref=f122e288] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f122e289] [cursor=pointer]: more_vert
+                - paragraph [ref=f122e293]:
+                  - text: How do you shrink node features to 12 values? In my
+                  - link "solution (opens in a new tab)" [ref=f122e294] [cursor=pointer]:
+                    - /url: https://www.kaggle.com/competitions/predict-ai-model-runtime/discussion/457873
+                    - text: solution
+                  - text: ", I have been able to squeeze data into 40 values based on data statistics."
+                - button "Reply" [ref=f122e296] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f122e297]: reply
+              - separator [ref=f122e299]
+            - generic [ref=f122e304]:
+              - link "Ermak's profile" [ref=f122e305] [cursor=pointer]:
+                - /url: /yermvad
+                - generic "Ermak" [ref=f122e306]
+              - generic [ref=f122e312]:
+                - link [ref=f122e314] [cursor=pointer]:
+                  - /url: /yermvad
+                  - heading "Ermak" [level=3] [ref=f122e315]
+                - generic [ref=f122e316]:
+                  - paragraph [ref=f122e317]: Posted 3 years ago
+                  - paragraph [ref=f122e319]: · 202nd in this Competition
+              - generic [ref=f122e321]:
+                - generic [ref=f122e322]:
+                  - button "Upvote" [ref=f122e323] [cursor=pointer]:
+                    - generic [ref=f122e324]: arrow_drop_up
+                  - button "0 votes" [ref=f122e325] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f122e326] [cursor=pointer]: more_vert
+              - paragraph [ref=f122e330]:
+                - text: Awesome solution. I was wondering if you've tried using bi-directional edges? Like,
+                - code [ref=f122e331]: edge_index.id.isin(data["node_config_ids"]
+                - text: reduce connections to direct, but there are back connections
+                - code [ref=f122e332]: edge_index.id_link.isin(data["node_config_ids"]
+                - text: that can be useful too.
+              - button "Reply" [ref=f122e334] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f122e335]: reply
+  - alert [ref=f122e339]

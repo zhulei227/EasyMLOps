@@ -1,0 +1,372 @@
+- generic [ref=f139e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f139e3]:
+    - generic [ref=f139e5]:
+      - button "Navigation menu" [ref=f139e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f139e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f139e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f139e14]:
+      - link [ref=f139e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fgendered-pronoun-resolution%2Fwriteups%2Fjustin-yang-4th-place-solution-overview
+        - button "Login" [ref=f139e16]
+      - link [ref=f139e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fgendered-pronoun-resolution%2Fwriteups%2Fjustin-yang-4th-place-solution-overview
+        - button "Sign Up" [ref=f139e19]
+  - main [ref=f139e21]:
+    - generic [ref=f139e23]:
+      - generic [ref=f139e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f139e25]:
+        - link "Learn more" [ref=f139e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f139e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f139e29]:
+      - generic [ref=f139e31]: 4th place solution overview — Gendered Pronoun Resolution
+      - separator [ref=f139e32]
+      - generic [ref=f139e34]:
+        - generic [ref=f139e35]:
+          - heading "4th place solution overview" [level=1] [ref=f139e36]
+          - generic [ref=f139e37]:
+            - link [ref=f139e38] [cursor=pointer]:
+              - /url: /competitions/gendered-pronoun-resolution
+              - paragraph [ref=f139e40]: Gendered Pronoun Resolution
+            - paragraph [ref=f139e41]: Solution Writeup · 4th place · May 4, 2019
+        - separator [ref=f139e43]
+        - generic [ref=f139e44]:
+          - generic [ref=f139e46]:
+            - paragraph [ref=f139e47]: Congratulation to all the winners and thanks to Google AI for hosting the competition. I have learned a lot through the awesome Kaggle community.
+            - paragraph [ref=f139e48]: Here is a brief overview of my solution. Since I joined this competition at a late stage, my solution does not involve BERT fine-tuning or data augmentation. What I have done was based on three observations.
+            - heading "1. Input Dropout" [level=2] [ref=f139e49]
+            - paragraph [ref=f139e50]: I've played with BERT in other tasks where I found there are some redundancies in BERT vector. Even though we only use a small portion (like 50%) of the BERT vector, we still can get desirable performance.
+            - paragraph [ref=f139e51]: Based on this observation, I placed a dropout with a large rate just after the input layer, which can be considered as a kind of model boosting, just like training several prototypes with subsets that are randomly sampled from the BERT vector.
+            - heading "2. Word Encoder" [level=2] [ref=f139e52]
+            - paragraph [ref=f139e53]: As I mentioned in section 1, it might not be suitable to use the output directly because of redundancies. Therefore I use a word encoder to down-project the BERT vector into a lower-dimensional space where I can extract task-related features efficiently.
+            - paragraph [ref=f139e54]: The word encoder is a simple affine transformation with SELU activation and it is shared for A, B, and P. I have tried to design the word encoder for names and pronouns independently or make the word encoder deeper with highway transformations but all of them results in overfitting.
+            - paragraph [ref=f139e55]: This idea is also inspired by the multi-head transformation. I have implemented a multi-head NLI encoder but it only improved the performance by ~0.0005 and took much computation time. So maybe a single head is good enough for this task.
+            - heading "3. Answer selection using NLI architectures" [level=2] [ref=f139e56]
+            - paragraph [ref=f139e57]: "I consider this task a sub-task of answer selection. Given queries A, B, and an answer P, we can model the relations between queries and answers with heuristic interaction:"
+            - code [ref=f139e59]: I(Q, A) = [[Q; A], Q - A, Q * A]
+            - paragraph [ref=f139e60]:
+              - text: and then extract features from the interaction vector
+              - code [ref=f139e61]: I(Q, A)
+              - text: "with a siamese encoder. The overall architecture would be like this:"
+            - paragraph [ref=f139e62]:
+              - img "Model"
+            - paragraph [ref=f139e63]: "Finally, here is a simple performacne report of my models:"
+            - table [ref=f139e64]:
+              - rowgroup [ref=f139e65]:
+                - row [ref=f139e66]:
+                  - columnheader "Model" [ref=f139e67]
+                  - columnheader "5 fold CV on Stage 1" [ref=f139e68]
+              - rowgroup [ref=f139e69]:
+                - row [ref=f139e70]:
+                  - cell "Base BERT" [ref=f139e71]
+                  - cell "0.50" [ref=f139e72]
+                - row [ref=f139e73]:
+                  - cell "Base BERT + input dropout" [ref=f139e74]
+                  - cell "0.45" [ref=f139e75]
+                - row [ref=f139e76]:
+                  - cell "Base BERT + input dropout + NLI" [ref=f139e77]
+                  - cell "0.43" [ref=f139e78]
+                - row [ref=f139e79]:
+                  - cell "Base BERT + all" [ref=f139e80]
+                  - cell "0.39" [ref=f139e81]
+                - row [ref=f139e82]:
+                  - cell "Large BERT + input dropout" [ref=f139e83]
+                  - cell "0.39" [ref=f139e84]
+                - row [ref=f139e85]:
+                  - cell "Large BERT + all" [ref=f139e86]
+                  - cell "0.32" [ref=f139e87]
+                - row [ref=f139e88]:
+                  - cell "Ensemble of Base BERT and Large BERT" [ref=f139e89]
+                  - cell "0.30" [ref=f139e90]
+            - paragraph [ref=f139e91]: I will make my whole repository public after cleaning up some messy things. Since I am occupied by certain exams currently, it might be updated a week later.
+            - list [ref=f139e92]:
+              - listitem [ref=f139e93]:
+                - text: "Updated:"
+                - link "Github repository (opens in a new tab)" [ref=f139e94] [cursor=pointer]:
+                  - /url: https://github.com/zake7749/Fill-the-GAP
+                  - text: Github repository
+                - text: ", the code is still under cleaning."
+          - generic [ref=f139e95]:
+            - generic [ref=f139e96]:
+              - text: Author
+              - generic [ref=f139e97]:
+                - link "Justin Yang's profile" [ref=f139e98] [cursor=pointer]:
+                  - /url: /zake7749
+                  - generic "Justin Yang" [ref=f139e99]
+                - generic [ref=f139e103]:
+                  - link "Justin Yang" [ref=f139e104] [cursor=pointer]:
+                    - /url: /zake7749
+                  - paragraph [ref=f139e105]: zake7749
+            - separator [ref=f139e106]
+            - generic [ref=f139e107]:
+              - generic [ref=f139e108]:
+                - button "Upvote" [ref=f139e109] [cursor=pointer]:
+                  - generic [ref=f139e110]: arrow_drop_up
+                - button "17 votes" [ref=f139e111] [cursor=pointer]: "17"
+              - button "Share" [ref=f139e112] [cursor=pointer]
+              - button "Writeup actions" [ref=f139e114] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f139e115]
+        - paragraph [ref=f139e116]: Justin Yang. 4th place solution overview. https://www.kaggle.com/competitions/gendered-pronoun-resolution/writeups/justin-yang-4th-place-solution-overview. 2019. Kaggle
+        - separator [ref=f139e117]
+        - generic [ref=f139e118]:
+          - generic [ref=f139e120]:
+            - generic [ref=f139e121]:
+              - generic [aria-hidden] [ref=f139e122]: comment
+              - heading "8 Comments" [level=2] [ref=f139e124]
+            - generic [ref=f139e127]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f139e128] [cursor=pointer]:
+                - generic [ref=f139e129]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f139e131]:
+            - generic [ref=f139e132]:
+              - generic [ref=f139e136]:
+                - link "Dimitris Phoenix's profile" [ref=f139e137] [cursor=pointer]:
+                  - /url: /dimitrisb
+                  - generic "Dimitris Phoenix" [ref=f139e138]
+                - generic [ref=f139e144]:
+                  - link [ref=f139e146] [cursor=pointer]:
+                    - /url: /dimitrisb
+                    - heading "Dimitris Phoenix" [level=3] [ref=f139e147]
+                  - paragraph [ref=f139e149]: Posted 7 years ago
+                - generic [ref=f139e151]:
+                  - generic [ref=f139e152]:
+                    - button "Upvote" [ref=f139e153] [cursor=pointer]:
+                      - generic [ref=f139e154]: arrow_drop_up
+                    - button "0 votes" [ref=f139e155] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f139e156] [cursor=pointer]: more_vert
+                - paragraph [ref=f139e160]: Congratulations!
+                - button "Reply" [ref=f139e162] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f139e163]: reply
+              - separator [ref=f139e165]
+            - generic [ref=f139e166]:
+              - generic [ref=f139e170]:
+                - link "Jiahao Huang's profile" [ref=f139e171] [cursor=pointer]:
+                  - /url: /tswhen
+                  - generic "Jiahao Huang" [ref=f139e172]
+                - generic [ref=f139e178]:
+                  - link [ref=f139e180] [cursor=pointer]:
+                    - /url: /tswhen
+                    - heading "Jiahao Huang" [level=3] [ref=f139e181]
+                  - paragraph [ref=f139e183]: Posted 8 years ago
+                - generic [ref=f139e185]:
+                  - generic [ref=f139e186]:
+                    - button "Upvote" [ref=f139e187] [cursor=pointer]:
+                      - generic [ref=f139e188]: arrow_drop_up
+                    - button "0 votes" [ref=f139e189] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f139e190] [cursor=pointer]: more_vert
+                - paragraph [ref=f139e194]: Congratulations! I hope to learn some details from your paper. Can you share your paper with me?
+                - button "Reply" [ref=f139e196] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f139e197]: reply
+              - separator [ref=f139e199]
+            - generic [ref=f139e200]:
+              - generic [ref=f139e204]:
+                - link "Xinyu's profile" [ref=f139e205] [cursor=pointer]:
+                  - /url: /wxytalent
+                  - generic "Xinyu" [ref=f139e206]
+                - generic [ref=f139e212]:
+                  - link [ref=f139e214] [cursor=pointer]:
+                    - /url: /wxytalent
+                    - heading "Xinyu" [level=3] [ref=f139e215]
+                  - generic [ref=f139e216]:
+                    - paragraph [ref=f139e217]: Posted 8 years ago
+                    - paragraph [ref=f139e219]: · 24th in this Competition
+                - generic [ref=f139e221]:
+                  - generic [ref=f139e222]:
+                    - button "Upvote" [ref=f139e223] [cursor=pointer]:
+                      - generic [ref=f139e224]: arrow_drop_up
+                    - button "0 votes" [ref=f139e225] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f139e226] [cursor=pointer]: more_vert
+                - paragraph [ref=f139e230]: Congratulations! I also did Input Dropout, similar to yours. So I assume the improvement mainly comes from NLI architectures?
+                - button "Reply" [ref=f139e232] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f139e233]: reply
+                - generic [ref=f139e240]:
+                  - link "Justin Yang's profile" [ref=f139e241] [cursor=pointer]:
+                    - /url: /zake7749
+                    - generic "Justin Yang" [ref=f139e242]
+                  - generic [ref=f139e248]:
+                    - generic [ref=f139e249]:
+                      - link [ref=f139e250] [cursor=pointer]:
+                        - /url: /zake7749
+                        - heading "Justin Yang" [level=3] [ref=f139e251]
+                      - paragraph [ref=f139e254]: Topic Author
+                    - generic [ref=f139e255]:
+                      - paragraph [ref=f139e256]: Posted 8 years ago
+                      - paragraph [ref=f139e258]: · 4th in this Competition
+                  - generic [ref=f139e260]:
+                    - generic [ref=f139e261]:
+                      - button "Upvote" [ref=f139e262] [cursor=pointer]:
+                        - generic [ref=f139e263]: arrow_drop_up
+                      - button "0 votes" [ref=f139e264] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f139e265] [cursor=pointer]: more_vert
+                  - paragraph [ref=f139e269]: Thanks. I think so, because the common practice based on concatenation was too shallow to propagate the information across inputs efficiently.
+                  - button "Reply" [ref=f139e271] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f139e272]: reply
+              - separator [ref=f139e274]
+            - generic [ref=f139e275]:
+              - generic [ref=f139e279]:
+                - link "Tania J's profile" [ref=f139e280] [cursor=pointer]:
+                  - /url: /taniaj
+                  - generic "Tania J" [ref=f139e281]
+                - generic [ref=f139e287]:
+                  - link [ref=f139e289] [cursor=pointer]:
+                    - /url: /taniaj
+                    - heading "Tania J" [level=3] [ref=f139e290]
+                  - generic [ref=f139e291]:
+                    - paragraph [ref=f139e292]: Posted 8 years ago
+                    - paragraph [ref=f139e294]: · 26th in this Competition
+                - generic [ref=f139e296]:
+                  - generic [ref=f139e297]:
+                    - button "Upvote" [ref=f139e298] [cursor=pointer]:
+                      - generic [ref=f139e299]: arrow_drop_up
+                    - button "0 votes" [ref=f139e300] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f139e301] [cursor=pointer]: more_vert
+                - paragraph [ref=f139e305]: Congratulations on the gold! I am looking forward to learning from your full code.
+                - button "Reply" [ref=f139e307] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f139e308]: reply
+                - generic [ref=f139e315]:
+                  - link "Justin Yang's profile" [ref=f139e316] [cursor=pointer]:
+                    - /url: /zake7749
+                    - generic "Justin Yang" [ref=f139e317]
+                  - generic [ref=f139e323]:
+                    - generic [ref=f139e324]:
+                      - link [ref=f139e325] [cursor=pointer]:
+                        - /url: /zake7749
+                        - heading "Justin Yang" [level=3] [ref=f139e326]
+                      - paragraph [ref=f139e329]: Topic Author
+                    - generic [ref=f139e330]:
+                      - paragraph [ref=f139e331]: Posted 8 years ago
+                      - paragraph [ref=f139e333]: · 4th in this Competition
+                  - generic [ref=f139e335]:
+                    - generic [ref=f139e336]:
+                      - button "Upvote" [ref=f139e337] [cursor=pointer]:
+                        - generic [ref=f139e338]: arrow_drop_up
+                      - button "1 votes" [ref=f139e339] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f139e340] [cursor=pointer]: more_vert
+                  - paragraph [ref=f139e344]: Thanks. I will update my code this Saturday.
+                  - button "Reply" [ref=f139e346] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f139e347]: reply
+              - separator [ref=f139e349]
+            - generic [ref=f139e354]:
+              - link "Yury Kashnitsky's profile" [ref=f139e355] [cursor=pointer]:
+                - /url: /kashnitsky
+                - generic "Yury Kashnitsky" [ref=f139e356]
+              - generic [ref=f139e362]:
+                - link [ref=f139e364] [cursor=pointer]:
+                  - /url: /kashnitsky
+                  - heading "Yury Kashnitsky" [level=3] [ref=f139e365]
+                - generic [ref=f139e366]:
+                  - paragraph [ref=f139e367]: Posted 8 years ago
+                  - paragraph [ref=f139e369]: · 22nd in this Competition
+              - generic [ref=f139e371]:
+                - generic [ref=f139e372]:
+                  - button "Upvote" [ref=f139e373] [cursor=pointer]:
+                    - generic [ref=f139e374]: arrow_drop_up
+                  - button "0 votes" [ref=f139e375] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f139e376] [cursor=pointer]: more_vert
+              - paragraph [ref=f139e380]: Thanks for your summary! Nice to see that you can climb so far without additional data or augmentations.
+              - button "Reply" [ref=f139e382] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f139e383]: reply
+              - generic [ref=f139e390]:
+                - link "Justin Yang's profile" [ref=f139e391] [cursor=pointer]:
+                  - /url: /zake7749
+                  - generic "Justin Yang" [ref=f139e392]
+                - generic [ref=f139e398]:
+                  - generic [ref=f139e399]:
+                    - link [ref=f139e400] [cursor=pointer]:
+                      - /url: /zake7749
+                      - heading "Justin Yang" [level=3] [ref=f139e401]
+                    - paragraph [ref=f139e404]: Topic Author
+                  - generic [ref=f139e405]:
+                    - paragraph [ref=f139e406]: Posted 8 years ago
+                    - paragraph [ref=f139e408]: · 4th in this Competition
+                - generic [ref=f139e410]:
+                  - generic [ref=f139e411]:
+                    - button "Upvote" [ref=f139e412] [cursor=pointer]:
+                      - generic [ref=f139e413]: arrow_drop_up
+                    - button "1 votes" [ref=f139e414] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f139e415] [cursor=pointer]: more_vert
+                - paragraph [ref=f139e419]: I also would like to thank you for the selfless contributions. They are really impressive.
+                - button "Reply" [ref=f139e421] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f139e422]: reply
+  - alert [ref=f139e426]

@@ -1,0 +1,616 @@
+- generic [ref=f173e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f173e3]:
+    - generic [ref=f173e5]:
+      - button "Navigation menu" [ref=f173e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f173e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f173e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f173e14]:
+      - link [ref=f173e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fprudential-life-insurance-assessment%2Fwriteups%2Fqingchen-solution-and-experience-sharing-4th-place
+        - button "Login" [ref=f173e16]
+      - link [ref=f173e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fprudential-life-insurance-assessment%2Fwriteups%2Fqingchen-solution-and-experience-sharing-4th-place
+        - button "Sign Up" [ref=f173e19]
+  - main [ref=f173e21]:
+    - generic [ref=f173e23]:
+      - generic [ref=f173e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f173e25]:
+        - link "Learn more" [ref=f173e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f173e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f173e29]:
+      - generic [ref=f173e31]: Solution and experience sharing - 4th place (should have been 2nd) — Prudential Life Insurance Assessment
+      - separator [ref=f173e32]
+      - generic [ref=f173e34]:
+        - generic [ref=f173e35]:
+          - heading "Solution and experience sharing - 4th place (should have been 2nd)" [level=1] [ref=f173e36]
+          - generic [ref=f173e37]:
+            - link [ref=f173e38] [cursor=pointer]:
+              - /url: /competitions/prudential-life-insurance-assessment
+              - paragraph [ref=f173e40]: Prudential Life Insurance Assessment
+            - paragraph [ref=f173e41]: Solution Writeup · 4th place
+        - separator [ref=f173e43]
+        - generic [ref=f173e44]:
+          - generic [ref=f173e46]:
+            - paragraph [ref=f173e47]: This competition has been full of learning experiences. For me, it was a mistake made on the second to last submission resulting in a coin-flip decision for my last submission and the subsequent loss of 2 positions plus $10000. Like a lot of other people here, I started this competition about 10 days before the end of the Homesite competition and ramped up the intensity over time. Below I describe my solution and some learning experiences.
+            - paragraph [ref=f173e48]:
+              - strong [ref=f173e49]: 1. The public LB was severely overfit
+            - paragraph [ref=f173e50]: Everyone should have known this, but I will go into some more detail. First of all, the complete test set was 19765 observations, and it's further exacerbated by the fact that only about 30% of that (~5900 observations) were used to calculate the public LB. What made the overfitting worse is that the Kappa score heavily punishes extreme errors (e.g., prediction risk = 8 for when actual risk = 1) and this competition is filled with a ton of them. Finally, when the best public LB test script was scoring ~0.004 better than my best reg:linear xgboost model but was ~0.004 worse in my 5-fold CV score, it was clear that the public LB could not be trusted, and that even a huge gain in the public LB when there's no gain in CV should not be used.
+            - paragraph [ref=f173e51]:
+              - strong [ref=f173e52]: 2. Relying solely on the CV score was not necessarily ideal either
+            - paragraph [ref=f173e53]: I only found this out as I was checking submission scores to compile this post. Some of the models that performed better in my CV actually performed worse in the private LB and vice versa. I used 5-fold CV by simply cutting out five similarly sized chunks from the training data. Would 10-fold and/or stratified CV have been more accurate?
+            - paragraph [ref=f173e54]:
+              - strong [ref=f173e55]: 3. Ensembling models gets you very, very, far
+            - paragraph [ref=f173e56]: "My final solution consists of 16 different xgboost models which uses 4 different methods crossed with 2 different feature engineering methods (taken directly from the public scripts) and 2 different post-processing methods (optimizing offsets and optimizing cutoffs). The methods are:"
+            - list [ref=f173e57]:
+              - listitem [ref=f173e58]: reg:linear objective - linear regression works quite well.
+              - listitem [ref=f173e59]: count:poisson objective - also works quite well since response variable is count from 1 to 8.
+              - listitem [ref=f173e60]: multi:softmax objective, then multiplied the probabilities by the category values (1, 2, 3, …, 8) to get a continuous value.
+              - listitem [ref=f173e61]: personally developed method (I won't discuss this as it's mostly intuition and heuristics). This was my best performing method.
+            - paragraph [ref=f173e62]: "Here are the private LB scores and expected ranks for each of the models:"
+            - list [ref=f173e63]:
+              - listitem [ref=f173e64]: "poisson offset: 0.67242 - 150th"
+              - listitem [ref=f173e65]: "poisson offset second: 0.66988 - 343rd"
+              - listitem [ref=f173e66]: "poisson cutoff: 0.67198 - 171st"
+              - listitem [ref=f173e67]: "poisson cutoff second: 0.67207 - 168th"
+              - listitem [ref=f173e68]: "linear offset: 0.66936 - 391st"
+              - listitem [ref=f173e69]: "linear offset second: 0.66714 - 880th"
+              - listitem [ref=f173e70]: "linear cutoff: 0.67134 - 219th"
+              - listitem [ref=f173e71]: "linear cutoff second: 0.66854 - 505th"
+              - listitem [ref=f173e72]: "multi offset: 0.67223 - 159th"
+              - listitem [ref=f173e73]: "multi offset second: 0.67250 - 143th"
+              - listitem [ref=f173e74]: "multi cutoff: 0.67203 - 169th"
+              - listitem [ref=f173e75]: "multi cutoff second: 0.67268 - 130th"
+              - listitem [ref=f173e76]: "personally developed offset: 0.67604 - 31st"
+              - listitem [ref=f173e77]: "personally developed offset second: 0.67611 - 28th"
+              - listitem [ref=f173e78]: "personally developed cutoff: 0.67584 - 32nd"
+              - listitem [ref=f173e79]: "personally developed cutoff second: 0.67586 - 32nd"
+            - paragraph [ref=f173e80]: As far as I knew, there were two different ways to ensemble results. One is to use offset/cutoff and rounding on each model and then ensemble the results, and the other is to ensemble the raw predictions and then use offset/cutoff and rounding on the ensemble. The first method worked better for me on the public LB (I know, poor practice) so that's what I stuck with.
+            - paragraph [ref=f173e81]: "Here are the ensemble scores:"
+            - list [ref=f173e82]:
+              - listitem [ref=f173e83]: "poisson only ensemble: 0.67225 - 158th"
+              - listitem [ref=f173e84]: "linear only ensemble: 0.67201 - 170th"
+              - listitem [ref=f173e85]: "multi only ensemble: 0.67306 - 118th"
+              - listitem [ref=f173e86]: "poisson x linear ensemble: 0.67316 - 111st"
+              - listitem [ref=f173e87]: "multi + poisson + linear ensemble: 0.67622 - 25th"
+              - listitem [ref=f173e88]: "multi + poisson + linear + personally developed ensemble: 0.67730 - 14th"
+              - listitem [ref=f173e89]: "weighted multi + poisson + linear + personally developed ensemble: 0.67817 - 6th"
+            - paragraph [ref=f173e90]: However, to be safe, I also included a solution with the second ensemble into my full ensemble, it improved me to my final private LB score.
+            - paragraph [ref=f173e91]:
+              - strong [ref=f173e92]: 4. Unique models can be great
+            - paragraph [ref=f173e93]:
+              - text: Scirpus'
+              - link "genetic programming model (opens in a new tab)" [ref=f173e94] [cursor=pointer]:
+                - /url: https://www.kaggle.com/scirpus/prudential-life-insurance-assessment/genetic-programming-ii-lb-0-662/code
+                - text: genetic programming model
+              - text: was amazing. I was foolish to not have investigated it earlier, and it went into costing me 2nd place and $10000. My plan was to use my final two submissions as the selected ones, with one of them being my final ensemble and the other one including the GP model into my ensemble. Unfortunately I made a mistake with my second to last submission so I had to scratch my plan and choose one of the two options. Ultimately I chose not to include the GP model because I hadn't tested it in my CV and was afraid that it was overfit like the public scripts. That turned out to be a mistake because including it would have resulted in a private LB score of 0.67936, good for 2nd place. Moral of the story, thoroughly investigate ideas to minimize the guessing!
+          - generic [ref=f173e95]:
+            - generic [ref=f173e96]:
+              - text: Author
+              - generic [ref=f173e97]:
+                - link "Qingchen's profile" [ref=f173e98] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e99]
+                - generic [ref=f173e103]:
+                  - link "Qingchen" [ref=f173e104] [cursor=pointer]:
+                    - /url: /qwang88
+                  - paragraph [ref=f173e105]: qwang88
+            - separator [ref=f173e106]
+            - generic [ref=f173e107]:
+              - generic [ref=f173e108]:
+                - button "Upvote" [ref=f173e109] [cursor=pointer]:
+                  - generic [ref=f173e110]: arrow_drop_up
+                - button "33 votes" [ref=f173e111] [cursor=pointer]: "33"
+              - button "Share" [ref=f173e112] [cursor=pointer]
+              - button "Writeup actions" [ref=f173e114] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f173e115]
+        - paragraph [ref=f173e116]: Qingchen. Solution and experience sharing - 4th place (should have been 2nd). https://www.kaggle.com/competitions/prudential-life-insurance-assessment/writeups/qingchen-solution-and-experience-sharing-4th-place. 2016. Kaggle
+        - separator [ref=f173e117]
+        - generic [ref=f173e118]:
+          - generic [ref=f173e120]:
+            - generic [ref=f173e121]:
+              - generic [aria-hidden] [ref=f173e122]: comment
+              - heading "16 Comments" [level=2] [ref=f173e124]
+            - generic [ref=f173e127]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f173e128] [cursor=pointer]:
+                - generic [ref=f173e129]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f173e131]:
+            - generic [ref=f173e132]:
+              - generic [ref=f173e136]:
+                - link "Derkanat's profile" [ref=f173e137] [cursor=pointer]:
+                  - /url: /derkanat
+                  - generic "Derkanat" [ref=f173e138]
+                - generic [ref=f173e144]:
+                  - link [ref=f173e146] [cursor=pointer]:
+                    - /url: /derkanat
+                    - heading "Derkanat" [level=3] [ref=f173e147]
+                  - generic [ref=f173e148]:
+                    - paragraph [ref=f173e149]: Posted 11 years ago
+                    - paragraph [ref=f173e151]: · 5th in this Competition
+                - generic [ref=f173e153]:
+                  - generic [ref=f173e154]:
+                    - button "Upvote" [ref=f173e155] [cursor=pointer]:
+                      - generic [ref=f173e156]: arrow_drop_up
+                    - button "4 votes" [ref=f173e157] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f173e158] [cursor=pointer]: more_vert
+                - paragraph [ref=f173e162]:
+                  - link "@inversion (opens in a new tab)" [ref=f173e163] [cursor=pointer]:
+                    - /url: /inversion
+                    - text: "@inversion"
+                  - text: . I used your ideas, guys! By the way i congratulate you to "Kaggle Master Title"! You earned it as, at least, a result of your execellent posts!
+                - button "Reply" [ref=f173e165] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e166]: reply
+              - separator [ref=f173e168]
+            - generic [ref=f173e169]:
+              - generic [ref=f173e173]:
+                - link "inversion's profile" [ref=f173e174] [cursor=pointer]:
+                  - /url: /inversion
+                  - generic "inversion" [ref=f173e175]
+                - generic [ref=f173e181]:
+                  - generic [ref=f173e182]:
+                    - link [ref=f173e183] [cursor=pointer]:
+                      - /url: /inversion
+                      - heading "inversion" [level=3] [ref=f173e184]
+                    - paragraph [ref=f173e187]: Kaggle Staff
+                  - generic [ref=f173e188]:
+                    - paragraph [ref=f173e189]: Posted 11 years ago
+                    - paragraph [ref=f173e191]: · 45th in this Competition
+                - generic [ref=f173e193]:
+                  - generic [ref=f173e194]:
+                    - button "Upvote" [ref=f173e195] [cursor=pointer]:
+                      - generic [ref=f173e196]: arrow_drop_up
+                    - button "4 votes" [ref=f173e197] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f173e198] [cursor=pointer]: more_vert
+                - generic [ref=f173e201]:
+                  - paragraph [ref=f173e202]:
+                    - link "@Derkanat (opens in a new tab)" [ref=f173e203] [cursor=pointer]:
+                      - /url: /Derkanat
+                      - text: "@Derkanat"
+                    - text: "- Nice approach. Exactly what I used. :-)"
+                  - paragraph [ref=f173e204]: "My approach in a nutshell:"
+                  - list [ref=f173e205]:
+                    - listitem [ref=f173e206]: create 7 binary classification problems (y>1, y>2, … y>7) in xgboost; sum predictions
+                    - listitem [ref=f173e207]: (very little feature engineering or xgb param optimization)
+                    - listitem [ref=f173e208]: use genetic algorithm to discretize into categories (GA was overkill, but I really like GAs)
+                    - listitem [ref=f173e209]: take median of 5 "best" models
+                  - paragraph [ref=f173e210]: My flaw was that I picked "best models" to ensemble based on a combination of CV+LB score. Had I chosen my submission that was based purely on CV best models, it would have been a 17th place score.
+                  - paragraph [ref=f173e211]: Regardless, it was a fun contest. Kudos to Prudential for hosting!!
+                - button "Reply" [ref=f173e213] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e214]: reply
+              - separator [ref=f173e216]
+            - generic [ref=f173e217]:
+              - generic [ref=f173e221]:
+                - link "Qingchen's profile" [ref=f173e222] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e223]
+                - generic [ref=f173e229]:
+                  - generic [ref=f173e230]:
+                    - link [ref=f173e231] [cursor=pointer]:
+                      - /url: /qwang88
+                      - heading "Qingchen" [level=3] [ref=f173e232]
+                    - paragraph [ref=f173e235]: Topic Author
+                  - generic [ref=f173e236]:
+                    - paragraph [ref=f173e237]: Posted 11 years ago
+                    - paragraph [ref=f173e239]: · 4th in this Competition
+                - generic [ref=f173e241]:
+                  - generic [ref=f173e242]:
+                    - button "Upvote" [ref=f173e243] [cursor=pointer]:
+                      - generic [ref=f173e244]: arrow_drop_up
+                    - button "2 votes" [ref=f173e245] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f173e246] [cursor=pointer]: more_vert
+                - generic [ref=f173e249]:
+                  - blockquote [ref=f173e250]:
+                    - paragraph [ref=f173e251]: "@ Quingchen: I have a question about the weighted avg (I may be stupid): how do you determine that the mean or weighted mean is best result over all ? Are you keeping an out of fold ?"
+                  - paragraph [ref=f173e252]: I simply assigned greater weights to the models that had better CV performance, nothing special there. I also tested the ensemble weights a bit using my CV evaluations and it showed that only a little bit of extra weight for the better models was sufficient.
+                - button "Reply" [ref=f173e254] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e255]: reply
+              - separator [ref=f173e257]
+            - generic [ref=f173e258]:
+              - generic [ref=f173e262]:
+                - link "Derkanat's profile" [ref=f173e263] [cursor=pointer]:
+                  - /url: /derkanat
+                  - generic "Derkanat" [ref=f173e264]
+                - generic [ref=f173e270]:
+                  - link [ref=f173e272] [cursor=pointer]:
+                    - /url: /derkanat
+                    - heading "Derkanat" [level=3] [ref=f173e273]
+                  - generic [ref=f173e274]:
+                    - paragraph [ref=f173e275]: Posted 11 years ago
+                    - paragraph [ref=f173e277]: · 5th in this Competition
+                - generic [ref=f173e279]:
+                  - generic [ref=f173e280]:
+                    - button "Upvote" [ref=f173e281] [cursor=pointer]:
+                      - generic [ref=f173e282]: arrow_drop_up
+                    - button "2 votes" [ref=f173e283] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f173e284] [cursor=pointer]: more_vert
+                - generic [ref=f173e287]:
+                  - paragraph [ref=f173e288]: "The key points of my model are:"
+                  - list [ref=f173e289]:
+                    - listitem [ref=f173e290]: Transformation regression task to classification task. Presented by Qingchen, Inversion, Faron, JonathanSlomka and etc
+                  - paragraph [ref=f173e291]: "Remark: Because I worked on Homesite’s problem parallel, I decided to create the skeleton, which is applicable for both problems. The reason is simple. I have at home two little kids and therefore, have to spend my time for them."
+                  - list [ref=f173e292]:
+                    - listitem [ref=f173e293]: Fixed cut-points for “Response”, which represents the ordinal values.
+                  - paragraph [ref=f173e294]: "Remark: After enormous attempts I decided to fix “cut points”, if I want to work properly. My problem and challenge was to understand, whether my 'optimal' cut points are reliable or not. I tried to define the boundaries between ordinal values. It’s a reason, why I used a lot of submissions."
+                  - list [ref=f173e295]:
+                    - listitem [ref=f173e296]: "And a little bit feature engineering. Remark: But feature engineering is a gentle/powerful tool, especially by using sophisticated Xgboost-program [many thanks to the creators of the program!]. Adding features, which are highly correlated with target, can confuse the program. These features can be so called “golden features”, or features, which cause the overfitting. This is my lessons learned from other competitions (especially from Rossman). In other words, without deep understanding of a particular problem it causes only additional problems. Finally, results obtained will be overfitted."
+                  - paragraph [ref=f173e297]: P.S. It’s my opinion only! I’m still learning ML, and can be wrong in interpretations. In any case I learned a lot from discussions on forum. You are the best, guys!
+                - button "Reply" [ref=f173e299] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e300]: reply
+              - separator [ref=f173e302]
+            - generic [ref=f173e303]:
+              - generic [ref=f173e307]:
+                - link "Michael Maguire's profile" [ref=f173e308] [cursor=pointer]:
+                  - /url: /thawatt
+                  - generic "Michael Maguire" [ref=f173e309]
+                - generic [ref=f173e315]:
+                  - link [ref=f173e317] [cursor=pointer]:
+                    - /url: /thawatt
+                    - heading "Michael Maguire" [level=3] [ref=f173e318]
+                  - generic [ref=f173e319]:
+                    - paragraph [ref=f173e320]: Posted 11 years ago
+                    - paragraph [ref=f173e322]: · 23rd in this Competition
+                - generic [ref=f173e324]:
+                  - generic [ref=f173e325]:
+                    - button "Upvote" [ref=f173e326] [cursor=pointer]:
+                      - generic [ref=f173e327]: arrow_drop_up
+                    - button "1 votes" [ref=f173e328] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f173e329] [cursor=pointer]: more_vert
+                - paragraph [ref=f173e333]:
+                  - text: Thanks Qingchen! I'd love to hear more about your private offset/cutoff method (whatever you are willing to share). I also spent a lot of time playing with ensembles and my best one would have finished around 12th, but I didn't choose it. I got the best results using geometric means and simple rounding (I tried to optimize the cutoffs after taking the geo mean but the CV got worse on the couple I tried so I stopped doing that). I began to distrust my geometric mean CVs because once I started getting .67-.68 CVs the public LB results became so random…I guess my lesson learned is trust my CV!! While not
+                  - emphasis [ref=f173e334]: completely
+                  - text: trustworthy on this one, I think CV increases = private LB increases much more often than not!
+                - button "Reply" [ref=f173e336] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e337]: reply
+              - separator [ref=f173e339]
+            - generic [ref=f173e340]:
+              - generic [ref=f173e344]:
+                - link "febrifahmi's profile" [ref=f173e345] [cursor=pointer]:
+                  - /url: /febrifahmi
+                  - generic "febrifahmi" [ref=f173e346]
+                - generic [ref=f173e352]:
+                  - link [ref=f173e354] [cursor=pointer]:
+                    - /url: /febrifahmi
+                    - heading "febrifahmi" [level=3] [ref=f173e355]
+                  - paragraph [ref=f173e357]: Posted 10 years ago
+                - generic [ref=f173e359]:
+                  - generic [ref=f173e360]:
+                    - button "Upvote" [ref=f173e361] [cursor=pointer]:
+                      - generic [ref=f173e362]: arrow_drop_up
+                    - button "0 votes" [ref=f173e363] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e364] [cursor=pointer]: more_vert
+                - paragraph [ref=f173e368]: Hi… thanks for the information you've shared. Do you have any suggestion on how to start the process of combining all of the igredients needed in building good ML models? Is there any great resources (books, videos, tutorial, etc.) which are relatively easy to comprehend for a newbie like me to be able to start the journey in Kaggle in a "correct" course? thanks!
+                - button "Reply" [ref=f173e370] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e371]: reply
+              - separator [ref=f173e373]
+            - generic [ref=f173e374]:
+              - generic [ref=f173e378]:
+                - link "eagle4's profile" [ref=f173e379] [cursor=pointer]:
+                  - /url: /chabir
+                  - generic "eagle4" [ref=f173e380]
+                - generic [ref=f173e386]:
+                  - link [ref=f173e388] [cursor=pointer]:
+                    - /url: /chabir
+                    - heading "eagle4" [level=3] [ref=f173e389]
+                  - generic [ref=f173e390]:
+                    - paragraph [ref=f173e391]: Posted 11 years ago
+                    - paragraph [ref=f173e393]: · 40th in this Competition
+                - generic [ref=f173e395]:
+                  - generic [ref=f173e396]:
+                    - button "Upvote" [ref=f173e397] [cursor=pointer]:
+                      - generic [ref=f173e398]: arrow_drop_up
+                    - button "0 votes" [ref=f173e399] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e400] [cursor=pointer]: more_vert
+                - generic [ref=f173e403]:
+                  - paragraph [ref=f173e404]: "@ Quingchen: I have a question about the weighted avg (I may be stupid): how do you determine that the mean or weighted mean is best result over all ? Are you keeping an out of fold ?"
+                  - paragraph [ref=f173e405]: "@ inversion: your comments during the competition were really helpful along the way but sometimes really enigmatic! Thanks!"
+                - button "Reply" [ref=f173e407] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e408]: reply
+              - separator [ref=f173e410]
+            - generic [ref=f173e411]:
+              - generic [ref=f173e415]:
+                - link "Qingchen's profile" [ref=f173e416] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e417]
+                - generic [ref=f173e423]:
+                  - generic [ref=f173e424]:
+                    - link [ref=f173e425] [cursor=pointer]:
+                      - /url: /qwang88
+                      - heading "Qingchen" [level=3] [ref=f173e426]
+                    - paragraph [ref=f173e429]: Topic Author
+                  - generic [ref=f173e430]:
+                    - paragraph [ref=f173e431]: Posted 11 years ago
+                    - paragraph [ref=f173e433]: · 4th in this Competition
+                - generic [ref=f173e435]:
+                  - generic [ref=f173e436]:
+                    - button "Upvote" [ref=f173e437] [cursor=pointer]:
+                      - generic [ref=f173e438]: arrow_drop_up
+                    - button "0 votes" [ref=f173e439] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e440] [cursor=pointer]: more_vert
+                - generic [ref=f173e443]:
+                  - blockquote [ref=f173e444]:
+                    - paragraph [ref=f173e445]: How did you ensemble the different models? Did you take the mean of the different models?
+                  - paragraph [ref=f173e446]: I took a weighted mean, where the better performing models got a slightly higher weight, but overall very basic.
+                - button "Reply" [ref=f173e448] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e449]: reply
+              - separator [ref=f173e451]
+            - generic [ref=f173e452]:
+              - generic [ref=f173e456]:
+                - link "AiO's profile" [ref=f173e457] [cursor=pointer]:
+                  - /url: /notaapple
+                  - generic "AiO" [ref=f173e458]
+                - generic [ref=f173e464]:
+                  - link [ref=f173e466] [cursor=pointer]:
+                    - /url: /notaapple
+                    - heading "AiO" [level=3] [ref=f173e467]
+                  - generic [ref=f173e468]:
+                    - paragraph [ref=f173e469]: Posted 11 years ago
+                    - paragraph [ref=f173e471]: · 1286th in this Competition
+                - generic [ref=f173e473]:
+                  - generic [ref=f173e474]:
+                    - button "Upvote" [ref=f173e475] [cursor=pointer]:
+                      - generic [ref=f173e476]: arrow_drop_up
+                    - button "0 votes" [ref=f173e477] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e478] [cursor=pointer]: more_vert
+                - paragraph [ref=f173e482]: How did you ensemble the different models? Did you take the mean of the different models?
+                - button "Reply" [ref=f173e484] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e485]: reply
+              - separator [ref=f173e487]
+            - generic [ref=f173e488]:
+              - generic [ref=f173e492]:
+                - link "Qingchen's profile" [ref=f173e493] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e494]
+                - generic [ref=f173e500]:
+                  - generic [ref=f173e501]:
+                    - link [ref=f173e502] [cursor=pointer]:
+                      - /url: /qwang88
+                      - heading "Qingchen" [level=3] [ref=f173e503]
+                    - paragraph [ref=f173e506]: Topic Author
+                  - generic [ref=f173e507]:
+                    - paragraph [ref=f173e508]: Posted 11 years ago
+                    - paragraph [ref=f173e510]: · 4th in this Competition
+                - generic [ref=f173e512]:
+                  - generic [ref=f173e513]:
+                    - button "Upvote" [ref=f173e514] [cursor=pointer]:
+                      - generic [ref=f173e515]: arrow_drop_up
+                    - button "0 votes" [ref=f173e516] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e517] [cursor=pointer]: more_vert
+                - generic [ref=f173e520]:
+                  - blockquote [ref=f173e521]:
+                    - paragraph [ref=f173e522]: Did you optimize all 7 cutoffs at once? I tried optimizing greedily, one cutoff at a time. It actually worked very well, sometimes better than optim. It took two passes for the cutoffs to converge, and I could do it at 0.02 level of precision in a couple of minutes.
+                  - paragraph [ref=f173e523]: Yeah, I optimized all 7 cutoffs at once. In hindsight it probably would've been better to optimize them one at a time, but because the offsets were optimized one at a time I thought that it might've been better to optimize the cutoffs all at once. It turned out great for my CV and public LB results as my optimized cutoffs were performing around 0.001 better than the offsets, but that didn't show up in the private LB though.
+                - button "Reply" [ref=f173e525] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e526]: reply
+              - separator [ref=f173e528]
+            - generic [ref=f173e529]:
+              - generic [ref=f173e533]:
+                - link "Dmitriy Guller's profile" [ref=f173e534] [cursor=pointer]:
+                  - /url: /dmitriyguller
+                  - generic "Dmitriy Guller" [ref=f173e535]
+                - generic [ref=f173e541]:
+                  - link [ref=f173e543] [cursor=pointer]:
+                    - /url: /dmitriyguller
+                    - heading "Dmitriy Guller" [level=3] [ref=f173e544]
+                  - generic [ref=f173e545]:
+                    - paragraph [ref=f173e546]: Posted 11 years ago
+                    - paragraph [ref=f173e548]: · 20th in this Competition
+                - generic [ref=f173e550]:
+                  - generic [ref=f173e551]:
+                    - button "Upvote" [ref=f173e552] [cursor=pointer]:
+                      - generic [ref=f173e553]: arrow_drop_up
+                    - button "0 votes" [ref=f173e554] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e555] [cursor=pointer]: more_vert
+                - blockquote [ref=f173e559]:
+                  - paragraph [ref=f173e560]: My offsets were the same as from the scripts, and for cutoff I wrote a variation of brute-force search which was basically searching at the 0.1 level precision for the optimal cutoffs. A single run of cutoff optimization took under 2 hours at that level of precision. Did you optimize all 7 cutoffs at once? I tried optimizing greedily, one cutoff at a time. It actually worked very well, sometimes better than optim. It took two passes for the cutoffs to converge, and I could do it at 0.02 level of precision in a couple of minutes.
+                - button "Reply" [ref=f173e562] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e563]: reply
+              - separator [ref=f173e565]
+            - generic [ref=f173e566]:
+              - generic [ref=f173e570]:
+                - link "Qingchen's profile" [ref=f173e571] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e572]
+                - generic [ref=f173e578]:
+                  - generic [ref=f173e579]:
+                    - link [ref=f173e580] [cursor=pointer]:
+                      - /url: /qwang88
+                      - heading "Qingchen" [level=3] [ref=f173e581]
+                    - paragraph [ref=f173e584]: Topic Author
+                  - generic [ref=f173e585]:
+                    - paragraph [ref=f173e586]: Posted 11 years ago
+                    - paragraph [ref=f173e588]: · 4th in this Competition
+                - generic [ref=f173e590]:
+                  - generic [ref=f173e591]:
+                    - button "Upvote" [ref=f173e592] [cursor=pointer]:
+                      - generic [ref=f173e593]: arrow_drop_up
+                    - button "0 votes" [ref=f173e594] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e595] [cursor=pointer]: more_vert
+                - generic [ref=f173e598]:
+                  - blockquote [ref=f173e599]:
+                    - paragraph [ref=f173e600]:
+                      - text: Thanks Qingchen! I'd love to hear more about your private offset/cutoff method (whatever you are willing to share). I also spent a lot of time playing with ensembles and my best one would have finished around 12th, but I didn't choose it. I got the best results using geometric means and simple rounding (I tried to optimize the cutoffs after taking the geo mean but the CV got worse on the couple I tried so I stopped doing that). I began to distrust my geometric mean CVs because once I started getting .67-.68 CVs the public LB results became so random…I guess my lesson learned is trust my CV!! While not
+                      - emphasis [ref=f173e601]: completely
+                      - text: trustworthy on this one, I think CV increases = private LB increases much more often than not!
+                  - paragraph [ref=f173e602]: Geometric means would've been a cool idea to try, I hadn't thought about that. My offsets were the same as from the scripts, and for cutoff I wrote a variation of brute-force search which was basically searching at the 0.1 level precision for the optimal cutoffs. A single run of cutoff optimization took under 2 hours at that level of precision.
+                - button "Reply" [ref=f173e604] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e605]: reply
+              - separator [ref=f173e607]
+            - generic [ref=f173e608]:
+              - generic [ref=f173e612]:
+                - link "Michael Maguire's profile" [ref=f173e613] [cursor=pointer]:
+                  - /url: /thawatt
+                  - generic "Michael Maguire" [ref=f173e614]
+                - generic [ref=f173e620]:
+                  - link [ref=f173e622] [cursor=pointer]:
+                    - /url: /thawatt
+                    - heading "Michael Maguire" [level=3] [ref=f173e623]
+                  - generic [ref=f173e624]:
+                    - paragraph [ref=f173e625]: Posted 11 years ago
+                    - paragraph [ref=f173e627]: · 23rd in this Competition
+                - generic [ref=f173e629]:
+                  - generic [ref=f173e630]:
+                    - button "Upvote" [ref=f173e631] [cursor=pointer]:
+                      - generic [ref=f173e632]: arrow_drop_up
+                    - button "0 votes" [ref=f173e633] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e634] [cursor=pointer]: more_vert
+                - generic [ref=f173e637]:
+                  - blockquote [ref=f173e638]:
+                    - paragraph [ref=f173e639]: CV is not a silver bullet. You can't remove variance either from the CV dataset or the private LB dataset. It's just not biased like the public LB is after 100 rounds of feedback.
+                  - paragraph [ref=f173e640]: Agree completely. But chasing public LB scores seems to be direct route to overfitting it and dropping in the private LB a few hundred spots. I guess I'm acknowledging that it's hard to keep working when you see little public LB improvement even thought your are improving your CVs. However, I may be be a bit competitive :-)
+                - button "Reply" [ref=f173e642] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e643]: reply
+              - separator [ref=f173e645]
+            - generic [ref=f173e646]:
+              - generic [ref=f173e650]:
+                - link "Dmitriy Guller's profile" [ref=f173e651] [cursor=pointer]:
+                  - /url: /dmitriyguller
+                  - generic "Dmitriy Guller" [ref=f173e652]
+                - generic [ref=f173e658]:
+                  - link [ref=f173e660] [cursor=pointer]:
+                    - /url: /dmitriyguller
+                    - heading "Dmitriy Guller" [level=3] [ref=f173e661]
+                  - generic [ref=f173e662]:
+                    - paragraph [ref=f173e663]: Posted 11 years ago
+                    - paragraph [ref=f173e665]: · 20th in this Competition
+                - generic [ref=f173e667]:
+                  - generic [ref=f173e668]:
+                    - button "Upvote" [ref=f173e669] [cursor=pointer]:
+                      - generic [ref=f173e670]: arrow_drop_up
+                    - button "0 votes" [ref=f173e671] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e672] [cursor=pointer]: more_vert
+                - paragraph [ref=f173e676]: CV is not a silver bullet. You can't remove variance either from the CV dataset or the private LB dataset. It's just not biased like the public LB is after 100 rounds of feedback.
+                - button "Reply" [ref=f173e678] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e679]: reply
+              - separator [ref=f173e681]
+            - generic [ref=f173e682]:
+              - generic [ref=f173e686]:
+                - link "Qingchen's profile" [ref=f173e687] [cursor=pointer]:
+                  - /url: /qwang88
+                  - generic "Qingchen" [ref=f173e688]
+                - generic [ref=f173e694]:
+                  - generic [ref=f173e695]:
+                    - link [ref=f173e696] [cursor=pointer]:
+                      - /url: /qwang88
+                      - heading "Qingchen" [level=3] [ref=f173e697]
+                    - paragraph [ref=f173e700]: Topic Author
+                  - generic [ref=f173e701]:
+                    - paragraph [ref=f173e702]: Posted 11 years ago
+                    - paragraph [ref=f173e704]: · 4th in this Competition
+                - generic [ref=f173e706]:
+                  - generic [ref=f173e707]:
+                    - button "Upvote" [ref=f173e708] [cursor=pointer]:
+                      - generic [ref=f173e709]: arrow_drop_up
+                    - button "0 votes" [ref=f173e710] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f173e711] [cursor=pointer]: more_vert
+                - generic [ref=f173e714]:
+                  - blockquote [ref=f173e715]:
+                    - paragraph [ref=f173e716]: "My question on the side is: how do you know all your private LB scores already? All I can see right now seem to be the public LB scores only, even the post-deadline submissions."
+                  - paragraph [ref=f173e717]: Make a submission to the leaderboard now and you can see the private LB score of that submission.
+                - button "Reply" [ref=f173e719] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f173e720]: reply
+              - separator [ref=f173e722]
+            - generic [ref=f173e727]:
+              - link "Stoik's profile" [ref=f173e728] [cursor=pointer]:
+                - /url: /mjstoik
+                - generic "Stoik" [ref=f173e729]
+              - generic [ref=f173e735]:
+                - link [ref=f173e737] [cursor=pointer]:
+                  - /url: /mjstoik
+                  - heading "Stoik" [level=3] [ref=f173e738]
+                - generic [ref=f173e739]:
+                  - paragraph [ref=f173e740]: Posted 11 years ago
+                  - paragraph [ref=f173e742]: · 348th in this Competition
+              - generic [ref=f173e744]:
+                - generic [ref=f173e745]:
+                  - button "Upvote" [ref=f173e746] [cursor=pointer]:
+                    - generic [ref=f173e747]: arrow_drop_up
+                  - button "0 votes" [ref=f173e748] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f173e749] [cursor=pointer]: more_vert
+              - generic [ref=f173e752]:
+                - paragraph [ref=f173e753]: Thanks you for this post Qingchen and for sharing the ideasm hopefully rest of the topX guys will share them as well :).
+                - paragraph [ref=f173e754]: "My question on the side is: how do you know all your private LB scores already? All I can see right now seem to be the public LB scores only, even the post-deadline submissions."
+              - button "Reply" [ref=f173e756] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f173e757]: reply
+  - alert [ref=f173e761]

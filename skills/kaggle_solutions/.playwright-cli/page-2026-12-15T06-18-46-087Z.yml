@@ -1,0 +1,244 @@
+- generic [ref=f169e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f169e3]:
+    - generic [ref=f169e5]:
+      - button "Navigation menu" [ref=f169e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f169e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f169e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f169e14]:
+      - link [ref=f169e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fbosch-production-line-performance%2Fwriteups%2Fscnndl-4th-place-solution
+        - button "Login" [ref=f169e16]
+      - link [ref=f169e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fbosch-production-line-performance%2Fwriteups%2Fscnndl-4th-place-solution
+        - button "Sign Up" [ref=f169e19]
+  - main [ref=f169e21]:
+    - generic [ref=f169e23]:
+      - generic [ref=f169e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f169e25]:
+        - link "Learn more" [ref=f169e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f169e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f169e29]:
+      - generic [ref=f169e31]: 4th place solution — Bosch Production Line Performance
+      - separator [ref=f169e32]
+      - generic [ref=f169e34]:
+        - generic [ref=f169e35]:
+          - heading "4th place solution" [level=1] [ref=f169e36]
+          - generic [ref=f169e37]:
+            - link [ref=f169e38] [cursor=pointer]:
+              - /url: /competitions/bosch-production-line-performance
+              - paragraph [ref=f169e40]: Bosch Production Line Performance
+            - paragraph [ref=f169e41]: Solution Writeup · 4th place · Nov 13, 2016
+        - separator [ref=f169e43]
+        - generic [ref=f169e44]:
+          - generic [ref=f169e46]:
+            - paragraph [ref=f169e47]: "First of all: congratulations to all 3 winning teams for your great results, as well to all other participants who put considerable work and finished in good (but maybe not top) positions! Also thanks, to kernel/forum contributors!"
+            - paragraph [ref=f169e48]: In fact, I had practically quit after seeing the word "leakage" in the forum. However, the beautiful post by JohnM with the workflow visualization that I had read early on, made me reconsider in the last week as I had since the intention to try out stacking over station groups and I thought it could be worth a try anyway (and as a bonus it turns out that this also somewhat demystifies the "leak"). This is why I submitted the sample submission on the cut-off day and then rushed to finish with 12 submissions the last 3 days.
+            - paragraph [ref=f169e49]: "Due to the latter and the robust cv approach, my scores seemed to follow the pattern: private > public > cv (and model performance order was consistent). However, a downside is that I did not effectively use any feedback from the LB, which maybe could be helpful… but also very tricky!"
+            - paragraph [ref=f169e50]: "Here is an overview of my solution:"
+            - list [ref=f169e51]:
+              - listitem [ref=f169e52]: "\"Batch features\": These seem equivalent (or a tiny bit more powerful/expressive) compared to the \"magic features\"."
+            - list [ref=f169e53]:
+              - listitem [ref=f169e54]: Identify samples that are exactly identical (it turns out these always have consecutive Ids), and count the number of duplicates (powerful) and the Id rank (somewhat useful as this is additional info).
+              - listitem [ref=f169e55]:
+                - text: Count number of
+                - emphasis [ref=f169e56]: different
+                - text: "samples in almost identical \"batches\", using workflow for guidance (very powerful). It is convenient that these have consecutive Ids too, although Id here does not give extra info as these seem to be ordered by consecutive columns. So, lines can be subdivided into (almost) mutually exclusive station groups (L0: [S0-S11] and [S12-S23], L1 and L2 by station, L3: [S29-S37, S38] and [S39-S51], where S38 must be considered separately in the end), and starting from earlier to later groups, \"batches\" are samples that are duplicates up to this point (the most common pattern consists of samples followed by exact duplicates everywhere except in S38)."
+              - listitem [ref=f169e57]: The value of the Id rank consists in almost excluding the very last Id in a given "batch" (with simultaneously both above definitions) from potential failures. Everything considered, this identifies 5265 failures in ~70k rows (from <7k failures in ~1.1M rows) in the train set, and correspondingly ~70k rows in the test set.
+            - list [ref=f169e58]:
+              - listitem [ref=f169e59]: "Stacking based on different feature subset combinations:"
+            - list [ref=f169e60]:
+              - listitem [ref=f169e61]: "Level1, using all data, do almost all combinations of the following: a. train models with and without numeric features, b. with and without \"batch\" features, c. use the described workflow decomposition to train on separate station groups"
+              - listitem [ref=f169e62]: "Level2: blend the metafeatures with (a selection and minor adaptation of) the original features, training only on previously identified \"batches\" (ie ~70k rows)."
+              - listitem [ref=f169e63]: "Algorithms: for level1 just xgboost…, for level2 (in order of performance) xgboost, random forest, extratrees, keras. The final solution was a simple average."
+            - list [ref=f169e64]:
+              - listitem [ref=f169e65]: "Trading off efficiency in favor of robustness:"
+            - list [ref=f169e66]:
+              - listitem [ref=f169e67]: Level1 1 cross validation based on a customized "StratifiedLabelKFold" with shuffling, split on "batches" instead of samples. Each fold contained all corresponding (exact or approximate) duplicates, and models were tuned based on auc. The trade-off is that the test metafeatures were (probably) more accurate compared to cv metafeatures, and I thought this would make for a more robust approach, at the cost of some loss of information as regards absolute performance.
+              - listitem [ref=f169e68]: In level2 tuning was based on plain stratified folds, using the lower bound of the 99% confidence interval of a moving average of mcc versus prediction rank as evaluation metric. The latter (is simpler than it might sound and) was helpful in finding a robust cut-off threshold (namely, ~2860 ones in my final solution).
+            - paragraph [ref=f169e69]: "(edit: copyedit)"
+          - generic [ref=f169e70]:
+            - generic [ref=f169e71]:
+              - text: Author
+              - generic [ref=f169e72]:
+                - link "scnndl's profile" [ref=f169e73] [cursor=pointer]:
+                  - /url: /scnndl
+                  - generic "scnndl" [ref=f169e74]
+                - generic [ref=f169e78]:
+                  - link "scnndl" [ref=f169e79] [cursor=pointer]:
+                    - /url: /scnndl
+                  - paragraph [ref=f169e80]: scnndl
+            - separator [ref=f169e81]
+            - generic [ref=f169e82]:
+              - generic [ref=f169e83]:
+                - button "Upvote" [ref=f169e84] [cursor=pointer]:
+                  - generic [ref=f169e85]: arrow_drop_up
+                - button "21 votes" [ref=f169e86] [cursor=pointer]: "21"
+              - button "Share" [ref=f169e87] [cursor=pointer]
+              - button "Writeup actions" [ref=f169e89] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f169e90]
+        - paragraph [ref=f169e91]: scnndl. 4th place solution. https://www.kaggle.com/competitions/bosch-production-line-performance/writeups/scnndl-4th-place-solution. 2016. Kaggle
+        - separator [ref=f169e92]
+        - generic [ref=f169e93]:
+          - generic [ref=f169e95]:
+            - generic [ref=f169e96]:
+              - generic [aria-hidden] [ref=f169e97]: comment
+              - heading "3 Comments" [level=2] [ref=f169e99]
+            - generic [ref=f169e102]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f169e103] [cursor=pointer]:
+                - generic [ref=f169e104]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f169e106]:
+            - generic [ref=f169e107]:
+              - generic [ref=f169e111]:
+                - link "CPMP's profile" [ref=f169e112] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f169e113]
+                - generic [ref=f169e119]:
+                  - link [ref=f169e121] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f169e122]
+                  - generic [ref=f169e123]:
+                    - paragraph [ref=f169e124]: Posted 10 years ago
+                    - paragraph [ref=f169e126]: · 44th in this Competition
+                - generic [ref=f169e128]:
+                  - generic [ref=f169e129]:
+                    - button "Upvote" [ref=f169e130] [cursor=pointer]:
+                      - generic [ref=f169e131]: arrow_drop_up
+                    - button "2 votes" [ref=f169e132] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f169e133] [cursor=pointer]: more_vert
+                - paragraph [ref=f169e137]: Tanks a lot, I now see various things to try next time. I never used stacking so far, and your approach seems very interesting, esp the comments about having something you can run in minutes.
+                - button "Reply" [ref=f169e139] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f169e140]: reply
+              - separator [ref=f169e142]
+            - generic [ref=f169e143]:
+              - generic [ref=f169e147]:
+                - link "scnndl's profile" [ref=f169e148] [cursor=pointer]:
+                  - /url: /scnndl
+                  - generic "scnndl" [ref=f169e149]
+                - generic [ref=f169e155]:
+                  - generic [ref=f169e156]:
+                    - link [ref=f169e157] [cursor=pointer]:
+                      - /url: /scnndl
+                      - heading "scnndl" [level=3] [ref=f169e158]
+                    - paragraph [ref=f169e161]: Topic Author
+                  - generic [ref=f169e162]:
+                    - paragraph [ref=f169e163]: Posted 10 years ago
+                    - paragraph [ref=f169e165]: · 4th in this Competition
+                - generic [ref=f169e167]:
+                  - generic [ref=f169e168]:
+                    - button "Upvote" [ref=f169e169] [cursor=pointer]:
+                      - generic [ref=f169e170]: arrow_drop_up
+                    - button "2 votes" [ref=f169e171] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f169e172] [cursor=pointer]: more_vert
+                - generic [ref=f169e175]:
+                  - paragraph [ref=f169e176]: The main advantage is of course that you can train (and fine-tune with consecutive runs) an entire level 2 ensemble in minutes instead of days, which is the reason I could do it in the last week. In order to take all given information into account I still used all data for level 1, but this was all done in one run.
+                  - paragraph [ref=f169e177]: "However, there is a small twist too: due to the mcc evaluation metric, there may be a small performance gain in training the final model only on the \"higher probability\" samples, and thus having more accurate predictions near the top, whereas lower probabilities/ranks do not matter."
+                - button "Reply" [ref=f169e179] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f169e180]: reply
+              - separator [ref=f169e182]
+            - generic [ref=f169e187]:
+              - link "Alan \"AJ\" Pryor, Ph.D.'s profile" [ref=f169e188] [cursor=pointer]:
+                - /url: /apryor6
+                - generic "Alan \"AJ\" Pryor, Ph.D." [ref=f169e189]
+              - generic [ref=f169e195]:
+                - link [ref=f169e197] [cursor=pointer]:
+                  - /url: /apryor6
+                  - heading "Alan \"AJ\" Pryor, Ph.D." [level=3] [ref=f169e198]
+                - generic [ref=f169e199]:
+                  - paragraph [ref=f169e200]: Posted 10 years ago
+                  - paragraph [ref=f169e202]: · 497th in this Competition
+              - generic [ref=f169e204]:
+                - generic [ref=f169e205]:
+                  - button "Upvote" [ref=f169e206] [cursor=pointer]:
+                    - generic [ref=f169e207]: arrow_drop_up
+                  - button "1 votes" [ref=f169e208] [cursor=pointer]: "1"
+                - button "More Options for this Comment" [ref=f169e209] [cursor=pointer]: more_vert
+              - generic [ref=f169e212]:
+                - blockquote [ref=f169e213]:
+                  - paragraph [ref=f169e214]: "Level2: blend the metafeatures with (a selection and minor adaptation of) the original features, training only on previously identified \"batches\" (ie ~70k rows)."
+                - paragraph [ref=f169e215]: What's the advantage of only training on these batches? I could imagine why you might do so on a first layer model to create diversity, but for an ensemble training set aren't you leaving out useful data? I did not actively participate in this competition, so if there is an obvious answer forgive me.
+              - button "Reply" [ref=f169e217] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f169e218]: reply
+  - alert [ref=f169e222]

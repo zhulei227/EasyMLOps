@@ -1,0 +1,407 @@
+- generic [ref=f101e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f101e3]:
+    - generic [ref=f101e5]:
+      - button "Navigation menu" [ref=f101e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f101e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f101e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f101e14]:
+      - link [ref=f101e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fuspto-explainable-ai%2Fwriteups%2Fpenguin46-4th-place-solution
+        - button "Login" [ref=f101e16]
+      - link [ref=f101e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fuspto-explainable-ai%2Fwriteups%2Fpenguin46-4th-place-solution
+        - button "Sign Up" [ref=f101e19]
+  - main [ref=f101e21]:
+    - generic [ref=f101e23]:
+      - generic [ref=f101e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f101e25]:
+        - link "Learn more" [ref=f101e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f101e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f101e29]:
+      - generic [ref=f101e31]: 4th Place Solution — USPTO - Explainable AI for Patent Professionals
+      - separator [ref=f101e32]
+      - generic [ref=f101e34]:
+        - generic [ref=f101e35]:
+          - heading "4th Place Solution" [level=1] [ref=f101e36]
+          - generic [ref=f101e37]:
+            - link [ref=f101e38] [cursor=pointer]:
+              - /url: /competitions/uspto-explainable-ai
+              - paragraph [ref=f101e40]: USPTO - Explainable AI for Patent Professionals
+            - paragraph [ref=f101e41]: Solution Writeup · 4th place · Jul 28, 2024
+        - separator [ref=f101e43]
+        - generic [ref=f101e44]:
+          - generic [ref=f101e46]:
+            - paragraph [ref=f101e47]: First of all, congratulations to the winning teams.
+            - paragraph [ref=f101e48]: It is very unfortunate that there were some magics regarding query construction. I only became aware of them 10 days ago and have since spent a lot of time considering how to use them.
+            - paragraph [ref=f101e49]: I will explain the solution using magic (LB 0.98) and the solution not using magic (LB 0.91).
+            - heading "Solution with magic (LB 0.98)" [level=2] [ref=f101e50]
+            - paragraph [ref=f101e51]: You can save AND tokens by constructing the query as follows. The number of tokens in the example below is “1”.
+            - blockquote [ref=f101e52]:
+              - paragraph [ref=f101e53]: ti:”token1”detd:”token2””token3”ti:”token4”’
+            - paragraph [ref=f101e54]: "This is equivalent to:"
+            - blockquote [ref=f101e55]:
+              - paragraph [ref=f101e56]: ti:token1 AND detd:token2 AND token3 AND ti:token4
+            - paragraph [ref=f101e57]: "In my solution, I divided the target patents into 25 pairs and connected up to 25 common tokens by AND tokens in order of decreasing number of occurrences. The final query has the following form:"
+            - blockquote [ref=f101e58]:
+              - paragraph [ref=f101e59]: (”token1”ti:”token2”…detd:”token25”) OR (”token26”ti:”token27”…detd:”token50”) OR …
+            - paragraph [ref=f101e60]: To determine which pairs to match, I used the product of the token occurrence probabilities. After matching, each partial query is run against the test-index, which contains all patents in test.csv, and if other than the two targets are hit, they are not used for the final query. Next, hit each unused target one by one with the extra tokens. (As in the case of pairs, I only greedily combine tokens that occur infrequently.) Finally, I added common tokens whenever possible to ensure that the length of the query did not exceed the upper limit of 10,000.
+            - heading "Solution without magic (LB 0.91)" [level=2] [ref=f101e61]
+            - paragraph [ref=f101e62]: "Simulated annealing for queries in the following format:"
+            - blockquote [ref=f101e63]:
+              - paragraph [ref=f101e64]: cpc:CPC1(token1 OR token2 OR …) OR cpc:CPC2(…) … OR (token1 OR … OR tokenN)
+            - paragraph [ref=f101e65]:
+              - text: The evaluation function in SA is the expected value of mAP. This is not an exact expectation, but it works fast enough and accurately enough. Please check
+              - code [ref=f101e66]: state.py
+              - text: to be released later for details. (
+              - link "here (opens in a new tab)" [ref=f101e67] [cursor=pointer]:
+                - /url: https://github.com/penguin-prg/uspto-4th-place-solution/blob/main/src/solver/state.py#L189
+                - text: here
+              - text: )
+            - paragraph [ref=f101e68]: "Pre-processing of this solution requires about several weeks in my environment. Various speedup and disk space-related tips were made, for examples:"
+            - list [ref=f101e69]:
+              - listitem [ref=f101e70]: Pre-file tokenized text data
+              - listitem [ref=f101e71]: Compress the file as .bz2
+              - listitem [ref=f101e72]:
+                - text: Use a Key Value Store called leveldb
+                - list [ref=f101e73]:
+                  - listitem [ref=f101e74]: Directly handling .bz2 is faster and easier to parallelize, but uploading to the Kaggle Dataset is very cumbersome when the number of files is too large.
+              - listitem [ref=f101e75]:
+                - text: When using leveldb, the data itself is consolidated into a single text file, and the DB stores the range to be read
+                - list [ref=f101e76]:
+                  - listitem [ref=f101e77]: i.e, key → (leveldb) → range → (.txt.bz2) → data
+                  - listitem [ref=f101e78]: Storing the data directly in the DB has deteriorated the DB construction and access speed
+              - listitem [ref=f101e79]:
+                - text: Use hash to split the DB
+                - list [ref=f101e80]:
+                  - listitem [ref=f101e81]: When uploading to kaggle notebook, if the DB is larger than 20GB, split it into several DBs.
+                  - listitem [ref=f101e82]: In this case, a hash function is used to determine which DB a key belongs to. This eliminates the need for additional dict or DB.
+              - listitem [ref=f101e83]:
+                - text: For large pre-processing, save a flag to avoid repeating the completed process
+                - list [ref=f101e84]:
+                  - listitem [ref=f101e85]: Processes may be interrupted by errors due to OOM or unexpected corner cases.
+                  - listitem [ref=f101e86]: When resumed, processes that are flagged as completed will be skipped.
+              - listitem [ref=f101e87]: etc…
+            - heading "Conclusion" [level=2] [ref=f101e88]
+            - paragraph [ref=f101e89]: Again, it is very sad that such magics were uncovered at the end of the competition, as this was a very interesting task. I found several other magics in addition to this one. (e.g., a way to express an exact match of multiple tokens in a single token) As far as I know, there is no precedent of LB being recalculated after deadline in past competitions due to leaks or other defects, so LB will probably be finalized as is. Fortunately, however, as far as I can see from LB, most of the top participants did not use these magics until at least 2 weeks before the competition deadline. I look forward to reading their solutions without magics.
+            - heading "Code" [level=2] [ref=f101e90]
+            - list [ref=f101e91]:
+              - listitem [ref=f101e92]:
+                - text: "final submission (0.98) :"
+                - link "https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-magic-lb0-98 (opens in a new tab)" [ref=f101e93] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-magic-lb0-98
+                  - text: https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-magic-lb0-98
+              - listitem [ref=f101e94]:
+                - text: "final submission (0.91) :"
+                - link "https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-o-magic-lb0-91 (opens in a new tab)" [ref=f101e95] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-o-magic-lb0-91
+                  - text: https://www.kaggle.com/code/ryotayoshinobu/uspto-4th-place-solution-w-o-magic-lb0-91
+              - listitem [ref=f101e96]:
+                - text: "github:"
+                - link "https://github.com/penguin-prg/uspto-4th-place-solution (opens in a new tab)" [ref=f101e97] [cursor=pointer]:
+                  - /url: https://github.com/penguin-prg/uspto-4th-place-solution
+                  - text: https://github.com/penguin-prg/uspto-4th-place-solution
+          - generic [ref=f101e98]:
+            - generic [ref=f101e99]:
+              - text: Author
+              - generic [ref=f101e100]:
+                - link "penguin46's profile" [ref=f101e101] [cursor=pointer]:
+                  - /url: /ryotayoshinobu
+                  - generic "penguin46" [ref=f101e102]
+                - generic [ref=f101e106]:
+                  - link "penguin46" [ref=f101e107] [cursor=pointer]:
+                    - /url: /ryotayoshinobu
+                  - paragraph [ref=f101e108]: ryotayoshinobu
+            - separator [ref=f101e109]
+            - generic [ref=f101e110]:
+              - generic [ref=f101e111]:
+                - button "Upvote" [ref=f101e112] [cursor=pointer]:
+                  - generic [ref=f101e113]: arrow_drop_up
+                - button "44 votes" [ref=f101e114] [cursor=pointer]: "44"
+              - button "Share" [ref=f101e115] [cursor=pointer]
+              - button "Writeup actions" [ref=f101e117] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f101e118]
+        - paragraph [ref=f101e119]: penguin46. 4th Place Solution. https://www.kaggle.com/competitions/uspto-explainable-ai/writeups/penguin46-4th-place-solution. 2024. Kaggle
+        - separator [ref=f101e120]
+        - generic [ref=f101e121]:
+          - generic [ref=f101e123]:
+            - generic [ref=f101e124]:
+              - generic [aria-hidden] [ref=f101e125]: comment
+              - heading "7 Comments" [level=2] [ref=f101e127]
+            - generic [ref=f101e130]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f101e131] [cursor=pointer]:
+                - generic [ref=f101e132]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f101e134]:
+            - generic [ref=f101e135]:
+              - generic [ref=f101e139]:
+                - link "CPMP's profile" [ref=f101e140] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f101e141]
+                - generic [ref=f101e147]:
+                  - link [ref=f101e149] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f101e150]
+                  - paragraph [ref=f101e152]: Posted 2 years ago
+                - generic [ref=f101e154]:
+                  - generic [ref=f101e155]:
+                    - button "Upvote" [ref=f101e156] [cursor=pointer]:
+                      - generic [ref=f101e157]: arrow_drop_up
+                    - button "3 votes" [ref=f101e158] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f101e159] [cursor=pointer]: more_vert
+                - generic [ref=f101e162]:
+                  - paragraph [ref=f101e163]: Congrats.
+                  - blockquote [ref=f101e164]:
+                    - paragraph [ref=f101e165]: there were some magics regarding query construction. I only became aware of them 10 days
+                  - paragraph [ref=f101e166]: How did you become aware?
+                  - paragraph [ref=f101e167]: Asking because I doubt I would have found it if I had entered the competition.
+                - button "Reply" [ref=f101e169] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f101e170]: reply
+                - generic [ref=f101e177]:
+                  - link "penguin46's profile" [ref=f101e178] [cursor=pointer]:
+                    - /url: /ryotayoshinobu
+                    - generic "penguin46" [ref=f101e179]
+                  - generic [ref=f101e185]:
+                    - generic [ref=f101e186]:
+                      - link [ref=f101e187] [cursor=pointer]:
+                        - /url: /ryotayoshinobu
+                        - heading "penguin46" [level=3] [ref=f101e188]
+                      - paragraph [ref=f101e191]: Topic Author
+                    - generic [ref=f101e192]:
+                      - paragraph [ref=f101e193]: Posted 2 years ago
+                      - paragraph [ref=f101e195]: · 4th in this Competition
+                  - generic [ref=f101e197]:
+                    - generic [ref=f101e198]:
+                      - button "Upvote" [ref=f101e199] [cursor=pointer]:
+                        - generic [ref=f101e200]: arrow_drop_up
+                      - button "4 votes" [ref=f101e201] [cursor=pointer]: "4"
+                    - button "More Options for this Comment" [ref=f101e202] [cursor=pointer]: more_vert
+                  - generic [ref=f101e205]:
+                    - paragraph [ref=f101e206]:
+                      - link "@cpmpml (opens in a new tab)" [ref=f101e207] [cursor=pointer]:
+                        - /url: /cpmpml
+                        - text: "@cpmpml"
+                      - text: Thank you!
+                    - blockquote [ref=f101e208]:
+                      - paragraph [ref=f101e209]: How did you become aware?
+                    - paragraph [ref=f101e210]: The big trigger was the appearance of a participant who got 0.99 in LB. I was 0.91 at the time and couldn't believe that I could get 0.99 in a straightforward way, so I started looking for magic. Then I realized that the token count was calculated using the length of the list, with the query divided by spaces and parentheses, so I looked for other ways to make whoosh recognize the token boundaries and finally found the answer.
+                  - button "Reply" [ref=f101e212] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f101e213]: reply
+                  - generic [ref=f101e220]:
+                    - link "CPMP's profile" [ref=f101e221] [cursor=pointer]:
+                      - /url: /cpmpml
+                      - generic "CPMP" [ref=f101e222]
+                    - generic [ref=f101e228]:
+                      - link [ref=f101e230] [cursor=pointer]:
+                        - /url: /cpmpml
+                        - heading "CPMP" [level=3] [ref=f101e231]
+                      - paragraph [ref=f101e233]: Posted 2 years ago
+                    - generic [ref=f101e235]:
+                      - generic [ref=f101e236]:
+                        - button "Upvote" [ref=f101e237] [cursor=pointer]:
+                          - generic [ref=f101e238]: arrow_drop_up
+                        - button "2 votes" [ref=f101e239] [cursor=pointer]: "2"
+                      - button "More Options for this Comment" [ref=f101e240] [cursor=pointer]: more_vert
+                    - paragraph [ref=f101e244]: Thanks. I am impressed by your score without magic.
+                    - button "Reply" [ref=f101e246] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f101e247]: reply
+              - separator [ref=f101e249]
+            - generic [ref=f101e250]:
+              - generic [ref=f101e254]:
+                - link "Md Asiful Islam's profile" [ref=f101e255] [cursor=pointer]:
+                  - /url: /asiful109
+                  - generic "Md Asiful Islam" [ref=f101e256]
+                - generic [ref=f101e262]:
+                  - link [ref=f101e264] [cursor=pointer]:
+                    - /url: /asiful109
+                    - heading "Md Asiful Islam" [level=3] [ref=f101e265]
+                  - generic [ref=f101e266]:
+                    - paragraph [ref=f101e267]: Posted 2 years ago
+                    - paragraph [ref=f101e269]: · 30th in this Competition
+                - generic [ref=f101e271]:
+                  - generic [ref=f101e272]:
+                    - button "Upvote" [ref=f101e273] [cursor=pointer]:
+                      - generic [ref=f101e274]: arrow_drop_up
+                    - button "2 votes" [ref=f101e275] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f101e276] [cursor=pointer]: more_vert
+                - paragraph [ref=f101e280]: Your score without magic is also impressive. Congratulations.
+                - button "Reply" [ref=f101e282] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f101e283]: reply
+              - separator [ref=f101e285]
+            - generic [ref=f101e286]:
+              - generic [ref=f101e290]:
+                - link "aadiAR's profile" [ref=f101e291] [cursor=pointer]:
+                  - /url: /aadiar
+                  - generic "aadiAR" [ref=f101e292]
+                - generic [ref=f101e298]:
+                  - link [ref=f101e300] [cursor=pointer]:
+                    - /url: /aadiar
+                    - heading "aadiAR" [level=3] [ref=f101e301]
+                  - paragraph [ref=f101e303]: Posted 2 years ago
+                - generic [ref=f101e305]:
+                  - generic [ref=f101e306]:
+                    - button "Upvote" [ref=f101e307] [cursor=pointer]:
+                      - generic [ref=f101e308]: arrow_drop_up
+                    - button "1 votes" [ref=f101e309] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f101e310] [cursor=pointer]: more_vert
+                - paragraph [ref=f101e314]: Thats a great achievement ! Congratulations !
+                - button "Reply" [ref=f101e316] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f101e317]: reply
+              - separator [ref=f101e319]
+            - generic [ref=f101e320]:
+              - generic [ref=f101e324]:
+                - link "Oleg Kokorin's profile" [ref=f101e325] [cursor=pointer]:
+                  - /url: /apparition
+                  - generic "Oleg Kokorin" [ref=f101e326]
+                - generic [ref=f101e332]:
+                  - link [ref=f101e334] [cursor=pointer]:
+                    - /url: /apparition
+                    - heading "Oleg Kokorin" [level=3] [ref=f101e335]
+                  - generic [ref=f101e336]:
+                    - paragraph [ref=f101e337]: Posted 2 years ago
+                    - paragraph [ref=f101e339]: · 8th in this Competition
+                - generic [ref=f101e341]:
+                  - generic [ref=f101e342]:
+                    - button "Upvote" [ref=f101e343] [cursor=pointer]:
+                      - generic [ref=f101e344]: arrow_drop_up
+                    - button "1 votes" [ref=f101e345] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f101e346] [cursor=pointer]: more_vert
+                - generic [ref=f101e349]:
+                  - paragraph [ref=f101e350]: "Congratulations on the 4th place! I have a question about the index:"
+                  - blockquote [ref=f101e351]:
+                    - paragraph [ref=f101e352]: After matching, each partial query is run against the test-index, which contains all patents in test.csv
+                  - paragraph [ref=f101e353]: Does it mean that you created a whoosh index containing all the 13M patents and used it in the submission script to test the subqueries?
+                - button "Reply" [ref=f101e355] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f101e356]: reply
+                - generic [ref=f101e363]:
+                  - link "penguin46's profile" [ref=f101e364] [cursor=pointer]:
+                    - /url: /ryotayoshinobu
+                    - generic "penguin46" [ref=f101e365]
+                  - generic [ref=f101e371]:
+                    - generic [ref=f101e372]:
+                      - link [ref=f101e373] [cursor=pointer]:
+                        - /url: /ryotayoshinobu
+                        - heading "penguin46" [level=3] [ref=f101e374]
+                      - paragraph [ref=f101e377]: Topic Author
+                    - generic [ref=f101e378]:
+                      - paragraph [ref=f101e379]: Posted 2 years ago
+                      - paragraph [ref=f101e381]: · 4th in this Competition
+                  - generic [ref=f101e383]:
+                    - generic [ref=f101e384]:
+                      - button "Upvote" [ref=f101e385] [cursor=pointer]:
+                        - generic [ref=f101e386]: arrow_drop_up
+                      - button "1 votes" [ref=f101e387] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f101e388] [cursor=pointer]: more_vert
+                  - generic [ref=f101e391]:
+                    - paragraph [ref=f101e392]: Thank you! And congratulations on your solo gold!
+                    - blockquote [ref=f101e393]:
+                      - paragraph [ref=f101e394]: Does it mean that you created a whoosh index containing all the 13M patents and used it in the submission script to test the subqueries?
+                    - paragraph [ref=f101e395]: No, it contains 125K patents. (2500 rows x 50 neighbors)
+                  - button "Reply" [ref=f101e397] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f101e398]: reply
+              - separator [ref=f101e400]
+            - generic [ref=f101e405]:
+              - link "'s profile" [ref=f101e406] [cursor=pointer]:
+                - /url: /
+              - generic [ref=f101e413]:
+                - generic:
+                  - link:
+                    - /url: /
+                    - heading [level=3]
+                - paragraph [ref=f101e415]: Posted 2 years ago
+              - generic [ref=f101e417]:
+                - generic [ref=f101e418]:
+                  - button "Upvote" [ref=f101e419] [cursor=pointer]:
+                    - generic [ref=f101e420]: arrow_drop_up
+                  - button "0 votes" [ref=f101e421] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f101e422] [cursor=pointer]: more_vert
+              - paragraph [ref=f101e426]:
+                - text: Congratulations on your 4th place finish,
+                - link "@ryotayoshinobu (opens in a new tab)" [ref=f101e427] [cursor=pointer]:
+                  - /url: /ryotayoshinobu
+                  - text: "@ryotayoshinobu"
+                - text: "! Your approach using \"magic\" for optimizing AND tokens is impressive and demonstrates deep technical insight. The non-\"magic\" solution also highlights your ability to tackle complex problems creatively. Thanks for sharing your detailed solutions and preprocessing tips—they're valuable contributions to the community."
+              - button "Reply" [ref=f101e429] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f101e430]: reply
+  - alert [ref=f101e434]

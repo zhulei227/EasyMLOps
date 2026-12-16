@@ -1,0 +1,220 @@
+- generic [ref=f162e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f162e3]:
+    - generic [ref=f162e5]:
+      - button "Navigation menu" [ref=f162e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f162e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f162e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f162e14]:
+      - link [ref=f162e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fnyc-taxi-trip-duration%2Fwriteups%2Faaa-not-real-4th-place-solution
+        - button "Login" [ref=f162e16]
+      - link [ref=f162e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fnyc-taxi-trip-duration%2Fwriteups%2Faaa-not-real-4th-place-solution
+        - button "Sign Up" [ref=f162e19]
+  - main [ref=f162e21]:
+    - generic [ref=f162e23]:
+      - generic [ref=f162e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f162e25]:
+        - link "Learn more" [ref=f162e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f162e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f162e29]:
+      - generic [ref=f162e31]: Not real 4th place solution — New York City Taxi Trip Duration
+      - separator [ref=f162e32]
+      - generic [ref=f162e34]:
+        - generic [ref=f162e35]:
+          - heading "Not real 4th place solution" [level=1] [ref=f162e36]
+          - generic [ref=f162e37]:
+            - link [ref=f162e38] [cursor=pointer]:
+              - /url: /competitions/nyc-taxi-trip-duration
+              - paragraph [ref=f162e40]: New York City Taxi Trip Duration
+            - paragraph [ref=f162e41]: Solution Writeup · 4th place
+        - separator [ref=f162e43]
+        - generic [ref=f162e44]:
+          - generic [ref=f162e46]:
+            - paragraph [ref=f162e47]: Hi, all
+            - paragraph [ref=f162e48]: Thanks to the hoster and all Kagglers that contributed to the discussion and kernels. Because of the data leak, this rank is not precise. But still, I'd like to share my solutions.
+            - paragraph [ref=f162e49]:
+              - strong [ref=f162e50]: "Features:"
+              - text: Thanks to beluga's sharing. Most of my features are based on his strategy.
+            - paragraph [ref=f162e51]: Apart of this part, I also clustered the center coordinate of the trip and created similar aggregated features such as average speed and count of center cluster based on time series.
+            - paragraph [ref=f162e52]: I discretized the feature of direction into 4 bins (southwest, southeast, northwest, northeast) and 8 bins.
+            - paragraph [ref=f162e53]: For the date_time feature, I only created a new feature called is_rest_day which assigns 1 to weekends and holidays, 0 to business days.
+            - paragraph [ref=f162e54]: A new average speed feature using total_travel_time in fastest_route data set divided by trip_duration.
+            - paragraph [ref=f162e55]: More aggregated features (average speed and count) are created through grouping date_time features(hour, week_hour, is_rest_day), cluster features(pick_up_cluster, drop_off_cluster, center_cluster), vendor_id and discretized directions. I totally have 18 different groups of aggregated features. Since there are lots of correlations among them, I divided them into 4 different data sets.
+            - paragraph [ref=f162e56]: "I rotated the latitude and longitude to make the Manhattan road direction correspond with the new direction. For example, the whole 5th Ave will be on the same longitude. Then I calculated the trip distance on new North-South direction and East-West direction respectively. Two new direction feature: (North or South) and (East or West). I also clustered the new coordinate and generated some aggregated features."
+            - paragraph [ref=f162e57]: For the fastest_route data set, I applied three solutions.
+            - list [ref=f162e58]:
+              - listitem [ref=f162e59]: "Firstly, I created a dict for each trip of their routes and relative distances, for example: {'5th Ave': 500, 'W 26th St': 180} (Just an assumption, not real number). Then I used DictVectorizor to create a sparse matrix. The final step is applying SVD on this sparse matrix and using the top 50 features which explained about 87% of the variance."
+              - listitem [ref=f162e60]: I aggregated routes frequency by hour and week_hour. For example, W 26th St occurs 200 times in Wednesday hour 16. Such frequency may represent the traffic situation of roads within specific time. Then, for each trip, I calculated their mean and sum frequency for the routes it went through.
+              - listitem [ref=f162e61]: Following the second solution. I multiplied the frequencies by route distances of each trip, created new dictsm transformed into a new sparse matrix and applied SVD.
+            - paragraph [ref=f162e62]:
+              - strong [ref=f162e63]: "Model:"
+              - text: "A simple 2-layer stacking. 1st layer: Since I have 4 different aggregated data sets. For each data set, I applied a XGB, a RandomForest, a ExtraTrees, a DecisionTree and a Linear Regression. Totally 20 models"
+            - paragraph [ref=f162e64]: 2nd layer, just a carefully tuned XGB.
+            - paragraph [ref=f162e65]: That's all what I did. Thanks!
+          - generic [ref=f162e66]:
+            - generic [ref=f162e67]:
+              - text: Author
+              - generic [ref=f162e68]:
+                - link "Webber's profile" [ref=f162e69] [cursor=pointer]:
+                  - /url: /wenbozhao
+                  - generic "Webber" [ref=f162e70]
+                - generic [ref=f162e74]:
+                  - link "Webber" [ref=f162e75] [cursor=pointer]:
+                    - /url: /wenbozhao
+                  - paragraph [ref=f162e76]: wenbozhao
+            - separator [ref=f162e77]
+            - generic [ref=f162e78]:
+              - generic [ref=f162e79]:
+                - button "Upvote" [ref=f162e80] [cursor=pointer]:
+                  - generic [ref=f162e81]: arrow_drop_up
+                - button "15 votes" [ref=f162e82] [cursor=pointer]: "15"
+              - button "Share" [ref=f162e83] [cursor=pointer]
+              - button "Writeup actions" [ref=f162e85] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f162e86]
+        - paragraph [ref=f162e87]: Webber. Not real 4th place solution. https://www.kaggle.com/competitions/nyc-taxi-trip-duration/writeups/aaa-not-real-4th-place-solution. 2017. Kaggle
+        - separator [ref=f162e88]
+        - generic [ref=f162e89]:
+          - generic [ref=f162e91]:
+            - img "love" [ref=f162e93]
+            - generic [ref=f162e94]: "1"
+          - generic [ref=f162e96]:
+            - img "kaggle" [ref=f162e98]
+            - generic [ref=f162e99]: "1"
+        - separator [ref=f162e100]
+        - generic [ref=f162e101]:
+          - generic [ref=f162e103]:
+            - generic [ref=f162e104]:
+              - generic [aria-hidden] [ref=f162e105]: comment
+              - generic [ref=f162e106]:
+                - heading "2 Comments" [level=2] [ref=f162e107]
+                - link "Go To Appreciation Comments (1 total)" [ref=f162e108] [cursor=pointer]:
+                  - /url: /competitions/nyc-taxi-trip-duration/writeups/aaa-not-real-4th-place-solution#appreciation
+                  - text: 1 appreciation comment
+            - generic [ref=f162e111]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f162e112] [cursor=pointer]:
+                - generic [ref=f162e113]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f162e116]:
+            - generic [ref=f162e120]:
+              - link "Jacek Poplawski's profile" [ref=f162e121] [cursor=pointer]:
+                - /url: /jacekpoplawski
+                - generic "Jacek Poplawski" [ref=f162e122]
+              - generic [ref=f162e128]:
+                - link [ref=f162e130] [cursor=pointer]:
+                  - /url: /jacekpoplawski
+                  - heading "Jacek Poplawski" [level=3] [ref=f162e131]
+                - generic [ref=f162e132]:
+                  - paragraph [ref=f162e133]: Posted 9 years ago
+                  - paragraph [ref=f162e135]: · 218th in this Competition
+              - generic [ref=f162e137]:
+                - generic [ref=f162e138]:
+                  - button "Upvote" [ref=f162e139] [cursor=pointer]:
+                    - generic [ref=f162e140]: arrow_drop_up
+                  - button "1 votes" [ref=f162e141] [cursor=pointer]: "1"
+                - button "More Options for this Comment" [ref=f162e142] [cursor=pointer]: more_vert
+              - paragraph [ref=f162e146]: Thanks :) that was great competition Congratulations on not real 4th :)
+              - button "Reply" [ref=f162e148] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f162e149]: reply
+            - separator [ref=f162e151]
+          - generic [ref=f162e152]:
+            - heading "Appreciation (1)" [level=2] [ref=f162e154]
+            - generic [ref=f162e159]:
+              - link "zhuxinglin's profile" [ref=f162e160] [cursor=pointer]:
+                - /url: /zhuxinglin
+                - generic "zhuxinglin" [ref=f162e161]
+              - generic [ref=f162e167]:
+                - link [ref=f162e169] [cursor=pointer]:
+                  - /url: /zhuxinglin
+                  - heading "zhuxinglin" [level=3] [ref=f162e170]
+                - paragraph [ref=f162e172]: Posted 2 years ago
+              - generic [ref=f162e174]:
+                - generic [ref=f162e175]:
+                  - button "Upvote" [ref=f162e176] [cursor=pointer]:
+                    - generic [ref=f162e177]: arrow_drop_up
+                  - button "0 votes" [ref=f162e178] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f162e179] [cursor=pointer]: more_vert
+              - paragraph [ref=f162e183]: Thanks，Very good idea
+  - alert [ref=f162e186]

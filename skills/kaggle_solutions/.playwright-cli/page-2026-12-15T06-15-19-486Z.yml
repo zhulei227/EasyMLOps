@@ -1,0 +1,878 @@
+- generic [ref=f156e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f156e3]:
+    - generic [ref=f156e5]:
+      - button "Navigation menu" [ref=f156e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f156e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f156e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f156e14]:
+      - link [ref=f156e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fdata-science-bowl-2018%2Fwriteups%2Fnuclear-vision-our-solution-4th-place-on-the-priva
+        - button "Login" [ref=f156e16]
+      - link [ref=f156e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fdata-science-bowl-2018%2Fwriteups%2Fnuclear-vision-our-solution-4th-place-on-the-priva
+        - button "Sign Up" [ref=f156e19]
+  - main [ref=f156e21]:
+    - generic [ref=f156e23]:
+      - generic [ref=f156e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f156e25]:
+        - link "Learn more" [ref=f156e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f156e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f156e29]:
+      - generic [ref=f156e31]: Our solution, 4th place on the private LB — 2018 Data Science Bowl
+      - separator [ref=f156e32]
+      - generic [ref=f156e34]:
+        - generic [ref=f156e35]:
+          - heading "Our solution, 4th place on the private LB" [level=1] [ref=f156e36]
+          - generic [ref=f156e37]:
+            - link [ref=f156e38] [cursor=pointer]:
+              - /url: /competitions/data-science-bowl-2018
+              - paragraph [ref=f156e40]: 2018 Data Science Bowl
+            - paragraph [ref=f156e41]: Solution Writeup · 4th place · Aug 17, 2018
+        - separator [ref=f156e43]
+        - generic [ref=f156e44]:
+          - generic [ref=f156e46]:
+            - paragraph [ref=f156e47]: In our team we have evaluated both UNet and Mask-RCNN based solution, but for us Unet worked significantly better so we used Unet based model for submission.
+            - paragraph [ref=f156e48]:
+              - text: "The UNet based solution is inspired by the Deep Watershed Transform paper:"
+              - link "https://arxiv.org/pdf/1611.08303.pdf (opens in a new tab)" [ref=f156e49] [cursor=pointer]:
+                - /url: https://arxiv.org/pdf/1611.08303.pdf
+                - text: https://arxiv.org/pdf/1611.08303.pdf
+            - paragraph [ref=f156e50]: For each pixels, we predicted the x,y components of vector pointing from the instance border like described in the DWT paper and predicted the mask, watershed levels and nuclei centers using the second connected UNet.
+            - paragraph [ref=f156e51]: Attached the diagram with our model
+            - paragraph [ref=f156e52]:
+              - img "Model description" [ref=f156e53]
+            - paragraph [ref=f156e54]: Overall Unet predict the mask pretty well but it was necessary to find a way to reliably segment nuclei.
+            - heading "Approaches we tried" [level=2] [ref=f156e55]
+            - paragraph [ref=f156e56]: "The first approach was to predict using the single UNet model:"
+            - list [ref=f156e57]:
+              - listitem [ref=f156e58]: Mask, BCE + DICE loss
+              - listitem [ref=f156e59]: Nuclei centers with 3x3 patches around the center of mass as a training label, BCE loss
+              - listitem [ref=f156e60]: Area of nuclei used to normalize loss from vectors for large and small nuclei
+              - listitem [ref=f156e61]: X,Y of vector to the center of nuclei, MSE loss normalized by nuclei area
+            - paragraph [ref=f156e62]: "For touching nuclei the vector value to the centers changes sign, so it changes sharply and the loss is the biggest on the nuclei border which forces model to learn to separate instances. The postprocessing was quite straightforward:"
+            - list [ref=f156e63]:
+              - listitem [ref=f156e64]: Find the centers of nuclei using predicted centers output, expecting the area of each prediction to be approx 9.0 (matring area of 3x3 training patch)
+              - listitem [ref=f156e65]: For each pixel in predicted masc, assign it to the cluster nearest to position predicted vector to the center points to.
+            - paragraph [ref=f156e66]: This approach worked and scored over 0.5 on the public leaderboard.
+            - heading "Improvement:" [level=3] [ref=f156e67]
+            - paragraph [ref=f156e68]: The second approach was to try the deep watershed transform idea to predict watershed energy levels (mask eroded by different offsets) by predicting intermediate unit vector fields pointing from the nearest border pixel. Instead of training 3 independent models for segmentation, vector field and watershed energy predictions I used the single UNet to predict everything. With the seeds we used the continuous areas after applying the threshold over the sum of energy levels, in the similar way to the DWT paper. The result was slightly better.
+            - heading "Improvement:" [level=3] [ref=f156e69]
+            - paragraph [ref=f156e70]: Use the predicted centers as seeds for watershed transform instead of the energy level with threshold. The score improvement was more significant comparing to switching to DWT.
+            - heading "Improvement:" [level=3] [ref=f156e71]
+            - paragraph [ref=f156e72]: Predict only vector fields with the first UNet, concatenated predicted fields with the last layer used to predictions of all the other fields using another UNet. This has little to no impact on predicted masks and the energy levels but helped to significantly improve the quality of predicted nuclei centers.
+            - heading "Improvement:" [level=3] [ref=f156e73]
+            - paragraph [ref=f156e74]: Simple mean ensembling of 8 TTA flips/rotations had very small but consistent improvement.
+            - heading "Improvement:" [level=3] [ref=f156e75]
+            - paragraph [ref=f156e76]: "Better postprocessing, the idea - since for prediction the center values we are using the 3x3 path of area 9, we can expect the total area of predicted center to be close to 9 as well, even for cases of complex connected nuclei hard to predict. This allowed to do following post processing improvements:"
+            - list [ref=f156e77]:
+              - listitem [ref=f156e78]: After watershed transform from detected centers, check for missing large masks with the total center prediction > ~5.0, and add them.
+              - listitem [ref=f156e79]: Instances with the total center value integral > 9.0 * 1.5 are most likely have two nuclei connected but with very hard to predict centers. Split centers to two clusters using KNN and re-run watershed.
+              - listitem [ref=f156e80]: We tried the similar approach to topcoder team of estimating IOU using information about the shape and other predicted instance properties and run optimiser for the score to decide if particular instance should be included to submission or not, but the quality of IOU prediction was not sufficient for this to work reliably. Instead we calculated IOU between masks of the ensemble and individual TTA variants. If the median IOU is low, it means different models predicted different shapes and it’s better to exclude such mask from submission to avoid penalty at high IOU thresholds.
+            - heading "Extra data used" [level=3] [ref=f156e81]
+            - paragraph [ref=f156e82]: We added extra annotated datasets listed in the forum thread and annotated some images, mostly color histology images. We also used synthetic data to generate more cases of touching and overlapped nuclei.
+            - heading "Final model details" [level=2] [ref=f156e83]
+            - paragraph [ref=f156e84]: Attached an example of the early model predictions, including predicted vectors, centers and energy levels.
+            - paragraph [ref=f156e85]:
+              - img "Example prediction" [ref=f156e86]
+            - paragraph [ref=f156e87]: We tried to use the imagenet pretrained models as UNet encoders but the result was the same or worse comparing to UNet trained from scratch.
+            - paragraph [ref=f156e88]: "For unet encoders we used Conv2d - BN - Relu - Conv2d - Relu Decoders: Upsample/concatenate - Conv2d - Relu"
+            - paragraph [ref=f156e89]: We used quite a large number of filters (64/128) even on the high resolution levels as model had to predict many outputs but increased number of filters less than twice as we did not have as much complex semantic informations as with models trained on imagenet.
+            - paragraph [ref=f156e90]: Unet1 was 6 levels deep (decreased the resolution 2x 6 times) while Unet2 was 4 levels deep.
+            - paragraph [ref=f156e91]: As input we used B/W image or H channel of HED stain decomposition. H worked slightly better for histology images but slightly worse for some other stains. For the final submission we ensembled 4 models trained on B/W images and 2 on H channel.
+            - paragraph [ref=f156e92]: We trained on 256x256 patches with significant level of augmentations and predicted on 1024 pixels tiles with 128 pix overlap on each side. We used the “SAME” padding and relied on the large tiles padding and overlap to avoid corner effects.
+            - paragraph [ref=f156e93]: At the end of competition we tried to train a model predicting only data used for post processing without vector fields and the result was significantly worse. Significantly reducing the loss of vectors to the center of nuclei had a little impact to the results, so most likely vectors from corners are more important. Even while not directly used, it helped to better predict centers and watershed energy levels.
+            - paragraph [ref=f156e94]:
+              - link "Solution source code (opens in a new tab)" [ref=f156e95] [cursor=pointer]:
+                - /url: https://github.com/pdima/kaggle_2018_data_science_bowl_solution
+                - text: Solution source code
+          - generic [ref=f156e96]:
+            - generic [ref=f156e97]:
+              - text: Authors
+              - generic [ref=f156e98]:
+                - link "Russ Wolfinger's profile" [ref=f156e99] [cursor=pointer]:
+                  - /url: /sasrdw
+                  - generic "Russ Wolfinger" [ref=f156e100]
+                - generic [ref=f156e104]:
+                  - link "Russ Wolfinger" [ref=f156e105] [cursor=pointer]:
+                    - /url: /sasrdw
+                  - paragraph [ref=f156e106]: sasrdw
+              - generic [ref=f156e107]:
+                - link "bobutis's profile" [ref=f156e108] [cursor=pointer]:
+                  - /url: /bobutis
+                  - generic "bobutis" [ref=f156e109]
+                - generic [ref=f156e113]:
+                  - link "bobutis" [ref=f156e114] [cursor=pointer]:
+                    - /url: /bobutis
+                  - paragraph [ref=f156e115]: bobutis
+              - generic [ref=f156e116]:
+                - link "Dmytro Poplavskiy's profile" [ref=f156e117] [cursor=pointer]:
+                  - /url: /dmytropoplavskiy
+                  - generic "Dmytro Poplavskiy" [ref=f156e118]
+                - generic [ref=f156e122]:
+                  - link "Dmytro Poplavskiy" [ref=f156e123] [cursor=pointer]:
+                    - /url: /dmytropoplavskiy
+                  - paragraph [ref=f156e124]: dmytropoplavskiy
+              - generic [ref=f156e125]:
+                - link "Iryna's profile" [ref=f156e126] [cursor=pointer]:
+                  - /url: /irynap
+                  - generic "Iryna" [ref=f156e127]
+                - generic [ref=f156e131]:
+                  - link "Iryna" [ref=f156e132] [cursor=pointer]:
+                    - /url: /irynap
+                  - paragraph [ref=f156e133]: irynap
+            - separator [ref=f156e134]
+            - generic [ref=f156e135]:
+              - generic [ref=f156e136]:
+                - button "Upvote" [ref=f156e137] [cursor=pointer]:
+                  - generic [ref=f156e138]: arrow_drop_up
+                - button "115 votes" [ref=f156e139] [cursor=pointer]: "115"
+              - button "Share" [ref=f156e140] [cursor=pointer]
+              - button "Writeup actions" [ref=f156e142] [cursor=pointer]: more_horiz
+        - heading "Project Files" [level=2] [ref=f156e143]
+        - generic [ref=f156e144]:
+          - separator [ref=f156e145]
+          - list [ref=f156e146]:
+            - listitem "Vector unet.png List Item" [ref=f156e147]:
+              - generic [ref=f156e148]:
+                - link "Vector unet.png" [ref=f156e149] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/317711/9258/Vector unet.png
+                  - generic [ref=f156e150]:
+                    - generic [ref=f156e151]: table_chart
+                    - generic [ref=f156e154]: Vector unet.png
+                - link "Download Vector unet.png" [ref=f156e156] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/317711/9258/Vector unet.png
+                  - generic "Download Vector unet.png" [ref=f156e157]: get_app
+            - listitem "nuclei_descr.png List Item" [ref=f156e158]:
+              - generic [ref=f156e159]:
+                - link "nuclei_descr.png" [ref=f156e160] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/317711/9259/nuclei_descr.png
+                  - generic [ref=f156e161]:
+                    - generic [ref=f156e162]: table_chart
+                    - generic [ref=f156e165]: nuclei_descr.png
+                - link "Download nuclei_descr.png" [ref=f156e167] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/317711/9259/nuclei_descr.png
+                  - generic "Download nuclei_descr.png" [ref=f156e168]: get_app
+          - separator [ref=f156e169]
+        - button "Download All" [ref=f156e170] [cursor=pointer]
+        - heading "Citation" [level=2] [ref=f156e172]
+        - paragraph [ref=f156e173]: Russ Wolfinger, Dmytro Poplavskiy, bobutis, Iryna. Our solution, 4th place on the private LB. https://www.kaggle.com/competitions/data-science-bowl-2018/writeups/nuclear-vision-our-solution-4th-place-on-the-priva. 2018. Kaggle
+        - separator [ref=f156e174]
+        - generic [ref=f156e175]:
+          - generic [ref=f156e177]:
+            - generic [ref=f156e178]:
+              - generic [aria-hidden] [ref=f156e179]: comment
+              - generic [ref=f156e180]:
+                - heading "32 Comments" [level=2] [ref=f156e181]
+                - link "Go To Appreciation Comments (1 total)" [ref=f156e182] [cursor=pointer]:
+                  - /url: /competitions/data-science-bowl-2018/writeups/nuclear-vision-our-solution-4th-place-on-the-priva#appreciation
+                  - text: 1 appreciation comment
+            - generic [ref=f156e185]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f156e186] [cursor=pointer]:
+                - generic [ref=f156e187]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f156e189]:
+            - generic [ref=f156e190]:
+              - generic [ref=f156e194]:
+                - link "Russ Wolfinger's profile" [ref=f156e195] [cursor=pointer]:
+                  - /url: /sasrdw
+                  - generic "Russ Wolfinger" [ref=f156e196]
+                - generic [ref=f156e202]:
+                  - link [ref=f156e204] [cursor=pointer]:
+                    - /url: /sasrdw
+                    - heading "Russ Wolfinger" [level=3] [ref=f156e205]
+                  - generic [ref=f156e206]:
+                    - paragraph [ref=f156e207]: Posted 9 years ago
+                    - paragraph [ref=f156e209]: · 4th in this Competition
+                - generic [ref=f156e211]:
+                  - generic [ref=f156e212]:
+                    - button "Upvote" [ref=f156e213] [cursor=pointer]:
+                      - generic [ref=f156e214]: arrow_drop_up
+                    - button "8 votes" [ref=f156e215] [cursor=pointer]: "8"
+                  - button "More Options for this Comment" [ref=f156e216] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e220]:
+                  - text: I'm really proud of my teammate Dmytro for this very innovative and detailed approach. We are thinking "W-Net" is indeed a better name, especially since the English letter "W" is pronounced "Double U" and it appears compatible with
+                  - link "https://arxiv.org/abs/1711.08506 (opens in a new tab)" [ref=f156e221] [cursor=pointer]:
+                    - /url: https://arxiv.org/abs/1711.08506
+                    - text: https://arxiv.org/abs/1711.08506
+                  - text: . With watershed in there too we might should even call it "W2-Net", but "W2" is also the name of the wages/tax form in the U.S. and we don't want to go anywhere near that!
+                - button "Reply" [ref=f156e223] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e224]: reply
+                - generic [ref=f156e226]:
+                  - generic [ref=f156e231]:
+                    - link "Selim Seferbekov's profile" [ref=f156e232] [cursor=pointer]:
+                      - /url: /selimsef
+                      - generic "Selim Seferbekov" [ref=f156e233]
+                    - generic [ref=f156e239]:
+                      - link [ref=f156e241] [cursor=pointer]:
+                        - /url: /selimsef
+                        - heading "Selim Seferbekov" [level=3] [ref=f156e242]
+                      - generic [ref=f156e243]:
+                        - paragraph [ref=f156e244]: Posted 9 years ago
+                        - paragraph [ref=f156e246]: · 1st in this Competition
+                    - generic [ref=f156e248]:
+                      - generic [ref=f156e249]:
+                        - button "Upvote" [ref=f156e250] [cursor=pointer]:
+                          - generic [ref=f156e251]: arrow_drop_up
+                        - button "3 votes" [ref=f156e252] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f156e253] [cursor=pointer]: more_vert
+                    - paragraph [ref=f156e257]: Totally agree! I was really surprised that such a good result could be achieved with a model trained from scratch.
+                    - button "Reply" [ref=f156e259] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e260]: reply
+                  - generic [ref=f156e266]:
+                    - link "William Green's profile" [ref=f156e267] [cursor=pointer]:
+                      - /url: /dskswu
+                      - generic "William Green" [ref=f156e268]
+                    - generic [ref=f156e274]:
+                      - link [ref=f156e276] [cursor=pointer]:
+                        - /url: /dskswu
+                        - heading "William Green" [level=3] [ref=f156e277]
+                      - generic [ref=f156e278]:
+                        - paragraph [ref=f156e279]: Posted 9 years ago
+                        - paragraph [ref=f156e281]: · 256th in this Competition
+                    - generic [ref=f156e283]:
+                      - generic [ref=f156e284]:
+                        - button "Upvote" [ref=f156e285] [cursor=pointer]:
+                          - generic [ref=f156e286]: arrow_drop_up
+                        - button "0 votes" [ref=f156e287] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f156e288] [cursor=pointer]: more_vert
+                    - paragraph [ref=f156e292]: Congrats! The name is very catchy and clever.
+                    - button "Reply" [ref=f156e294] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e295]: reply
+              - separator [ref=f156e297]
+            - generic [ref=f156e298]:
+              - generic [ref=f156e302]:
+                - link "Liam Finnie's profile" [ref=f156e303] [cursor=pointer]:
+                  - /url: /jliamfinnie
+                  - generic "Liam Finnie" [ref=f156e304]
+                - generic [ref=f156e310]:
+                  - link [ref=f156e312] [cursor=pointer]:
+                    - /url: /jliamfinnie
+                    - heading "Liam Finnie" [level=3] [ref=f156e313]
+                  - generic [ref=f156e314]:
+                    - paragraph [ref=f156e315]: Posted 9 years ago
+                    - paragraph [ref=f156e317]: · 55th in this Competition
+                - generic [ref=f156e319]:
+                  - generic [ref=f156e320]:
+                    - button "Upvote" [ref=f156e321] [cursor=pointer]:
+                      - generic [ref=f156e322]: arrow_drop_up
+                    - button "4 votes" [ref=f156e323] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f156e324] [cursor=pointer]: more_vert
+                - generic [ref=f156e327]:
+                  - paragraph [ref=f156e328]:
+                    - link "@Dmytro (opens in a new tab)" [ref=f156e329] [cursor=pointer]:
+                      - /url: /Dmytro
+                      - text: "@Dmytro"
+                    - text: ", thank you very much for sharing your approach, a fascinating read. I just read the DWT paper you mentioned (happened to be from the same University I went to), I wish I had known about this at the beginning of this competition! The idea of using different energy levels to help with object segmentation is pretty powerful, and is actually similar in concept to the method described in the original Unet paper:"
+                    - link "Unet research paper (opens in a new tab)" [ref=f156e330] [cursor=pointer]:
+                      - /url: http://www.cs.cmu.edu/~jeanoh/16-785/papers/ronnenberger-miccai2015-u-net.pdf
+                      - text: Unet research paper
+                  - paragraph [ref=f156e331]: The original Unet paper gave the highest weight to the object border pixels (so, similar to energy level 1 from the DWT paper). However, DWT seems more powerful, since it has many more energy levels - and using different energy levels for the cut based on the object size sounds like it might be helpful for this competition too (did you try this approach, based on the average predicted nuclei size?).
+                  - paragraph [ref=f156e332]:
+                    - text: Our U-Net ended up being pretty basic compared to your approach, but our team was still pretty happy with our results in this competition, since this was the first Kaggle competition for most of us (we teamed with
+                    - link "@CPMP (opens in a new tab)" [ref=f156e333] [cursor=pointer]:
+                      - /url: /CPMP
+                      - text: "@CPMP"
+                    - text: in the final 3 days, who shared many great ideas for improvements that we ran out of time to implement, sadly).
+                  - paragraph [ref=f156e334]: Thanks again for sharing!
+                - button "Reply" [ref=f156e336] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e337]: reply
+                - generic [ref=f156e339]:
+                  - generic [ref=f156e344]:
+                    - link "Dmytro Poplavskiy's profile" [ref=f156e345] [cursor=pointer]:
+                      - /url: /dmytropoplavskiy
+                      - generic "Dmytro Poplavskiy" [ref=f156e346]
+                    - generic [ref=f156e352]:
+                      - generic [ref=f156e353]:
+                        - link [ref=f156e354] [cursor=pointer]:
+                          - /url: /dmytropoplavskiy
+                          - heading "Dmytro Poplavskiy" [level=3] [ref=f156e355]
+                        - paragraph [ref=f156e358]: Topic Author
+                      - generic [ref=f156e359]:
+                        - paragraph [ref=f156e360]: Posted 9 years ago
+                        - paragraph [ref=f156e362]: · 4th in this Competition
+                    - generic [ref=f156e364]:
+                      - generic [ref=f156e365]:
+                        - button "Upvote" [ref=f156e366] [cursor=pointer]:
+                          - generic [ref=f156e367]: arrow_drop_up
+                        - button "4 votes" [ref=f156e368] [cursor=pointer]: "4"
+                      - button "More Options for this Comment" [ref=f156e369] [cursor=pointer]: more_vert
+                    - generic [ref=f156e372]:
+                      - paragraph [ref=f156e373]: Hi Liam,
+                      - paragraph [ref=f156e374]: I tried to use different thresholds using different watershed energy levels but overall it worked better to use predicted centers.
+                      - paragraph [ref=f156e375]: What is interesting, asking model to predict the vectors from the border like in the DWT paper improved the centers predictions. Allowing model to process such vectors further with a greater receptive field of the second unet, helped to improve predicted centers slightly more.
+                    - button "Reply" [ref=f156e377] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e378]: reply
+                  - generic [ref=f156e384]:
+                    - link "CPMP's profile" [ref=f156e385] [cursor=pointer]:
+                      - /url: /cpmpml
+                      - generic "CPMP" [ref=f156e386]
+                    - generic [ref=f156e392]:
+                      - link [ref=f156e394] [cursor=pointer]:
+                        - /url: /cpmpml
+                        - heading "CPMP" [level=3] [ref=f156e395]
+                      - generic [ref=f156e396]:
+                        - paragraph [ref=f156e397]: Posted 9 years ago
+                        - paragraph [ref=f156e399]: · 55th in this Competition
+                    - generic [ref=f156e401]:
+                      - generic [ref=f156e402]:
+                        - button "Upvote" [ref=f156e403] [cursor=pointer]:
+                          - generic [ref=f156e404]: arrow_drop_up
+                        - button "3 votes" [ref=f156e405] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f156e406] [cursor=pointer]: more_vert
+                    - generic [ref=f156e409]:
+                      - blockquote [ref=f156e410]:
+                        - paragraph [ref=f156e411]:
+                          - text: we teamed with
+                          - link "@CPMP (opens in a new tab)" [ref=f156e412] [cursor=pointer]:
+                            - /url: /CPMP
+                            - text: "@CPMP"
+                          - text: in the final 3 days, who shared many great ideas for improvements that we ran out of time to implement, sadly
+                      - paragraph [ref=f156e413]: I don't want that people think our final score is just due to my ideas. My own solo submission scored way lower than our team submission.
+                    - button "Reply" [ref=f156e415] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e416]: reply
+              - separator [ref=f156e418]
+            - generic [ref=f156e419]:
+              - generic [ref=f156e423]:
+                - link "Dmytro Poplavskiy's profile" [ref=f156e424] [cursor=pointer]:
+                  - /url: /dmytropoplavskiy
+                  - generic "Dmytro Poplavskiy" [ref=f156e425]
+                - generic [ref=f156e431]:
+                  - generic [ref=f156e432]:
+                    - link [ref=f156e433] [cursor=pointer]:
+                      - /url: /dmytropoplavskiy
+                      - heading "Dmytro Poplavskiy" [level=3] [ref=f156e434]
+                    - paragraph [ref=f156e437]: Topic Author
+                  - generic [ref=f156e438]:
+                    - paragraph [ref=f156e439]: Posted 8 years ago
+                    - paragraph [ref=f156e441]: · 4th in this Competition
+                - generic [ref=f156e443]:
+                  - generic [ref=f156e444]:
+                    - button "Upvote" [ref=f156e445] [cursor=pointer]:
+                      - generic [ref=f156e446]: arrow_drop_up
+                    - button "3 votes" [ref=f156e447] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f156e448] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e452]:
+                  - text: "Source code for our solution is available at github:"
+                  - link "https://github.com/pdima/kaggle_2018_data_science_bowl_solution (opens in a new tab)" [ref=f156e453] [cursor=pointer]:
+                    - /url: https://github.com/pdima/kaggle_2018_data_science_bowl_solution
+                    - text: https://github.com/pdima/kaggle_2018_data_science_bowl_solution
+                - button "Reply" [ref=f156e455] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e456]: reply
+              - separator [ref=f156e458]
+            - generic [ref=f156e459]:
+              - generic [ref=f156e463]:
+                - link "Samrat Saha's profile" [ref=f156e464] [cursor=pointer]:
+                  - /url: /iitrsamrat
+                  - generic "Samrat Saha" [ref=f156e465]
+                - generic [ref=f156e471]:
+                  - link [ref=f156e473] [cursor=pointer]:
+                    - /url: /iitrsamrat
+                    - heading "Samrat Saha" [level=3] [ref=f156e474]
+                  - generic [ref=f156e475]:
+                    - paragraph [ref=f156e476]: Posted 9 years ago
+                    - paragraph [ref=f156e478]: · 18th in this Competition
+                - generic [ref=f156e480]:
+                  - generic [ref=f156e481]:
+                    - button "Upvote" [ref=f156e482] [cursor=pointer]:
+                      - generic [ref=f156e483]: arrow_drop_up
+                    - button "1 votes" [ref=f156e484] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f156e485] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e489]:
+                  - text: Congrats
+                  - link "@Dmytro (opens in a new tab)" [ref=f156e490] [cursor=pointer]:
+                    - /url: /Dmytro
+                    - text: "@Dmytro"
+                  - text: Poplavskiy awesome work.
+                - button "Reply" [ref=f156e492] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e493]: reply
+              - separator [ref=f156e495]
+            - generic [ref=f156e496]:
+              - generic [ref=f156e500]:
+                - link "eagle4's profile" [ref=f156e501] [cursor=pointer]:
+                  - /url: /chabir
+                  - generic "eagle4" [ref=f156e502]
+                - generic [ref=f156e508]:
+                  - link [ref=f156e510] [cursor=pointer]:
+                    - /url: /chabir
+                    - heading "eagle4" [level=3] [ref=f156e511]
+                  - generic [ref=f156e512]:
+                    - paragraph [ref=f156e513]: Posted 9 years ago
+                    - paragraph [ref=f156e515]: · 200th in this Competition
+                - generic [ref=f156e517]:
+                  - generic [ref=f156e518]:
+                    - button "Upvote" [ref=f156e519] [cursor=pointer]:
+                      - generic [ref=f156e520]: arrow_drop_up
+                    - button "1 votes" [ref=f156e521] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f156e522] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e526]: Impressive work once again.
+                - button "Reply" [ref=f156e528] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e529]: reply
+              - separator [ref=f156e531]
+            - generic [ref=f156e532]:
+              - generic [ref=f156e536]:
+                - link "Vicky's profile" [ref=f156e537] [cursor=pointer]:
+                  - /url: /vicky25890
+                  - generic "Vicky" [ref=f156e538]
+                - generic [ref=f156e544]:
+                  - link [ref=f156e546] [cursor=pointer]:
+                    - /url: /vicky25890
+                    - heading "Vicky" [level=3] [ref=f156e547]
+                  - paragraph [ref=f156e549]: Posted 9 years ago
+                - generic [ref=f156e551]:
+                  - generic [ref=f156e552]:
+                    - button "Upvote" [ref=f156e553] [cursor=pointer]:
+                      - generic [ref=f156e554]: arrow_drop_up
+                    - button "-6 votes" [ref=f156e555] [cursor=pointer]: "-6"
+                  - button "More Options for this Comment" [ref=f156e556] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e560]:
+                  - text: Hi, Your post is good. Its so useful for me about Data Science.
+                  - link "Data Science Training in Bangalore (opens in a new tab)" [ref=f156e561] [cursor=pointer]:
+                    - /url: https://www.besanttechnologies.com/training-courses/data-science-training-in-bangalore
+                    - text: Data Science Training in Bangalore
+                - button "Reply" [ref=f156e563] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e564]: reply
+              - separator [ref=f156e566]
+            - generic [ref=f156e567]:
+              - generic [ref=f156e571]:
+                - link "Alexandre Delazeri's profile" [ref=f156e572] [cursor=pointer]:
+                  - /url: /alexvaladao
+                  - generic "Alexandre Delazeri" [ref=f156e573]
+                - generic [ref=f156e579]:
+                  - link [ref=f156e581] [cursor=pointer]:
+                    - /url: /alexvaladao
+                    - heading "Alexandre Delazeri" [level=3] [ref=f156e582]
+                  - paragraph [ref=f156e584]: Posted 8 years ago
+                - generic [ref=f156e586]:
+                  - generic [ref=f156e587]:
+                    - button "Upvote" [ref=f156e588] [cursor=pointer]:
+                      - generic [ref=f156e589]: arrow_drop_up
+                    - button "0 votes" [ref=f156e590] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e591] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e595]: HI, what extra data did you use?
+                - button "Reply" [ref=f156e597] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e598]: reply
+                - generic [ref=f156e605]:
+                  - link "Dmytro Poplavskiy's profile" [ref=f156e606] [cursor=pointer]:
+                    - /url: /dmytropoplavskiy
+                    - generic "Dmytro Poplavskiy" [ref=f156e607]
+                  - generic [ref=f156e613]:
+                    - generic [ref=f156e614]:
+                      - link [ref=f156e615] [cursor=pointer]:
+                        - /url: /dmytropoplavskiy
+                        - heading "Dmytro Poplavskiy" [level=3] [ref=f156e616]
+                      - paragraph [ref=f156e619]: Topic Author
+                    - generic [ref=f156e620]:
+                      - paragraph [ref=f156e621]: Posted 8 years ago
+                      - paragraph [ref=f156e623]: · 4th in this Competition
+                  - generic [ref=f156e625]:
+                    - generic [ref=f156e626]:
+                      - button "Upvote" [ref=f156e627] [cursor=pointer]:
+                        - generic [ref=f156e628]: arrow_drop_up
+                      - button "0 votes" [ref=f156e629] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f156e630] [cursor=pointer]: more_vert
+                  - paragraph [ref=f156e634]: We annotated a number of diverse external images, usually just a few images per type to validate how well model predicts the new types of images and add them to the training dataset
+                  - button "Reply" [ref=f156e636] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f156e637]: reply
+              - separator [ref=f156e639]
+            - generic [ref=f156e640]:
+              - generic [ref=f156e644]:
+                - link "Eduardo Rocha de Andrade's profile" [ref=f156e645] [cursor=pointer]:
+                  - /url: /arc144
+                  - generic "Eduardo Rocha de Andrade" [ref=f156e646]
+                - generic [ref=f156e652]:
+                  - link [ref=f156e654] [cursor=pointer]:
+                    - /url: /arc144
+                    - heading "Eduardo Rocha de Andrade" [level=3] [ref=f156e655]
+                  - generic [ref=f156e656]:
+                    - paragraph [ref=f156e657]: Posted 8 years ago
+                    - paragraph [ref=f156e659]: · 441st in this Competition
+                - generic [ref=f156e661]:
+                  - generic [ref=f156e662]:
+                    - button "Upvote" [ref=f156e663] [cursor=pointer]:
+                      - generic [ref=f156e664]: arrow_drop_up
+                    - button "0 votes" [ref=f156e665] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e666] [cursor=pointer]: more_vert
+                - generic [ref=f156e669]:
+                  - paragraph [ref=f156e670]:
+                    - text: Hi
+                    - link "@dmytropoplavskiy (opens in a new tab)" [ref=f156e671] [cursor=pointer]:
+                      - /url: /dmytropoplavskiy
+                      - text: "@dmytropoplavskiy"
+                    - text: ", congratulations for the great work! Please, correct me if I'm wrong, in the end (final model) you did not need the area prediction, right? Because you were already predicting the normalized angle vectors like the DWT paper, correct?"
+                  - paragraph [ref=f156e672]: So you only need mask, eroded mask and centers for watershed (the angle vector helped indirectly from what I understood), is this correct?
+                  - paragraph [ref=f156e673]: Thank you
+                - button "Reply" [ref=f156e675] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e676]: reply
+                - generic [ref=f156e683]:
+                  - link "Dmytro Poplavskiy's profile" [ref=f156e684] [cursor=pointer]:
+                    - /url: /dmytropoplavskiy
+                    - generic "Dmytro Poplavskiy" [ref=f156e685]
+                  - generic [ref=f156e691]:
+                    - generic [ref=f156e692]:
+                      - link [ref=f156e693] [cursor=pointer]:
+                        - /url: /dmytropoplavskiy
+                        - heading "Dmytro Poplavskiy" [level=3] [ref=f156e694]
+                      - paragraph [ref=f156e697]: Topic Author
+                    - generic [ref=f156e698]:
+                      - paragraph [ref=f156e699]: Posted 8 years ago
+                      - paragraph [ref=f156e701]: · 4th in this Competition
+                  - generic [ref=f156e703]:
+                    - generic [ref=f156e704]:
+                      - button "Upvote" [ref=f156e705] [cursor=pointer]:
+                        - generic [ref=f156e706]: arrow_drop_up
+                      - button "1 votes" [ref=f156e707] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f156e708] [cursor=pointer]: more_vert
+                  - paragraph [ref=f156e712]: This is correct, I hoped the area would give another signal for the model to predict nuclei size, but the impact was negligible.
+                  - button "Reply" [ref=f156e714] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f156e715]: reply
+              - separator [ref=f156e717]
+            - generic [ref=f156e718]:
+              - generic [ref=f156e722]:
+                - link "YaGana Sheriff-Hussaini's profile" [ref=f156e723] [cursor=pointer]:
+                  - /url: /sheriytm
+                  - generic "YaGana Sheriff-Hussaini" [ref=f156e724]
+                - generic [ref=f156e730]:
+                  - link [ref=f156e732] [cursor=pointer]:
+                    - /url: /sheriytm
+                    - heading "YaGana Sheriff-Hussaini" [level=3] [ref=f156e733]
+                  - generic [ref=f156e734]:
+                    - paragraph [ref=f156e735]: Posted 8 years ago
+                    - paragraph [ref=f156e737]: · 252nd in this Competition
+                - generic [ref=f156e739]:
+                  - generic [ref=f156e740]:
+                    - button "Upvote" [ref=f156e741] [cursor=pointer]:
+                      - generic [ref=f156e742]: arrow_drop_up
+                    - button "0 votes" [ref=f156e743] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e744] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e748]:
+                  - text: Congratulations
+                  - link "@Dmytro (opens in a new tab)" [ref=f156e749] [cursor=pointer]:
+                    - /url: /Dmytro
+                    - text: "@Dmytro"
+                  - text: Poplavskiy, thanks for sharing your solution and code.
+                - button "Reply" [ref=f156e751] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e752]: reply
+              - separator [ref=f156e754]
+            - generic [ref=f156e755]:
+              - generic [ref=f156e759]:
+                - link "Andy Zhang's profile" [ref=f156e760] [cursor=pointer]:
+                  - /url: /andyzhang50
+                  - generic "Andy Zhang" [ref=f156e761]
+                - generic [ref=f156e767]:
+                  - link [ref=f156e769] [cursor=pointer]:
+                    - /url: /andyzhang50
+                    - heading "Andy Zhang" [level=3] [ref=f156e770]
+                  - paragraph [ref=f156e772]: Posted 9 years ago
+                - generic [ref=f156e774]:
+                  - generic [ref=f156e775]:
+                    - button "Upvote" [ref=f156e776] [cursor=pointer]:
+                      - generic [ref=f156e777]: arrow_drop_up
+                    - button "0 votes" [ref=f156e778] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e779] [cursor=pointer]: more_vert
+                - generic [ref=f156e782]:
+                  - paragraph [ref=f156e783]:
+                    - text: "Hi Dmytro, great job and thanks for sharing your methods. You decribed your first approach as: \"The first approach was to predict using the single UNet model: Mask, BCE + DICE loss Nuclei centers with 3x3 patches around the center of mass as a training label, BCE loss"
+                    - strong [ref=f156e784]: Area of nuclei
+                    - text: used to normalize loss from vectors for large and small nuclei X,Y of vector to the center of nuclei, MSE loss normalized by nuclei area"
+                  - paragraph [ref=f156e785]: My questions is how, did you predict the area of nuclei? What were your training labels? Were they masks that contained the numeral value or their respective areas?
+                  - paragraph [ref=f156e786]: Thank you for your time
+                - button "Reply" [ref=f156e788] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e789]: reply
+                - generic [ref=f156e796]:
+                  - link "Dmytro Poplavskiy's profile" [ref=f156e797] [cursor=pointer]:
+                    - /url: /dmytropoplavskiy
+                    - generic "Dmytro Poplavskiy" [ref=f156e798]
+                  - generic [ref=f156e804]:
+                    - generic [ref=f156e805]:
+                      - link [ref=f156e806] [cursor=pointer]:
+                        - /url: /dmytropoplavskiy
+                        - heading "Dmytro Poplavskiy" [level=3] [ref=f156e807]
+                      - paragraph [ref=f156e810]: Topic Author
+                    - generic [ref=f156e811]:
+                      - paragraph [ref=f156e812]: Posted 9 years ago
+                      - paragraph [ref=f156e814]: · 4th in this Competition
+                  - generic [ref=f156e816]:
+                    - generic [ref=f156e817]:
+                      - button "Upvote" [ref=f156e818] [cursor=pointer]:
+                        - generic [ref=f156e819]: arrow_drop_up
+                      - button "0 votes" [ref=f156e820] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f156e821] [cursor=pointer]: more_vert
+                  - generic [ref=f156e824]:
+                    - paragraph [ref=f156e825]: Hi Andy,
+                    - paragraph [ref=f156e826]: I predicted the per pixel area value as one of UNET output layers using mae as a loss, but the main reason for using area was to normalize the loss of vector predicted to nuclei center, otherwise the mistake of center vector prediction for large nuclei would be penalized much more comparing to small nuclei.
+                    - paragraph [ref=f156e827]: I have not seen significant improvements from making the model to predict the area alone.
+                  - button "Reply" [ref=f156e829] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f156e830]: reply
+              - separator [ref=f156e832]
+            - generic [ref=f156e833]:
+              - generic [ref=f156e837]:
+                - link "Bhavy Singhal's profile" [ref=f156e838] [cursor=pointer]:
+                  - /url: /bhavya5491
+                  - generic "Bhavy Singhal" [ref=f156e839]
+                - generic [ref=f156e845]:
+                  - link [ref=f156e847] [cursor=pointer]:
+                    - /url: /bhavya5491
+                    - heading "Bhavy Singhal" [level=3] [ref=f156e848]
+                  - paragraph [ref=f156e850]: Posted 9 years ago
+                - generic [ref=f156e852]:
+                  - generic [ref=f156e853]:
+                    - button "Upvote" [ref=f156e854] [cursor=pointer]:
+                      - generic [ref=f156e855]: arrow_drop_up
+                    - button "0 votes" [ref=f156e856] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e857] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e861]: Nice work…
+                - button "Reply" [ref=f156e863] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e864]: reply
+              - separator [ref=f156e866]
+            - generic [ref=f156e867]:
+              - generic [ref=f156e871]:
+                - link "theNickName's profile" [ref=f156e872] [cursor=pointer]:
+                  - /url: /thenickname
+                  - generic "theNickName" [ref=f156e873]
+                - generic [ref=f156e879]:
+                  - link [ref=f156e881] [cursor=pointer]:
+                    - /url: /thenickname
+                    - heading "theNickName" [level=3] [ref=f156e882]
+                  - paragraph [ref=f156e884]: Posted 9 years ago
+                - generic [ref=f156e886]:
+                  - generic [ref=f156e887]:
+                    - button "Upvote" [ref=f156e888] [cursor=pointer]:
+                      - generic [ref=f156e889]: arrow_drop_up
+                    - button "0 votes" [ref=f156e890] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e891] [cursor=pointer]: more_vert
+                - generic [ref=f156e894]:
+                  - paragraph [ref=f156e895]: Great exploratory approach! I'm guessing also adding predictions for diagonal vectors, not just x and y, would add a slight additional boost.
+                  - paragraph [ref=f156e896]: I think, one of the things W-nets (double-U-Nets, or some other multiple of them, of course) should add vs just going deeper in a U-net is a better positional accuracy of features. I also tried a W-net, though it's a bit tricky, especially the way I sometimes tried it, putting it as a residual. Sometimes it just exploded. I'm guessing it might be a good idea to try later in a segmentation task to make a multibranching net with nodes having branches that go upscale, downscale and same scale. Sort of combining U-nets and sub-U-nets going a different depth from different depth and merging them at different depths.
+                - button "Reply" [ref=f156e898] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e899]: reply
+              - separator [ref=f156e901]
+            - generic [ref=f156e902]:
+              - generic [ref=f156e906]:
+                - link "Oscar Takeshita's profile" [ref=f156e907] [cursor=pointer]:
+                  - /url: /pliptor
+                  - generic "Oscar Takeshita" [ref=f156e908]
+                - generic [ref=f156e914]:
+                  - link [ref=f156e916] [cursor=pointer]:
+                    - /url: /pliptor
+                    - heading "Oscar Takeshita" [level=3] [ref=f156e917]
+                  - generic [ref=f156e918]:
+                    - paragraph [ref=f156e919]: Posted 9 years ago
+                    - paragraph [ref=f156e921]: · 258th in this Competition
+                - generic [ref=f156e923]:
+                  - generic [ref=f156e924]:
+                    - button "Upvote" [ref=f156e925] [cursor=pointer]:
+                      - generic [ref=f156e926]: arrow_drop_up
+                    - button "0 votes" [ref=f156e927] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e928] [cursor=pointer]: more_vert
+                - paragraph [ref=f156e932]: Congratulations and thanks for sharing this clear presentation. What language/tool did you use to implement the x,y vector computing layer?
+                - button "Reply" [ref=f156e934] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e935]: reply
+                - generic [ref=f156e937]:
+                  - generic [ref=f156e942]:
+                    - link "Dmytro Poplavskiy's profile" [ref=f156e943] [cursor=pointer]:
+                      - /url: /dmytropoplavskiy
+                      - generic "Dmytro Poplavskiy" [ref=f156e944]
+                    - generic [ref=f156e950]:
+                      - generic [ref=f156e951]:
+                        - link [ref=f156e952] [cursor=pointer]:
+                          - /url: /dmytropoplavskiy
+                          - heading "Dmytro Poplavskiy" [level=3] [ref=f156e953]
+                        - paragraph [ref=f156e956]: Topic Author
+                      - generic [ref=f156e957]:
+                        - paragraph [ref=f156e958]: Posted 9 years ago
+                        - paragraph [ref=f156e960]: · 4th in this Competition
+                    - generic [ref=f156e962]:
+                      - generic [ref=f156e963]:
+                        - button "Upvote" [ref=f156e964] [cursor=pointer]:
+                          - generic [ref=f156e965]: arrow_drop_up
+                        - button "3 votes" [ref=f156e966] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f156e967] [cursor=pointer]: more_vert
+                    - generic [ref=f156e970]:
+                      - paragraph [ref=f156e971]: The model itself is written in keras, but to prepare vector labels I used scipy.ndimage.morphology
+                      - paragraph [ref=f156e972]: "scipy.ndimage.morphology.distance_transform_edt() is very useful to find distance and direction to the border as it can return the index of the nearest pixel outside of mask:"
+                      - code [ref=f156e974]: edt, inds = scipy.ndimage.morphology.distance_transform_edt(crop_smooth, return_distances=True, return_indices=True) border_vector = np.array([ np.expand_dims(np.arange(0, rows), axis=1) - inds[0], np.expand_dims(np.arange(0, cols), axis=0) - inds[1]]) border_vector_norm = border_vector / (np.linalg.norm(border_vector, axis=0, keepdims=True) + 1e-5) res_crop[:, :, 0] = border_vector_norm[0] res_crop[:, :, 1] = border_vector_norm[1]
+                      - paragraph [ref=f156e975]: "Vector to the center is easier to calculate, it's a difference of the pixel position and the mask center of mass:"
+                      - code [ref=f156e977]: center_of_mass = scipy.ndimage.measurements.center_of_mass(crop) current_offset_field = np.zeros((CROP_SIZE, CROP_SIZE, 2)) current_offset_field[:, :, 0] = np.expand_dims(center_of_mass[0] - np.arange(0, CROP_SIZE), axis=1) current_offset_field[:, :, 1] = np.expand_dims(center_of_mass[1] - np.arange(0, CROP_SIZE), axis=0)
+                    - button "Reply" [ref=f156e979] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e980]: reply
+                  - generic [ref=f156e986]:
+                    - link "Oscar Takeshita's profile" [ref=f156e987] [cursor=pointer]:
+                      - /url: /pliptor
+                      - generic "Oscar Takeshita" [ref=f156e988]
+                    - generic [ref=f156e994]:
+                      - link [ref=f156e996] [cursor=pointer]:
+                        - /url: /pliptor
+                        - heading "Oscar Takeshita" [level=3] [ref=f156e997]
+                      - generic [ref=f156e998]:
+                        - paragraph [ref=f156e999]: Posted 9 years ago
+                        - paragraph [ref=f156e1001]: · 258th in this Competition
+                    - generic [ref=f156e1003]:
+                      - generic [ref=f156e1004]:
+                        - button "Upvote" [ref=f156e1005] [cursor=pointer]:
+                          - generic [ref=f156e1006]: arrow_drop_up
+                        - button "1 votes" [ref=f156e1007] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f156e1008] [cursor=pointer]: more_vert
+                    - paragraph [ref=f156e1012]: Thank you very much for the clarification. I saw the paper during the competition but didn't come up with a good way to implement it. It makes sense how your team did it.
+                    - button "Reply" [ref=f156e1014] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e1015]: reply
+              - separator [ref=f156e1017]
+            - generic [ref=f156e1018]:
+              - generic [ref=f156e1022]:
+                - link "CPMP's profile" [ref=f156e1023] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f156e1024]
+                - generic [ref=f156e1030]:
+                  - link [ref=f156e1032] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f156e1033]
+                  - generic [ref=f156e1034]:
+                    - paragraph [ref=f156e1035]: Posted 9 years ago
+                    - paragraph [ref=f156e1037]: · 55th in this Competition
+                - generic [ref=f156e1039]:
+                  - generic [ref=f156e1040]:
+                    - button "Upvote" [ref=f156e1041] [cursor=pointer]:
+                      - generic [ref=f156e1042]: arrow_drop_up
+                    - button "0 votes" [ref=f156e1043] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f156e1044] [cursor=pointer]: more_vert
+                - generic [ref=f156e1047]:
+                  - paragraph [ref=f156e1048]: Thanks for sharing, and congrats on the result!
+                  - blockquote [ref=f156e1049]:
+                    - paragraph [ref=f156e1050]: After watershed transform from detected centers, check for missing large masks with the total center prediction > ~5.0, and add them.
+                  - paragraph [ref=f156e1051]: Can you explain this a bit more? How do you define 'missed masks' given you don't have the masks when predicting?
+                - button "Reply" [ref=f156e1053] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f156e1054]: reply
+                - generic [ref=f156e1056]:
+                  - generic [ref=f156e1061]:
+                    - link "Dmytro Poplavskiy's profile" [ref=f156e1062] [cursor=pointer]:
+                      - /url: /dmytropoplavskiy
+                      - generic "Dmytro Poplavskiy" [ref=f156e1063]
+                    - generic [ref=f156e1069]:
+                      - generic [ref=f156e1070]:
+                        - link [ref=f156e1071] [cursor=pointer]:
+                          - /url: /dmytropoplavskiy
+                          - heading "Dmytro Poplavskiy" [level=3] [ref=f156e1072]
+                        - paragraph [ref=f156e1075]: Topic Author
+                      - generic [ref=f156e1076]:
+                        - paragraph [ref=f156e1077]: Posted 9 years ago
+                        - paragraph [ref=f156e1079]: · 4th in this Competition
+                    - generic [ref=f156e1081]:
+                      - generic [ref=f156e1082]:
+                        - button "Upvote" [ref=f156e1083] [cursor=pointer]:
+                          - generic [ref=f156e1084]: arrow_drop_up
+                        - button "2 votes" [ref=f156e1085] [cursor=pointer]: "2"
+                      - button "More Options for this Comment" [ref=f156e1086] [cursor=pointer]: more_vert
+                    - generic [ref=f156e1089]:
+                      - paragraph [ref=f156e1090]: My algorithm to select nuclei centers as seeds for watershed may have missed some nuclei if it's of complex form or uncertain shape while the integral of predicted center over nuclei area is still close to expected value of 9.0
+                      - paragraph [ref=f156e1091]: Such cases were easy to detect and fix by looking for connected areas of the mask (I used one of predicted energy levels) not included into resulting set of instances masks after the watershed transform.
+                    - button "Reply" [ref=f156e1093] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e1094]: reply
+                  - generic [ref=f156e1096]:
+                    - button "7 more replies" [ref=f156e1097] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f156e1099]: arrow_drop_down
+                    - generic [ref=f156e1100]:
+                      - img "Profile picture for Dmytro Poplavskiy" [ref=f156e1102]
+                      - img "Profile picture for CPMP" [ref=f156e1104]
+                      - img "Profile picture for Nicole Finnie" [ref=f156e1106]
+                      - img "Profile picture for Zhen Chen" [ref=f156e1108]
+              - separator [ref=f156e1109]
+          - generic [ref=f156e1110]:
+            - heading "Appreciation (1)" [level=2] [ref=f156e1112]
+            - generic [ref=f156e1117]:
+              - link "Luis Moneda's profile" [ref=f156e1118] [cursor=pointer]:
+                - /url: /lgmoneda
+                - generic "Luis Moneda" [ref=f156e1119]
+              - generic [ref=f156e1125]:
+                - link [ref=f156e1127] [cursor=pointer]:
+                  - /url: /lgmoneda
+                  - heading "Luis Moneda" [level=3] [ref=f156e1128]
+                - paragraph [ref=f156e1130]: Posted 9 years ago
+              - generic [ref=f156e1132]:
+                - generic [ref=f156e1133]:
+                  - button "Upvote" [ref=f156e1134] [cursor=pointer]:
+                    - generic [ref=f156e1135]: arrow_drop_up
+                  - button "1 votes" [ref=f156e1136] [cursor=pointer]: "1"
+                - button "More Options for this Comment" [ref=f156e1137] [cursor=pointer]: more_vert
+              - paragraph [ref=f156e1141]: Thanks for sharing, Dmytro! :D
+  - alert [ref=f156e1144]

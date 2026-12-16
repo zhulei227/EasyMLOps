@@ -1,0 +1,610 @@
+- generic [ref=f153e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f153e3]:
+    - generic [ref=f153e5]:
+      - button "Navigation menu" [ref=f153e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f153e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f153e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f153e14]:
+      - link [ref=f153e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Flandmark-recognition-challenge%2Fwriteups%2Fods-ai-pablos-our-solution-4th-place
+        - button "Login" [ref=f153e16]
+      - link [ref=f153e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Flandmark-recognition-challenge%2Fwriteups%2Fods-ai-pablos-our-solution-4th-place
+        - button "Sign Up" [ref=f153e19]
+  - main [ref=f153e21]:
+    - generic [ref=f153e23]:
+      - generic [ref=f153e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f153e25]:
+        - link "Learn more" [ref=f153e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f153e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f153e29]:
+      - generic [ref=f153e31]: Our solution [4th place] — Google Landmark Recognition Challenge
+      - separator [ref=f153e32]
+      - generic [ref=f153e34]:
+        - generic [ref=f153e35]:
+          - heading "Our solution [4th place]" [level=1] [ref=f153e36]
+          - generic [ref=f153e37]:
+            - link [ref=f153e38] [cursor=pointer]:
+              - /url: /competitions/landmark-recognition-challenge
+              - paragraph [ref=f153e40]: Google Landmark Recognition Challenge
+            - paragraph [ref=f153e41]: Solution Writeup · 4th place
+        - separator [ref=f153e43]
+        - generic [ref=f153e44]:
+          - generic [ref=f153e46]:
+            - paragraph [ref=f153e47]:
+              - strong [ref=f153e48]: "Step 1: Training a usual CNN"
+            - paragraph [ref=f153e49]: "We just trained a lot of different models: ResNet34, ResNet50, ResNet101, ResNet152, ResNeXt101, InceptionResNetV2, DenseNet201."
+            - paragraph [ref=f153e50]: Some of them were training with 15k classes. Random 224x224 crops, resizes, scales, shifts, rotates, flips were used for augmentation.
+            - paragraph [ref=f153e51]: Pavel Pleskov firstly used 128x128 crops and then increased crop size up to 256x256. CNN's were training using fast.ai until accuracy on validation does not become 0.975. He did not use classes with less than 10 samples (the number of remaining classes was eight thousand).
+            - paragraph [ref=f153e52]: "However, it is not enough to train a lot of CNN's and merge their predictions in this competition. There are a lot of challenges:"
+            - list [ref=f153e53]:
+              - listitem [ref=f153e54]: Classes with one or two samples in the train dataset
+              - listitem [ref=f153e55]: Images from Google Landmark Retrieval Challenge in the test dataset
+              - listitem [ref=f153e56]: Non-landmark images in the test dataset
+            - paragraph [ref=f153e57]:
+              - strong [ref=f153e58]: "Step 2: Recognizing landmarks from retrieval challenge"
+            - paragraph [ref=f153e59]: "We used a separate CNN (based on ResNet50) classifier to separate images with landmarks from this competition and from retrieval challenge. A simple heuristic improved our score: if is_from_another_competition_probability > 0.95: confidence *= 0.1;"
+            - paragraph [ref=f153e60]:
+              - strong [ref=f153e61]: "Step 3: Recognizing images with no landmark"
+            - paragraph [ref=f153e62]: Another separate binary classifier (based on ResNet50) trained on Open Images & train data. The heuristic was the same as in step 2.
+            - paragraph [ref=f153e63]:
+              - strong [ref=f153e64]: "Step 4: Few-shot learning"
+            - paragraph [ref=f153e65]: "We found a simple technique to improve the score of any of our neural networks:"
+            - list [ref=f153e66]:
+              - listitem [ref=f153e67]: Extract features from hidden layer
+              - listitem [ref=f153e68]: For each image from test set find K closest images from train set (K=5)
+              - listitem [ref=f153e69]: "For each class_id we computed: scores[class_id] = sum(cos(query_image, index) for index in K_closest_images)"
+              - listitem [ref=f153e70]: "For each class_id we normalized its score: scores[class_id] /= min(K, number of samples in train dataset with class=class_id)"
+              - listitem [ref=f153e71]: label = argmax(scores), confidence = scores[label]
+            - paragraph [ref=f153e72]:
+              - strong [ref=f153e73]: "Step 5: kNN with features from local crops"
+            - paragraph [ref=f153e74]: We extracted 100 augmented local crops from each image. Crops with no landmarks were removed (using CNN from step 3). Then, we used the technique described in step 4 with K=20 independent for each local crop from query image (this is an image from test dataset). After that procedure, for each image from test set we got a set of local crops (up to 100) and a list of pairs (label, confidence) for each crop. For each class_id we computed its score as a sum of 5 - class rank for each crop. Class rank means the position of this class_id in the sort order of pairs (label, confidence). If at least one class rank was 5 or more, then we reset the entire sum. Thus, based on this technique we were able to choose approximately one thousand examples with high confidence in our prediction.
+            - paragraph [ref=f153e75]:
+              - strong [ref=f153e76]: "Merging:"
+            - paragraph [ref=f153e77]: "One of the biggest challenges in this competition was how to merge predictions from different models and how to set confidence score correctly. We used several heuristics:"
+            - list [ref=f153e78]:
+              - listitem [ref=f153e79]: "Compute confidence score for each label using predictions from steps 1-4 as follow: score[label] = label_count / models_count + sum(label_confidence for each model) / models_count. Here label_count is a number of models where the prediction with max confidence is equal to the label."
+              - listitem [ref=f153e80]: We also used each prediction from step 5 with confidence = 1 + confidence_from_step_5 / 100
+            - paragraph [ref=f153e81]:
+              - strong [ref=f153e82]: "Slight leakage:"
+            - paragraph [ref=f153e83]: "The test set has a slight leak: many of the images have a name starting with \"2016-\" or \"2017-\". For example 2017-02-23.jpg. There are no such names in the train dataset, so our assumption was that these images contain no landmark. We tested our hypothesis but the score became worse. Then, we found that a simple heuristic could slightly improve our score: if confidence < 1 and name is leaky: confidence *= 0.1"
+          - generic [ref=f153e84]:
+            - generic [ref=f153e85]:
+              - text: Authors
+              - generic [ref=f153e86]:
+                - link "Pavel Pleskov's profile" [ref=f153e87] [cursor=pointer]:
+                  - /url: /ppleskov
+                  - generic "Pavel Pleskov" [ref=f153e88]
+                - generic [ref=f153e92]:
+                  - link "Pavel Pleskov" [ref=f153e93] [cursor=pointer]:
+                    - /url: /ppleskov
+                  - paragraph [ref=f153e94]: ppleskov
+              - generic [ref=f153e95]:
+                - link "Pavel Ostyakov's profile" [ref=f153e96] [cursor=pointer]:
+                  - /url: /pavelost
+                  - generic "Pavel Ostyakov" [ref=f153e97]
+                - generic [ref=f153e101]:
+                  - link "Pavel Ostyakov" [ref=f153e102] [cursor=pointer]:
+                    - /url: /pavelost
+                  - paragraph [ref=f153e103]: pavelost
+            - separator [ref=f153e104]
+            - generic [ref=f153e105]:
+              - generic [ref=f153e106]:
+                - button "Upvote" [ref=f153e107] [cursor=pointer]:
+                  - generic [ref=f153e108]: arrow_drop_up
+                - button "80 votes" [ref=f153e109] [cursor=pointer]: "80"
+              - button "Share" [ref=f153e110] [cursor=pointer]
+              - button "Writeup actions" [ref=f153e112] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f153e113]
+        - paragraph [ref=f153e114]: Pavel Pleskov, Pavel Ostyakov. Our solution [4th place]. https://www.kaggle.com/competitions/landmark-recognition-challenge/writeups/ods-ai-pablos-our-solution-4th-place. 2018. Kaggle
+        - separator [ref=f153e115]
+        - generic [ref=f153e116]:
+          - generic [ref=f153e118]:
+            - generic [ref=f153e119]:
+              - generic [aria-hidden] [ref=f153e120]: comment
+              - generic [ref=f153e121]:
+                - heading "19 Comments" [level=2] [ref=f153e122]
+                - link "Go To Appreciation Comments (3 total)" [ref=f153e123] [cursor=pointer]:
+                  - /url: /competitions/landmark-recognition-challenge/writeups/ods-ai-pablos-our-solution-4th-place#appreciation
+                  - text: 3 appreciation comments
+            - generic [ref=f153e126]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f153e127] [cursor=pointer]:
+                - generic [ref=f153e128]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f153e130]:
+            - generic [ref=f153e131]:
+              - generic [ref=f153e135]:
+                - link "'s profile" [ref=f153e136] [cursor=pointer]:
+                  - /url: /
+                - generic [ref=f153e143]:
+                  - generic:
+                    - link:
+                      - /url: /
+                      - heading [level=3]
+                  - paragraph [ref=f153e145]: Posted 9 years ago
+                - generic [ref=f153e147]:
+                  - generic [ref=f153e148]:
+                    - button "Upvote" [ref=f153e149] [cursor=pointer]:
+                      - generic [ref=f153e150]: arrow_drop_up
+                    - button "12 votes" [ref=f153e151] [cursor=pointer]: "12"
+                  - button "More Options for this Comment" [ref=f153e152] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e156]: Special thanks to fast.ai library for providing great infrastructure for training any classification CV model
+                - button "Reply" [ref=f153e158] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e159]: reply
+                - generic [ref=f153e166]:
+                  - link "Jeremy Howard's profile" [ref=f153e167] [cursor=pointer]:
+                    - /url: /jhoward
+                    - generic "Jeremy Howard" [ref=f153e168]
+                  - generic [ref=f153e174]:
+                    - link [ref=f153e176] [cursor=pointer]:
+                      - /url: /jhoward
+                      - heading "Jeremy Howard" [level=3] [ref=f153e177]
+                    - paragraph [ref=f153e179]: Posted 9 years ago
+                  - generic [ref=f153e181]:
+                    - generic [ref=f153e182]:
+                      - button "Upvote" [ref=f153e183] [cursor=pointer]:
+                        - generic [ref=f153e184]: arrow_drop_up
+                      - button "6 votes" [ref=f153e185] [cursor=pointer]: "6"
+                    - button "More Options for this Comment" [ref=f153e186] [cursor=pointer]: more_vert
+                  - paragraph [ref=f153e190]: You're welcome! Thanks for using it :)
+                  - button "Reply" [ref=f153e192] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f153e193]: reply
+              - separator [ref=f153e195]
+            - generic [ref=f153e196]:
+              - generic [ref=f153e200]:
+                - link "Aniket Ketkar's profile" [ref=f153e201] [cursor=pointer]:
+                  - /url: /gobears
+                  - generic "Aniket Ketkar" [ref=f153e202]
+                - generic [ref=f153e208]:
+                  - link [ref=f153e210] [cursor=pointer]:
+                    - /url: /gobears
+                    - heading "Aniket Ketkar" [level=3] [ref=f153e211]
+                  - paragraph [ref=f153e213]: Posted 9 years ago
+                - generic [ref=f153e215]:
+                  - generic [ref=f153e216]:
+                    - button "Upvote" [ref=f153e217] [cursor=pointer]:
+                      - generic [ref=f153e218]: arrow_drop_up
+                    - button "1 votes" [ref=f153e219] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e220] [cursor=pointer]: more_vert
+                - generic [ref=f153e223]:
+                  - paragraph [ref=f153e224]: Great work!
+                  - paragraph [ref=f153e225]:
+                    - text: "Can you elaborate on:"
+                    - code [ref=f153e226]: "For each class_id we computed: scores[class_id] = sum(cos(query_image, index) for index in K_closest_images)"
+                    - text: "- what led to your choice of"
+                    - code [ref=f153e227]: cos
+                    - text: "?"
+                - button "Reply" [ref=f153e229] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e230]: reply
+                - generic [ref=f153e237]:
+                  - link "Pavel Ostyakov's profile" [ref=f153e238] [cursor=pointer]:
+                    - /url: /pavelost
+                    - generic "Pavel Ostyakov" [ref=f153e239]
+                  - generic [ref=f153e245]:
+                    - generic [ref=f153e246]:
+                      - link [ref=f153e247] [cursor=pointer]:
+                        - /url: /pavelost
+                        - heading "Pavel Ostyakov" [level=3] [ref=f153e248]
+                      - paragraph [ref=f153e251]: Topic Author
+                    - generic [ref=f153e252]:
+                      - paragraph [ref=f153e253]: Posted 9 years ago
+                      - paragraph [ref=f153e255]: · 4th in this Competition
+                  - generic [ref=f153e257]:
+                    - generic [ref=f153e258]:
+                      - button "Upvote" [ref=f153e259] [cursor=pointer]:
+                        - generic [ref=f153e260]: arrow_drop_up
+                      - button "2 votes" [ref=f153e261] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f153e262] [cursor=pointer]: more_vert
+                  - paragraph [ref=f153e266]: It is a common practice to use cosine similarity in this case. Another approach is to use euclidian distance, however, it usually works worse.
+                  - button "Reply" [ref=f153e268] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f153e269]: reply
+              - separator [ref=f153e271]
+            - generic [ref=f153e272]:
+              - generic [ref=f153e276]:
+                - link "Eric's profile" [ref=f153e277] [cursor=pointer]:
+                  - /url: /ericbenhamou
+                  - generic "Eric" [ref=f153e278]
+                - generic [ref=f153e284]:
+                  - link [ref=f153e286] [cursor=pointer]:
+                    - /url: /ericbenhamou
+                    - heading "Eric" [level=3] [ref=f153e287]
+                  - generic [ref=f153e288]:
+                    - paragraph [ref=f153e289]: Posted 9 years ago
+                    - paragraph [ref=f153e291]: · 28th in this Competition
+                - generic [ref=f153e293]:
+                  - generic [ref=f153e294]:
+                    - button "Upvote" [ref=f153e295] [cursor=pointer]:
+                      - generic [ref=f153e296]: arrow_drop_up
+                    - button "1 votes" [ref=f153e297] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e298] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e302]: "Pavel over all models: ResNet34, ResNet50, ResNet101, ResNet152, ResNeXt101, InceptionResNetV2, DenseNet201. which one performed better? And what kind of hardware did you use? You mention that you had access to fast.ai. Was it just using the library or hardware machines? Thanks again for all your feedback."
+                - button "Reply" [ref=f153e304] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e305]: reply
+              - separator [ref=f153e307]
+            - generic [ref=f153e308]:
+              - generic [ref=f153e312]:
+                - link "Jukka Peltomäki's profile" [ref=f153e313] [cursor=pointer]:
+                  - /url: /jpeltoma
+                  - generic "Jukka Peltomäki" [ref=f153e314]
+                - generic [ref=f153e320]:
+                  - link [ref=f153e322] [cursor=pointer]:
+                    - /url: /jpeltoma
+                    - heading "Jukka Peltomäki" [level=3] [ref=f153e323]
+                  - generic [ref=f153e324]:
+                    - paragraph [ref=f153e325]: Posted 9 years ago
+                    - paragraph [ref=f153e327]: · 13th in this Competition
+                - generic [ref=f153e329]:
+                  - generic [ref=f153e330]:
+                    - button "Upvote" [ref=f153e331] [cursor=pointer]:
+                      - generic [ref=f153e332]: arrow_drop_up
+                    - button "1 votes" [ref=f153e333] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e334] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e338]: Very interesting! Especially the non-usage of landmark specific methods, such as DELF. Thank you for sharing.
+                - button "Reply" [ref=f153e340] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e341]: reply
+              - separator [ref=f153e343]
+            - generic [ref=f153e344]:
+              - generic [ref=f153e348]:
+                - link "Wesam Elshamy's profile" [ref=f153e349] [cursor=pointer]:
+                  - /url: /wesamelshamy
+                  - generic "Wesam Elshamy" [ref=f153e350]
+                - generic [ref=f153e356]:
+                  - link [ref=f153e358] [cursor=pointer]:
+                    - /url: /wesamelshamy
+                    - heading "Wesam Elshamy" [level=3] [ref=f153e359]
+                  - generic [ref=f153e360]:
+                    - paragraph [ref=f153e361]: Posted 9 years ago
+                    - paragraph [ref=f153e363]: · 66th in this Competition
+                - generic [ref=f153e365]:
+                  - generic [ref=f153e366]:
+                    - button "Upvote" [ref=f153e367] [cursor=pointer]:
+                      - generic [ref=f153e368]: arrow_drop_up
+                    - button "1 votes" [ref=f153e369] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e370] [cursor=pointer]: more_vert
+                - generic [ref=f153e373]:
+                  - paragraph [ref=f153e374]:
+                    - text: Thanks
+                    - link "@Pavel (opens in a new tab)" [ref=f153e375] [cursor=pointer]:
+                      - /url: /Pavel
+                      - text: "@Pavel"
+                    - text: for sharing your solution.
+                  - paragraph [ref=f153e376]: In Step 2. If an image in the test set of this landmark recognition challenge contains a landmark that's not one of the 15k landmarks in the training set, shouldn't you label it as no_landmark? In this case, Step 2 would not be necessary because Step 3 would do the job.
+                - button "Reply" [ref=f153e378] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e379]: reply
+              - separator [ref=f153e381]
+            - generic [ref=f153e382]:
+              - generic [ref=f153e386]:
+                - link "Andy Penrose's profile" [ref=f153e387] [cursor=pointer]:
+                  - /url: /andypenrose
+                  - generic "Andy Penrose" [ref=f153e388]
+                - generic [ref=f153e394]:
+                  - link [ref=f153e396] [cursor=pointer]:
+                    - /url: /andypenrose
+                    - heading "Andy Penrose" [level=3] [ref=f153e397]
+                  - generic [ref=f153e398]:
+                    - paragraph [ref=f153e399]: Posted 9 years ago
+                    - paragraph [ref=f153e401]: · 86th in this Competition
+                - generic [ref=f153e403]:
+                  - generic [ref=f153e404]:
+                    - button "Upvote" [ref=f153e405] [cursor=pointer]:
+                      - generic [ref=f153e406]: arrow_drop_up
+                    - button "1 votes" [ref=f153e407] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e408] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e412]: Thanks for sharing! Out of interest, before merging, what was the relative performance of the individual CNNs on this challenge?
+                - button "Reply" [ref=f153e414] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e415]: reply
+                - generic [ref=f153e422]:
+                  - link "'s profile" [ref=f153e423] [cursor=pointer]:
+                    - /url: /
+                  - generic [ref=f153e430]:
+                    - generic:
+                      - link:
+                        - /url: /
+                        - heading [level=3]
+                    - paragraph [ref=f153e432]: Posted 9 years ago
+                  - generic [ref=f153e434]:
+                    - generic [ref=f153e435]:
+                      - button "Upvote" [ref=f153e436] [cursor=pointer]:
+                        - generic [ref=f153e437]: arrow_drop_up
+                      - button "2 votes" [ref=f153e438] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f153e439] [cursor=pointer]: more_vert
+                  - paragraph [ref=f153e443]: between 0.08 and 0.12 with TTA
+                  - button "Reply" [ref=f153e445] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f153e446]: reply
+              - separator [ref=f153e448]
+            - generic [ref=f153e449]:
+              - generic [ref=f153e453]:
+                - link "soywu's profile" [ref=f153e454] [cursor=pointer]:
+                  - /url: /soywugzm
+                  - generic "soywu" [ref=f153e455]
+                - generic [ref=f153e461]:
+                  - link [ref=f153e463] [cursor=pointer]:
+                    - /url: /soywugzm
+                    - heading "soywu" [level=3] [ref=f153e464]
+                  - generic [ref=f153e465]:
+                    - paragraph [ref=f153e466]: Posted 9 years ago
+                    - paragraph [ref=f153e468]: · 54th in this Competition
+                - generic [ref=f153e470]:
+                  - generic [ref=f153e471]:
+                    - button "Upvote" [ref=f153e472] [cursor=pointer]:
+                      - generic [ref=f153e473]: arrow_drop_up
+                    - button "1 votes" [ref=f153e474] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e475] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e479]: "Thank you for sharing!! I think the technique like \"probability > 0.95: confidence *= 0.1\" is highly unreliable, did it help on private lb too?"
+                - button "Reply" [ref=f153e481] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e482]: reply
+                - generic [ref=f153e489]:
+                  - link "Pavel Ostyakov's profile" [ref=f153e490] [cursor=pointer]:
+                    - /url: /pavelost
+                    - generic "Pavel Ostyakov" [ref=f153e491]
+                  - generic [ref=f153e497]:
+                    - generic [ref=f153e498]:
+                      - link [ref=f153e499] [cursor=pointer]:
+                        - /url: /pavelost
+                        - heading "Pavel Ostyakov" [level=3] [ref=f153e500]
+                      - paragraph [ref=f153e503]: Topic Author
+                    - generic [ref=f153e504]:
+                      - paragraph [ref=f153e505]: Posted 9 years ago
+                      - paragraph [ref=f153e507]: · 4th in this Competition
+                  - generic [ref=f153e509]:
+                    - generic [ref=f153e510]:
+                      - button "Upvote" [ref=f153e511] [cursor=pointer]:
+                        - generic [ref=f153e512]: arrow_drop_up
+                      - button "0 votes" [ref=f153e513] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f153e514] [cursor=pointer]: more_vert
+                  - paragraph [ref=f153e518]: Yeah, it helps as well as on public lb
+                  - button "Reply" [ref=f153e520] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f153e521]: reply
+              - separator [ref=f153e523]
+            - generic [ref=f153e524]:
+              - generic [ref=f153e528]:
+                - link "Eric's profile" [ref=f153e529] [cursor=pointer]:
+                  - /url: /ericbenhamou
+                  - generic "Eric" [ref=f153e530]
+                - generic [ref=f153e536]:
+                  - link [ref=f153e538] [cursor=pointer]:
+                    - /url: /ericbenhamou
+                    - heading "Eric" [level=3] [ref=f153e539]
+                  - generic [ref=f153e540]:
+                    - paragraph [ref=f153e541]: Posted 9 years ago
+                    - paragraph [ref=f153e543]: · 28th in this Competition
+                - generic [ref=f153e545]:
+                  - generic [ref=f153e546]:
+                    - button "Upvote" [ref=f153e547] [cursor=pointer]:
+                      - generic [ref=f153e548]: arrow_drop_up
+                    - button "0 votes" [ref=f153e549] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f153e550] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e554]: Thanks for sharing and well done. Agree that it was challenging to aggregate score from different models. The key part was to detect non landmark images. .. Well done. By how much roughly your prediction improved using the open iamges dataset?
+                - button "Reply" [ref=f153e556] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e557]: reply
+                - generic [ref=f153e559]:
+                  - generic [ref=f153e564]:
+                    - link "Pavel Ostyakov's profile" [ref=f153e565] [cursor=pointer]:
+                      - /url: /pavelost
+                      - generic "Pavel Ostyakov" [ref=f153e566]
+                    - generic [ref=f153e572]:
+                      - generic [ref=f153e573]:
+                        - link [ref=f153e574] [cursor=pointer]:
+                          - /url: /pavelost
+                          - heading "Pavel Ostyakov" [level=3] [ref=f153e575]
+                        - paragraph [ref=f153e578]: Topic Author
+                      - generic [ref=f153e579]:
+                        - paragraph [ref=f153e580]: Posted 9 years ago
+                        - paragraph [ref=f153e582]: · 4th in this Competition
+                    - generic [ref=f153e584]:
+                      - generic [ref=f153e585]:
+                        - button "Upvote" [ref=f153e586] [cursor=pointer]:
+                          - generic [ref=f153e587]: arrow_drop_up
+                        - button "0 votes" [ref=f153e588] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f153e589] [cursor=pointer]: more_vert
+                    - paragraph [ref=f153e593]: Not too much in the final ensemble. About 0.003 on both public and private LB.
+                    - button "Reply" [ref=f153e595] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f153e596]: reply
+                  - generic [ref=f153e602]:
+                    - link "Eric's profile" [ref=f153e603] [cursor=pointer]:
+                      - /url: /ericbenhamou
+                      - generic "Eric" [ref=f153e604]
+                    - generic [ref=f153e610]:
+                      - link [ref=f153e612] [cursor=pointer]:
+                        - /url: /ericbenhamou
+                        - heading "Eric" [level=3] [ref=f153e613]
+                      - generic [ref=f153e614]:
+                        - paragraph [ref=f153e615]: Posted 9 years ago
+                        - paragraph [ref=f153e617]: · 28th in this Competition
+                    - generic [ref=f153e619]:
+                      - generic [ref=f153e620]:
+                        - button "Upvote" [ref=f153e621] [cursor=pointer]:
+                          - generic [ref=f153e622]: arrow_drop_up
+                        - button "0 votes" [ref=f153e623] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f153e624] [cursor=pointer]: more_vert
+                    - paragraph [ref=f153e628]: Thanks Pavel. By any chance, would it be possible to have access to your code in github?
+                    - button "Reply" [ref=f153e630] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f153e631]: reply
+              - separator [ref=f153e633]
+            - generic [ref=f153e634]:
+              - generic [ref=f153e638]:
+                - link "ohadlights's profile" [ref=f153e639] [cursor=pointer]:
+                  - /url: /ohadlights
+                  - generic "ohadlights" [ref=f153e640]
+                - generic [ref=f153e646]:
+                  - link [ref=f153e648] [cursor=pointer]:
+                    - /url: /ohadlights
+                    - heading "ohadlights" [level=3] [ref=f153e649]
+                  - generic [ref=f153e650]:
+                    - paragraph [ref=f153e651]: Posted 9 years ago
+                    - paragraph [ref=f153e653]: · 18th in this Competition
+                - generic [ref=f153e655]:
+                  - generic [ref=f153e656]:
+                    - button "Upvote" [ref=f153e657] [cursor=pointer]:
+                      - generic [ref=f153e658]: arrow_drop_up
+                    - button "0 votes" [ref=f153e659] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f153e660] [cursor=pointer]: more_vert
+                - generic [ref=f153e663]:
+                  - paragraph [ref=f153e664]: Thanks for sharing!
+                  - paragraph [ref=f153e665]: Can you say what were your computation resources? number of GPUs for example. roughly speaking…. 2/10/50? ;) How many were used to train each model?
+                - button "Reply" [ref=f153e667] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f153e668]: reply
+                - generic [ref=f153e675]:
+                  - link "Pavel Ostyakov's profile" [ref=f153e676] [cursor=pointer]:
+                    - /url: /pavelost
+                    - generic "Pavel Ostyakov" [ref=f153e677]
+                  - generic [ref=f153e683]:
+                    - generic [ref=f153e684]:
+                      - link [ref=f153e685] [cursor=pointer]:
+                        - /url: /pavelost
+                        - heading "Pavel Ostyakov" [level=3] [ref=f153e686]
+                      - paragraph [ref=f153e689]: Topic Author
+                    - generic [ref=f153e690]:
+                      - paragraph [ref=f153e691]: Posted 9 years ago
+                      - paragraph [ref=f153e693]: · 4th in this Competition
+                  - generic [ref=f153e695]:
+                    - generic [ref=f153e696]:
+                      - button "Upvote" [ref=f153e697] [cursor=pointer]:
+                        - generic [ref=f153e698]: arrow_drop_up
+                      - button "1 votes" [ref=f153e699] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f153e700] [cursor=pointer]: more_vert
+                  - paragraph [ref=f153e704]: We used approximately 8 GPU and 1-4 for training each model
+                  - button "Reply" [ref=f153e706] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f153e707]: reply
+              - separator [ref=f153e709]
+          - generic [ref=f153e710]:
+            - heading "Appreciation (3)" [level=2] [ref=f153e712]
+            - generic [ref=f153e713]:
+              - generic [ref=f153e717]:
+                - link "Arunkumar Venkataramanan's profile" [ref=f153e718] [cursor=pointer]:
+                  - /url: /arunkumarramanan
+                  - generic "Arunkumar Venkataramanan" [ref=f153e719]
+                - generic [ref=f153e725]:
+                  - link [ref=f153e727] [cursor=pointer]:
+                    - /url: /arunkumarramanan
+                    - heading "Arunkumar Venkataramanan" [level=3] [ref=f153e728]
+                  - generic [ref=f153e729]:
+                    - paragraph [ref=f153e730]: Posted 8 years ago
+                    - paragraph [ref=f153e732]: · 308th in this Competition
+                - generic [ref=f153e734]:
+                  - generic [ref=f153e735]:
+                    - button "Upvote" [ref=f153e736] [cursor=pointer]:
+                      - generic [ref=f153e737]: arrow_drop_up
+                    - button "3 votes" [ref=f153e738] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f153e739] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e743]: That's a nice algorithm too. Thanks
+              - separator [ref=f153e744]
+            - generic [ref=f153e745]:
+              - generic [ref=f153e749]:
+                - link "Hector Sosa's profile" [ref=f153e750] [cursor=pointer]:
+                  - /url: /hectorsm
+                  - generic "Hector Sosa" [ref=f153e751]
+                - generic [ref=f153e757]:
+                  - link [ref=f153e759] [cursor=pointer]:
+                    - /url: /hectorsm
+                    - heading "Hector Sosa" [level=3] [ref=f153e760]
+                  - paragraph [ref=f153e762]: Posted 9 years ago
+                - generic [ref=f153e764]:
+                  - generic [ref=f153e765]:
+                    - button "Upvote" [ref=f153e766] [cursor=pointer]:
+                      - generic [ref=f153e767]: arrow_drop_up
+                    - button "1 votes" [ref=f153e768] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f153e769] [cursor=pointer]: more_vert
+                - paragraph [ref=f153e773]: Thank you for sharing.
+              - separator [ref=f153e774]
+            - generic [ref=f153e779]:
+              - link "Renan Gomes's profile" [ref=f153e780] [cursor=pointer]:
+                - /url: /renangomes
+                - generic "Renan Gomes" [ref=f153e781]
+              - generic [ref=f153e787]:
+                - link [ref=f153e789] [cursor=pointer]:
+                  - /url: /renangomes
+                  - heading "Renan Gomes" [level=3] [ref=f153e790]
+                - generic [ref=f153e791]:
+                  - paragraph [ref=f153e792]: Posted 9 years ago
+                  - paragraph [ref=f153e794]: · 254th in this Competition
+              - generic [ref=f153e796]:
+                - generic [ref=f153e797]:
+                  - button "Upvote" [ref=f153e798] [cursor=pointer]:
+                    - generic [ref=f153e799]: arrow_drop_up
+                  - button "1 votes" [ref=f153e800] [cursor=pointer]: "1"
+                - button "More Options for this Comment" [ref=f153e801] [cursor=pointer]: more_vert
+              - paragraph [ref=f153e805]: Thank you for sharing!
+  - alert [ref=f153e808]

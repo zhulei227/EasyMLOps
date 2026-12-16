@@ -1,0 +1,218 @@
+- generic [ref=f81e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f81e3]:
+    - generic [ref=f81e5]:
+      - button "Navigation menu" [ref=f81e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f81e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f81e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f81e14]:
+      - link [ref=f81e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Franzcr-clip-catheter-line-classification%2Fwriteups%2Fwatercooled-4th-place-solution
+        - button "Login" [ref=f81e16]
+      - link [ref=f81e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Franzcr-clip-catheter-line-classification%2Fwriteups%2Fwatercooled-4th-place-solution
+        - button "Sign Up" [ref=f81e19]
+  - main [ref=f81e21]:
+    - generic [ref=f81e23]:
+      - generic [ref=f81e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f81e25]:
+        - link "Learn more" [ref=f81e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f81e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f81e29]:
+      - generic [ref=f81e31]: 4th place solution — RANZCR CLiP - Catheter and Line Position Challenge
+      - separator [ref=f81e32]
+      - generic [ref=f81e34]:
+        - generic [ref=f81e35]:
+          - heading "4th place solution" [level=1] [ref=f81e36]
+          - generic [ref=f81e37]:
+            - link [ref=f81e38] [cursor=pointer]:
+              - /url: /competitions/ranzcr-clip-catheter-line-classification
+              - paragraph [ref=f81e40]: RANZCR CLiP - Catheter and Line Position Challenge
+            - paragraph [ref=f81e41]: Solution Writeup · 4th place · Mar 31, 2021
+        - separator [ref=f81e43]
+        - generic [ref=f81e44]:
+          - generic [ref=f81e46]:
+            - heading "Summary" [level=2] [ref=f81e47]
+            - paragraph [ref=f81e48]: Our solution is based on a simple average of single-stage classification models with a surrogate loss for segmentation. Our solution only utilizes the training data provided by the hosts and does not resort to any other additional data. For modeling, we rely on a set of EfficientNet models with a separate Unet head for segmentation. We believe that the simplicity of the solution as well as the lack of external data usage makes this solution unique in the context of other top solutions.
+            - heading "Pipeline" [level=2] [ref=f81e49]
+            - paragraph [ref=f81e50]: "We approached the competition collaboratively, with each team member working off one central pipeline. We used the following: Github: Versioning and code sharing Neptune.ai: logging and visualisation Kaggle API: dataset upload/download AWS: data storage"
+            - heading "Data setup & CV" [level=2] [ref=f81e51]
+            - paragraph [ref=f81e52]: We only used training data provided by the competition hosts, and did not resort to any external data like additional Chest14 data. Our validation setup was based on a 5-fold random stratified cross validation. We observed good correlation between validation and public leaderboard while developing our solution. Also, our best selected submission was the one that achieved best local cross validation, best public leaderboard score as well as best private leaderboard score demonstrating the robustness of our solution.
+            - heading "Models" [level=2] [ref=f81e53]
+            - paragraph [ref=f81e54]: Each model in the blend is a single stage model that consists of an EfficientNet backbone and one classification and one Unet segmentation head. The Unet head operates as a form of regularization for the model and only the output of the classification head is used for final predictions. That enables delete the segmentation part for inference and to reduce the model to a simple EfficentNet.
+            - paragraph [ref=f81e55]: We train models by combining the classification loss and segmentation loss and we weight the segmentation loss by 50. We only calculate the segmentation loss on samples where we also have annotations in train data and ignore samples without. For annotations, we interpolate a line between the annotation points using cv2.polylines with a certain thickness. The classification head employs Max Pooling.
+            - paragraph [ref=f81e56]: We fit models using Adam optimizer and cosine learning rate decay. For train augmentations, we utilize random horizontal flip, shift/scale/rotate, and random brightness. To better handle inverted images we also randomly invert images while training. We also attempt to keep the aspect ratios of images by applying LongestMaxSize and then randomly cropping parts of the image for training. For inference, we use a slightly larger image size (non-cropped) than while training, but do not apply any further TTA.
+            - heading "Blend" [level=2] [ref=f81e57]
+            - paragraph [ref=f81e58]: Our final submission includes 16 models trained on full training data. The models are based on EfficientNet B7 or B8 and trained on either 896 or 1024 squared image size. The blend was a simple average of probability outputs of each model. Our final submission constitutes our best local CV score, best public LB score, and best private LB score.
+          - generic [ref=f81e59]:
+            - generic [ref=f81e60]:
+              - text: Authors
+              - generic [ref=f81e61]:
+                - link "Psi's profile" [ref=f81e62] [cursor=pointer]:
+                  - /url: /philippsinger
+                  - generic "Psi" [ref=f81e63]
+                - generic [ref=f81e67]:
+                  - link "Psi" [ref=f81e68] [cursor=pointer]:
+                    - /url: /philippsinger
+                  - paragraph [ref=f81e69]: philippsinger
+              - generic [ref=f81e70]:
+                - link "Dieter's profile" [ref=f81e71] [cursor=pointer]:
+                  - /url: /christofhenkel
+                  - generic "Dieter" [ref=f81e72]
+                - generic [ref=f81e76]:
+                  - link "Dieter" [ref=f81e77] [cursor=pointer]:
+                    - /url: /christofhenkel
+                  - paragraph [ref=f81e78]: christofhenkel
+            - separator [ref=f81e79]
+            - generic [ref=f81e80]:
+              - generic [ref=f81e81]:
+                - button "Upvote" [ref=f81e82] [cursor=pointer]:
+                  - generic [ref=f81e83]: arrow_drop_up
+                - button "44 votes" [ref=f81e84] [cursor=pointer]: "44"
+              - button "Share" [ref=f81e85] [cursor=pointer]
+              - button "Writeup actions" [ref=f81e87] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f81e88]
+        - paragraph [ref=f81e89]: Dieter, Psi. 4th place solution. https://www.kaggle.com/competitions/ranzcr-clip-catheter-line-classification/writeups/watercooled-4th-place-solution. 2021. Kaggle
+        - separator [ref=f81e90]
+        - generic [ref=f81e91]:
+          - generic [ref=f81e93]:
+            - generic [ref=f81e94]:
+              - generic [aria-hidden] [ref=f81e95]: comment
+              - heading "4 Comments" [level=2] [ref=f81e97]
+            - generic [ref=f81e100]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f81e101] [cursor=pointer]:
+                - generic [ref=f81e102]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f81e104]:
+            - generic [ref=f81e105]:
+              - generic [ref=f81e109]:
+                - paragraph [ref=f81e111]: This comment has been deleted.
+                - generic [ref=f81e117]:
+                  - link "Dieter's profile" [ref=f81e118] [cursor=pointer]:
+                    - /url: /christofhenkel
+                    - generic "Dieter" [ref=f81e119]
+                  - generic [ref=f81e125]:
+                    - generic [ref=f81e126]:
+                      - link [ref=f81e127] [cursor=pointer]:
+                        - /url: /christofhenkel
+                        - heading "Dieter" [level=3] [ref=f81e128]
+                      - paragraph [ref=f81e131]: Topic Author
+                    - generic [ref=f81e132]:
+                      - paragraph [ref=f81e133]: Posted 5 years ago
+                      - paragraph [ref=f81e135]: · 4th in this Competition
+                  - generic [ref=f81e137]:
+                    - generic [ref=f81e138]:
+                      - button "Upvote" [ref=f81e139] [cursor=pointer]:
+                        - generic [ref=f81e140]: arrow_drop_up
+                      - button "0 votes" [ref=f81e141] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f81e142] [cursor=pointer]: more_vert
+                  - paragraph [ref=f81e146]: Yes, the weight has some impact. We tried several weights and used the ones giving the best cv score
+                  - button "Reply" [ref=f81e148] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f81e149]: reply
+              - separator [ref=f81e151]
+            - generic [ref=f81e156]:
+              - paragraph [ref=f81e158]: This comment has been deleted.
+              - generic [ref=f81e164]:
+                - link "Dieter's profile" [ref=f81e165] [cursor=pointer]:
+                  - /url: /christofhenkel
+                  - generic "Dieter" [ref=f81e166]
+                - generic [ref=f81e172]:
+                  - generic [ref=f81e173]:
+                    - link [ref=f81e174] [cursor=pointer]:
+                      - /url: /christofhenkel
+                      - heading "Dieter" [level=3] [ref=f81e175]
+                    - paragraph [ref=f81e178]: Topic Author
+                  - generic [ref=f81e179]:
+                    - paragraph [ref=f81e180]: Posted 6 years ago
+                    - paragraph [ref=f81e182]: · 4th in this Competition
+                - generic [ref=f81e184]:
+                  - generic [ref=f81e185]:
+                    - button "Upvote" [ref=f81e186] [cursor=pointer]:
+                      - generic [ref=f81e187]: arrow_drop_up
+                    - button "0 votes" [ref=f81e188] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f81e189] [cursor=pointer]: more_vert
+                - paragraph [ref=f81e193]: You can just set the segmentation loss to 0 for the samples with no annotation. That works with the data here, but might lead to unstable training. A more stable variant is to track the loss of the last batch and put that as loss instead.
+                - button "Reply" [ref=f81e195] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f81e196]: reply
+  - alert [ref=f81e200]

@@ -1,0 +1,672 @@
+- generic [ref=f143e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f143e3]:
+    - generic [ref=f143e5]:
+      - button "Navigation menu" [ref=f143e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f143e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f143e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f143e14]:
+      - link [ref=f143e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fhumpback-whale-identification%2Fwriteups%2Fdavid-4th-place-solution-sift-siamese
+        - button "Login" [ref=f143e16]
+      - link [ref=f143e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fhumpback-whale-identification%2Fwriteups%2Fdavid-4th-place-solution-sift-siamese
+        - button "Sign Up" [ref=f143e19]
+  - main [ref=f143e21]:
+    - generic [ref=f143e23]:
+      - generic [ref=f143e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f143e25]:
+        - link "Learn more" [ref=f143e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f143e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f143e29]:
+      - generic [ref=f143e31]: "4th Place Solution: SIFT + Siamese — Humpback Whale Identification"
+      - separator [ref=f143e32]
+      - generic [ref=f143e34]:
+        - generic [ref=f143e35]:
+          - 'heading "4th Place Solution: SIFT + Siamese" [level=1] [ref=f143e36]'
+          - generic [ref=f143e37]:
+            - link [ref=f143e38] [cursor=pointer]:
+              - /url: /competitions/humpback-whale-identification
+              - paragraph [ref=f143e40]: Humpback Whale Identification
+            - paragraph [ref=f143e41]: Solution Writeup · 4th place
+        - separator [ref=f143e43]
+        - generic [ref=f143e44]:
+          - generic [ref=f143e46]:
+            - paragraph [ref=f143e47]: "My goal in this competition was to learn more about low-shot learning problems and to try to get to GM, so I’ll share what I learned. I find it useful to try to think like the sponsor and ask why they would host the competition and if I were them what would want to get out of it. There was already a playground competition, so why release it again? My thoughts were that 1. maybe Kaggle wanted to show the difference in quality of solutions for a free playground vs a prize value based solution competition, or 2. the sponsor wanted to get more out of the really challenging part of the problem, namely how to identify new_whale (N=0) and N=1 samples. So my focus was on the latter and specifically how to identify as many N=1 samples as possible. There are three main components to my pipeline:"
+            - list [ref=f143e48]:
+              - listitem [ref=f143e49]:
+                - strong [ref=f143e50]: Keypoint matching
+                - text: – old school approach with a few new school tricks
+              - listitem [ref=f143e51]:
+                - strong [ref=f143e52]: Siamese network
+                - text: – like many,
+                - link "Martin’s previous work (opens in a new tab)" [ref=f143e53] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/martinpiotte/whale-recognition-model-with-score-0-78563
+                  - text: Martin’s previous work
+                - text: formed the basis here
+              - listitem [ref=f143e54]:
+                - strong [ref=f143e55]: Post-processing
+                - text: – to give low sample classes a fair shake
+            - paragraph [ref=f143e56]:
+              - strong [ref=f143e57]: Keypoint matching
+              - text: "This accounted for >80% of my final predictions, and was classic keypoint matching, one of the original low-shot methods. I tried SIFT, ROOTSIFT, and a host of binary descriptors and matchers, there wasn’t a lot of difference between the different techniques. The dataset here was in the sweet spot where brute force keypoint matching came into play. 7960 test images vs 15,697 train images is within the realm of reason. I chose the pure brute-force method at full image resolution, all test images vs all train images, no bag-of-words or knn clustering of the keypoints. There were a couple big challenges I had to overcome:"
+            - list [ref=f143e58]:
+              - listitem [ref=f143e59]:
+                - emphasis [ref=f143e60]: Speed
+                - text: . Keypoint descriptors/matching can take up to 1-2s per image depending on your HW setup, but I used several tricks like indexing all keypoints to a hdf5 file, storing all keypoints into RAM during matching, and use of the great
+                - link "faiss library (opens in a new tab)" [ref=f143e61] [cursor=pointer]:
+                  - /url: https://github.com/facebookresearch/faiss
+                  - text: faiss library
+                - text: . Across two systems I could finish a brute force run of the full dataset in ~12 hours.
+              - listitem [ref=f143e62]:
+                - emphasis [ref=f143e63]: False positives
+                - text: ". The main issue with kp matching on this dataset was the false positives which had two sources: the background ocean and many of the bright points on the whale flukes. I addressed this by using a unet to segment only the whale tail, and a custom xgboost model of the homography matrix to classify the final homography between image pairs as valid or not. Final kp matching pipeline:"
+            - list [ref=f143e64]:
+              - listitem [ref=f143e65]: Extract all kps from train and test (raw images, full scale) into hdf5 files, restricting keypoints to unet predicted mask area of whale fluke. Extracting from CLAHE preprocessed images worked best.
+              - listitem [ref=f143e66]:
+                - text: "Matching: a. Loop through all test/train pairs b. Match keypoints using faiss c. Double homography filtering of keypoints (LMEDS followed by RANSAC) c. xgboost prediction to validate homography matrix d. if # of matches > threshold, then use prediction"
+                - strong [ref=f143e67]: Siamese network
+                - text: "This is the weakest part of my pipeline, there are other posts indicating much stronger networks than what I used. I just adapted Martin’s code a bit, and used an ensemble of InceptionResNetV2, InceptionV3, and ResNet50. I didn’t add in any augmentations and stuck with grayscale images, nothing fancy. To help training move on a little quicker, I did a fair amount of pretraining of the backbone network before feeding it in the Siamese network, which seemed to help. My pretraining pipeline was:"
+              - listitem [ref=f143e68]: train classification on top 200 classes
+              - listitem [ref=f143e69]: fine-tune on all classes where N>8 (~576 classes)
+              - listitem [ref=f143e70]: fine-tune on all classes
+              - listitem [ref=f143e71]:
+                - text: fine-tune on all classes + mixup + image size 384x384
+                - strong [ref=f143e72]: Post processing
+                - text: I found some similarities in the data between this competition and the Statoil Iceberg challenge, so I was able to use some of the same tricks from Weimin and my
+                - link "winning solution (opens in a new tab)" [ref=f143e73] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/c/statoil-iceberg-classifier-challenge
+                  - text: winning solution
+                - text: "there, mainly that there were insights from test predictions that could be used to further enhance the test predictions. When analyzing the resulting prediction matrix from the Siamese network, I noticed that there was always a handful of the same train images that disproportionately dominated the top-5 positions. This got me thinking that I needed to find a way to either suppress the dominate predictions or figure out how to get the N=1 classes a more fair chance to rise to the top of the prediction pool. The idea I came up was pretty simple: instead of looking at the prediction matrix in the traditional way of “which train image is closest to my test image”, I transposed the matrix to now look at “which test image is closest to my train images”. When I limited the transposed matrix to the N=1 samples, I found that I could use a new threshold along the train axis for the N=1 train samples. This was highly effective at generating many more of the correct N=1 samples in my top-1 prediction. I’m sure there are better ways of accomplishing the same goal. I was surprised by the number of mislabels other competitors found, and thanks to"
+                - link "Alex Mokin and the contributors to this post (opens in a new tab)" [ref=f143e74] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/c/humpback-whale-identification/discussion/81885
+                  - text: Alex Mokin and the contributors to this post
+                - text: I took advantage of making sure the redundant classes were accounted for appropriately.
+                - strong [ref=f143e75]: "Pipleline weaknesses:"
+                - text: "Again, thinking like the sponsor, they may not love my solution for a couple of reasons: 1. very computationally expensive, especially the keypoint matching pipeline, and 2. the difficulty to convert the pipleine into an easy way to do single image inference due to the post processing. I would probably take someone else’s solution who has a strong siamese network and drop it into my pipeline as a pure replacement. This would require retuning of the post processing pipeline but it’s possible."
+                - strong [ref=f143e76]: "Pipleline strengths:"
+                - text: I think the keypoint pipeline is pretty strong, without a lot of opportunity to squeeze more if using traditional keypoint algorithms. The unet and xgb model incorporation into the pipeline really helps cut the false positives to be negligible.
+          - generic [ref=f143e77]:
+            - generic [ref=f143e78]:
+              - text: Author
+              - generic [ref=f143e79]:
+                - link "David Austin's profile" [ref=f143e80] [cursor=pointer]:
+                  - /url: /tivfrvqhs5
+                  - generic "David Austin" [ref=f143e81]
+                - generic [ref=f143e85]:
+                  - link "David Austin" [ref=f143e86] [cursor=pointer]:
+                    - /url: /tivfrvqhs5
+                  - paragraph [ref=f143e87]: tivfrvqhs5
+            - separator [ref=f143e88]
+            - generic [ref=f143e89]:
+              - generic [ref=f143e90]:
+                - button "Upvote" [ref=f143e91] [cursor=pointer]:
+                  - generic [ref=f143e92]: arrow_drop_up
+                - button "70 votes" [ref=f143e93] [cursor=pointer]: "70"
+              - button "Share" [ref=f143e94] [cursor=pointer]
+              - button "Writeup actions" [ref=f143e96] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f143e97]
+        - paragraph [ref=f143e98]: "David Austin. 4th Place Solution: SIFT + Siamese. https://www.kaggle.com/competitions/humpback-whale-identification/writeups/david-4th-place-solution-sift-siamese. 2019. Kaggle"
+        - separator [ref=f143e99]
+        - generic [ref=f143e100]:
+          - generic [ref=f143e102]:
+            - generic [ref=f143e103]:
+              - generic [aria-hidden] [ref=f143e104]: comment
+              - heading "23 Comments" [level=2] [ref=f143e106]
+            - generic [ref=f143e109]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f143e110] [cursor=pointer]:
+                - generic [ref=f143e111]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f143e113]:
+            - generic [ref=f143e114]:
+              - generic [ref=f143e118]:
+                - link "old-ufo's profile" [ref=f143e119] [cursor=pointer]:
+                  - /url: /oldufo
+                  - generic "old-ufo" [ref=f143e120]
+                - generic [ref=f143e126]:
+                  - link [ref=f143e128] [cursor=pointer]:
+                    - /url: /oldufo
+                    - heading "old-ufo" [level=3] [ref=f143e129]
+                  - generic [ref=f143e130]:
+                    - paragraph [ref=f143e131]: Posted 8 years ago
+                    - paragraph [ref=f143e133]: · 7th in this Competition
+                - generic [ref=f143e135]:
+                  - generic [ref=f143e136]:
+                    - button "Upvote" [ref=f143e137] [cursor=pointer]:
+                      - generic [ref=f143e138]: arrow_drop_up
+                    - button "4 votes" [ref=f143e139] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f143e140] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e144]: Wow, respect for old school matching. Feeding homography to classifier is new way of validating it for me
+                - button "Reply" [ref=f143e146] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e147]: reply
+              - separator [ref=f143e149]
+            - generic [ref=f143e150]:
+              - generic [ref=f143e154]:
+                - link "Artem.Sanakoev's profile" [ref=f143e155] [cursor=pointer]:
+                  - /url: /asanakoev
+                  - generic "Artem.Sanakoev" [ref=f143e156]
+                - generic [ref=f143e162]:
+                  - link [ref=f143e164] [cursor=pointer]:
+                    - /url: /asanakoev
+                    - heading "Artem.Sanakoev" [level=3] [ref=f143e165]
+                  - generic [ref=f143e166]:
+                    - paragraph [ref=f143e167]: Posted 8 years ago
+                    - paragraph [ref=f143e169]: · 10th in this Competition
+                - generic [ref=f143e171]:
+                  - generic [ref=f143e172]:
+                    - button "Upvote" [ref=f143e173] [cursor=pointer]:
+                      - generic [ref=f143e174]: arrow_drop_up
+                    - button "3 votes" [ref=f143e175] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f143e176] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e180]: SIFT matching on hi-res images is a really neat idea! Congrats!
+                - button "Reply" [ref=f143e182] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e183]: reply
+              - separator [ref=f143e185]
+            - generic [ref=f143e186]:
+              - generic [ref=f143e190]:
+                - link "Giba's profile" [ref=f143e191] [cursor=pointer]:
+                  - /url: /titericz
+                  - generic "Giba" [ref=f143e192]
+                - generic [ref=f143e198]:
+                  - link [ref=f143e200] [cursor=pointer]:
+                    - /url: /titericz
+                    - heading "Giba" [level=3] [ref=f143e201]
+                  - generic [ref=f143e202]:
+                    - paragraph [ref=f143e203]: Posted 8 years ago
+                    - paragraph [ref=f143e205]: · 366th in this Competition
+                - generic [ref=f143e207]:
+                  - generic [ref=f143e208]:
+                    - button "Upvote" [ref=f143e209] [cursor=pointer]:
+                      - generic [ref=f143e210]: arrow_drop_up
+                    - button "2 votes" [ref=f143e211] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f143e212] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e216]: Great approach, congrats!
+                - button "Reply" [ref=f143e218] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e219]: reply
+              - separator [ref=f143e221]
+            - generic [ref=f143e222]:
+              - generic [ref=f143e226]:
+                - link "huiqin's profile" [ref=f143e227] [cursor=pointer]:
+                  - /url: /qinhui1999
+                  - generic "huiqin" [ref=f143e228]
+                - generic [ref=f143e234]:
+                  - link [ref=f143e236] [cursor=pointer]:
+                    - /url: /qinhui1999
+                    - heading "huiqin" [level=3] [ref=f143e237]
+                  - generic [ref=f143e238]:
+                    - paragraph [ref=f143e239]: Posted 8 years ago
+                    - paragraph [ref=f143e241]: · 36th in this Competition
+                - generic [ref=f143e243]:
+                  - generic [ref=f143e244]:
+                    - button "Upvote" [ref=f143e245] [cursor=pointer]:
+                      - generic [ref=f143e246]: arrow_drop_up
+                    - button "2 votes" [ref=f143e247] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f143e248] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e252]: Congratulation! May I know your single model scores ?
+                - button "Reply" [ref=f143e254] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e255]: reply
+              - separator [ref=f143e257]
+            - generic [ref=f143e258]:
+              - generic [ref=f143e262]:
+                - link "Miha Skalic's profile" [ref=f143e263] [cursor=pointer]:
+                  - /url: /mihaskalic
+                  - generic "Miha Skalic" [ref=f143e264]
+                - generic [ref=f143e270]:
+                  - link [ref=f143e272] [cursor=pointer]:
+                    - /url: /mihaskalic
+                    - heading "Miha Skalic" [level=3] [ref=f143e273]
+                  - paragraph [ref=f143e275]: Posted 8 years ago
+                - generic [ref=f143e277]:
+                  - generic [ref=f143e278]:
+                    - button "Upvote" [ref=f143e279] [cursor=pointer]:
+                      - generic [ref=f143e280]: arrow_drop_up
+                    - button "1 votes" [ref=f143e281] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f143e282] [cursor=pointer]: more_vert
+                - generic [ref=f143e285]:
+                  - paragraph [ref=f143e286]: I'm happy to see you become a Grand Master, David!
+                  - paragraph [ref=f143e287]: "Couple of questions:"
+                  - list [ref=f143e288]:
+                    - listitem [ref=f143e289]: Did you try any other features besides SIFT (e.g. DL feature extractors)?
+                    - listitem [ref=f143e290]: How does keypoint matching performance compare to siamese networks, was it better?
+                - button "Reply" [ref=f143e292] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e293]: reply
+                - generic [ref=f143e300]:
+                  - link "David Austin's profile" [ref=f143e301] [cursor=pointer]:
+                    - /url: /tivfrvqhs5
+                    - generic "David Austin" [ref=f143e302]
+                  - generic [ref=f143e308]:
+                    - generic [ref=f143e309]:
+                      - link [ref=f143e310] [cursor=pointer]:
+                        - /url: /tivfrvqhs5
+                        - heading "David Austin" [level=3] [ref=f143e311]
+                      - paragraph [ref=f143e314]: Topic Author
+                    - generic [ref=f143e315]:
+                      - paragraph [ref=f143e316]: Posted 8 years ago
+                      - paragraph [ref=f143e318]: · 4th in this Competition
+                  - generic [ref=f143e320]:
+                    - generic [ref=f143e321]:
+                      - button "Upvote" [ref=f143e322] [cursor=pointer]:
+                        - generic [ref=f143e323]: arrow_drop_up
+                      - button "4 votes" [ref=f143e324] [cursor=pointer]: "4"
+                    - button "More Options for this Comment" [ref=f143e325] [cursor=pointer]: more_vert
+                  - generic [ref=f143e328]:
+                    - paragraph [ref=f143e329]: Thanks Miha! I didn't really explore keypoints outside of the traditional descriptors provided in OpenCV. I did a single run using DELF descriptors but the results were a bit worse so I just stuck to the basics.
+                    - paragraph [ref=f143e330]: Overall keypoint matching provided me better top-1 performance than siamese networks, for the images they classified. The problem with keypoints was on the lower resolution images where not many keypoints are detected. I definitely needed the siamese networks to complement keypoint detection.
+                  - button "Reply" [ref=f143e332] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f143e333]: reply
+              - separator [ref=f143e335]
+            - generic [ref=f143e336]:
+              - generic [ref=f143e340]:
+                - link "noone's profile" [ref=f143e341] [cursor=pointer]:
+                  - /url: /durantdp
+                  - generic "noone" [ref=f143e342]
+                - generic [ref=f143e348]:
+                  - link [ref=f143e350] [cursor=pointer]:
+                    - /url: /durantdp
+                    - heading "noone" [level=3] [ref=f143e351]
+                  - generic [ref=f143e352]:
+                    - paragraph [ref=f143e353]: Posted 8 years ago
+                    - paragraph [ref=f143e355]: · 157th in this Competition
+                - generic [ref=f143e357]:
+                  - generic [ref=f143e358]:
+                    - button "Upvote" [ref=f143e359] [cursor=pointer]:
+                      - generic [ref=f143e360]: arrow_drop_up
+                    - button "0 votes" [ref=f143e361] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e362] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e366]: Congratulations and thanks for sharing the solution. Could you share your code?I want to learn your solution.
+                - button "Reply" [ref=f143e368] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e369]: reply
+                - generic [ref=f143e371]:
+                  - generic [ref=f143e376]:
+                    - link "David Austin's profile" [ref=f143e377] [cursor=pointer]:
+                      - /url: /tivfrvqhs5
+                      - generic "David Austin" [ref=f143e378]
+                    - generic [ref=f143e384]:
+                      - generic [ref=f143e385]:
+                        - link [ref=f143e386] [cursor=pointer]:
+                          - /url: /tivfrvqhs5
+                          - heading "David Austin" [level=3] [ref=f143e387]
+                        - paragraph [ref=f143e390]: Topic Author
+                      - generic [ref=f143e391]:
+                        - paragraph [ref=f143e392]: Posted 8 years ago
+                        - paragraph [ref=f143e394]: · 4th in this Competition
+                    - generic [ref=f143e396]:
+                      - generic [ref=f143e397]:
+                        - button "Upvote" [ref=f143e398] [cursor=pointer]:
+                          - generic [ref=f143e399]: arrow_drop_up
+                        - button "5 votes" [ref=f143e400] [cursor=pointer]: "5"
+                      - button "More Options for this Comment" [ref=f143e401] [cursor=pointer]: more_vert
+                    - paragraph [ref=f143e405]:
+                      - text: "Posted:"
+                      - link "https://github.com/daustingm1/humpback-whale-4th-place (opens in a new tab)" [ref=f143e406] [cursor=pointer]:
+                        - /url: https://github.com/daustingm1/humpback-whale-4th-place
+                        - text: https://github.com/daustingm1/humpback-whale-4th-place
+                    - button "Reply" [ref=f143e408] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e409]: reply
+                  - generic [ref=f143e415]:
+                    - link "'s profile" [ref=f143e416] [cursor=pointer]:
+                      - /url: /
+                    - generic [ref=f143e423]:
+                      - generic:
+                        - link:
+                          - /url: /
+                          - heading [level=3]
+                      - paragraph [ref=f143e425]: Posted 8 years ago
+                    - generic [ref=f143e427]:
+                      - generic [ref=f143e428]:
+                        - button "Upvote" [ref=f143e429] [cursor=pointer]:
+                          - generic [ref=f143e430]: arrow_drop_up
+                        - button "1 votes" [ref=f143e431] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f143e432] [cursor=pointer]: more_vert
+                    - paragraph [ref=f143e436]:
+                      - link "@tivfrvqhs5 (opens in a new tab)" [ref=f143e437] [cursor=pointer]:
+                        - /url: /tivfrvqhs5
+                        - text: "@tivfrvqhs5"
+                      - text: I see you use
+                      - code [ref=f143e438]: mask_predictions_test_4
+                      - text: .zip and
+                      - code [ref=f143e439]: mask_predictions_train_known_4.zip
+                      - text: in your repo, but I can't find where mentioned in this repo. Can you explain it (what is it, how to construct it?). Thanks!
+                    - button "Reply" [ref=f143e441] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e442]: reply
+                  - generic [ref=f143e448]:
+                    - link "Shinji Matsumoto's profile" [ref=f143e449] [cursor=pointer]:
+                      - /url: /smatsumoto
+                      - generic "Shinji Matsumoto" [ref=f143e450]
+                    - generic [ref=f143e456]:
+                      - link [ref=f143e458] [cursor=pointer]:
+                        - /url: /smatsumoto
+                        - heading "Shinji Matsumoto" [level=3] [ref=f143e459]
+                      - paragraph [ref=f143e461]: Posted 7 years ago
+                    - generic [ref=f143e463]:
+                      - generic [ref=f143e464]:
+                        - button "Upvote" [ref=f143e465] [cursor=pointer]:
+                          - generic [ref=f143e466]: arrow_drop_up
+                        - button "0 votes" [ref=f143e467] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f143e468] [cursor=pointer]: more_vert
+                    - generic [ref=f143e471]:
+                      - paragraph [ref=f143e472]: Thank you very much for the sharing code!
+                      - paragraph [ref=f143e473]:
+                        - text: If you don't mind, I'm glad if you show us how to train/create xgboost prediction model (
+                        - code [ref=f143e474]: final_model_gb.pkl
+                        - text: )
+                      - paragraph [ref=f143e475]: I was really surprised that keypoint matching approach is such powerful approach.
+                    - button "Reply" [ref=f143e477] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e478]: reply
+              - separator [ref=f143e480]
+            - generic [ref=f143e481]:
+              - generic [ref=f143e485]:
+                - link "yu4u's profile" [ref=f143e486] [cursor=pointer]:
+                  - /url: /ren4yu
+                  - generic "yu4u" [ref=f143e487]
+                - generic [ref=f143e493]:
+                  - link [ref=f143e495] [cursor=pointer]:
+                    - /url: /ren4yu
+                    - heading "yu4u" [level=3] [ref=f143e496]
+                  - generic [ref=f143e497]:
+                    - paragraph [ref=f143e498]: Posted 8 years ago
+                    - paragraph [ref=f143e500]: · 17th in this Competition
+                - generic [ref=f143e502]:
+                  - generic [ref=f143e503]:
+                    - button "Upvote" [ref=f143e504] [cursor=pointer]:
+                      - generic [ref=f143e505]: arrow_drop_up
+                    - button "0 votes" [ref=f143e506] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e507] [cursor=pointer]: more_vert
+                - generic [ref=f143e510]:
+                  - paragraph [ref=f143e511]: Congrats!
+                  - paragraph [ref=f143e512]: Achieving this rank with this approach is unbelievable! You can use this pipeline for upcoming Google Landmark Recognition Challenge =D
+                  - paragraph [ref=f143e513]: By the way, what SIFT implementation did you use? (is the detector also SIFT?)
+                - button "Reply" [ref=f143e515] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e516]: reply
+                - generic [ref=f143e518]:
+                  - generic [ref=f143e523]:
+                    - link "David Austin's profile" [ref=f143e524] [cursor=pointer]:
+                      - /url: /tivfrvqhs5
+                      - generic "David Austin" [ref=f143e525]
+                    - generic [ref=f143e531]:
+                      - generic [ref=f143e532]:
+                        - link [ref=f143e533] [cursor=pointer]:
+                          - /url: /tivfrvqhs5
+                          - heading "David Austin" [level=3] [ref=f143e534]
+                        - paragraph [ref=f143e537]: Topic Author
+                      - generic [ref=f143e538]:
+                        - paragraph [ref=f143e539]: Posted 8 years ago
+                        - paragraph [ref=f143e541]: · 4th in this Competition
+                    - generic [ref=f143e543]:
+                      - generic [ref=f143e544]:
+                        - button "Upvote" [ref=f143e545] [cursor=pointer]:
+                          - generic [ref=f143e546]: arrow_drop_up
+                        - button "0 votes" [ref=f143e547] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f143e548] [cursor=pointer]: more_vert
+                    - paragraph [ref=f143e552]: SIFT detector and RootSIFT extractor
+                    - button "Reply" [ref=f143e554] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e555]: reply
+                  - generic [ref=f143e561]:
+                    - link "yu4u's profile" [ref=f143e562] [cursor=pointer]:
+                      - /url: /ren4yu
+                      - generic "yu4u" [ref=f143e563]
+                    - generic [ref=f143e569]:
+                      - link [ref=f143e571] [cursor=pointer]:
+                        - /url: /ren4yu
+                        - heading "yu4u" [level=3] [ref=f143e572]
+                      - generic [ref=f143e573]:
+                        - paragraph [ref=f143e574]: Posted 8 years ago
+                        - paragraph [ref=f143e576]: · 17th in this Competition
+                    - generic [ref=f143e578]:
+                      - generic [ref=f143e579]:
+                        - button "Upvote" [ref=f143e580] [cursor=pointer]:
+                          - generic [ref=f143e581]: arrow_drop_up
+                        - button "0 votes" [ref=f143e582] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f143e583] [cursor=pointer]: more_vert
+                    - paragraph [ref=f143e587]: Thank you for your reply!
+                    - button "Reply" [ref=f143e589] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e590]: reply
+              - separator [ref=f143e592]
+            - generic [ref=f143e593]:
+              - generic [ref=f143e597]:
+                - link "gengshi's profile" [ref=f143e598] [cursor=pointer]:
+                  - /url: /gengshi
+                  - generic "gengshi" [ref=f143e599]
+                - generic [ref=f143e605]:
+                  - link [ref=f143e607] [cursor=pointer]:
+                    - /url: /gengshi
+                    - heading "gengshi" [level=3] [ref=f143e608]
+                  - generic [ref=f143e609]:
+                    - paragraph [ref=f143e610]: Posted 8 years ago
+                    - paragraph [ref=f143e612]: · 194th in this Competition
+                - generic [ref=f143e614]:
+                  - generic [ref=f143e615]:
+                    - button "Upvote" [ref=f143e616] [cursor=pointer]:
+                      - generic [ref=f143e617]: arrow_drop_up
+                    - button "0 votes" [ref=f143e618] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e619] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e623]: "The core idea of key point matching is that samples from the same whale is just two photos taken from two perspective, great! I wonder if the prediction of kp matching dominate (only) top 1 position of your prediction whenever # of matches > threshold? And siamese is just a way to complement the rest top 2~5, (if kp fails, top 1~5) , right? Congratulations on becoming competitions GrandMaster : )"
+                - button "Reply" [ref=f143e625] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e626]: reply
+                - generic [ref=f143e628]:
+                  - generic [ref=f143e633]:
+                    - link "David Austin's profile" [ref=f143e634] [cursor=pointer]:
+                      - /url: /tivfrvqhs5
+                      - generic "David Austin" [ref=f143e635]
+                    - generic [ref=f143e641]:
+                      - generic [ref=f143e642]:
+                        - link [ref=f143e643] [cursor=pointer]:
+                          - /url: /tivfrvqhs5
+                          - heading "David Austin" [level=3] [ref=f143e644]
+                        - paragraph [ref=f143e647]: Topic Author
+                      - generic [ref=f143e648]:
+                        - paragraph [ref=f143e649]: Posted 8 years ago
+                        - paragraph [ref=f143e651]: · 4th in this Competition
+                    - generic [ref=f143e653]:
+                      - generic [ref=f143e654]:
+                        - button "Upvote" [ref=f143e655] [cursor=pointer]:
+                          - generic [ref=f143e656]: arrow_drop_up
+                        - button "5 votes" [ref=f143e657] [cursor=pointer]: "5"
+                      - button "More Options for this Comment" [ref=f143e658] [cursor=pointer]: more_vert
+                    - paragraph [ref=f143e662]: yes, you have the idea right. kp matching was used for top1 replacement only, and complemented a full prediction matrix from a siamese network.
+                    - button "Reply" [ref=f143e664] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e665]: reply
+                  - generic [ref=f143e667]:
+                    - button "3 more replies" [ref=f143e668] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f143e670]: arrow_drop_down
+                    - generic [ref=f143e671]:
+                      - img "Profile picture for yu4u" [ref=f143e673]
+                      - img "Profile picture for David Austin" [ref=f143e675]
+              - separator [ref=f143e676]
+            - generic [ref=f143e677]:
+              - generic [ref=f143e681]:
+                - link "Vladimir Savinov's profile" [ref=f143e682] [cursor=pointer]:
+                  - /url: /noonv13
+                  - generic "Vladimir Savinov" [ref=f143e683]
+                - generic [ref=f143e689]:
+                  - link [ref=f143e691] [cursor=pointer]:
+                    - /url: /noonv13
+                    - heading "Vladimir Savinov" [level=3] [ref=f143e692]
+                  - generic [ref=f143e693]:
+                    - paragraph [ref=f143e694]: Posted 8 years ago
+                    - paragraph [ref=f143e696]: · 1242nd in this Competition
+                - generic [ref=f143e698]:
+                  - generic [ref=f143e699]:
+                    - button "Upvote" [ref=f143e700] [cursor=pointer]:
+                      - generic [ref=f143e701]: arrow_drop_up
+                    - button "0 votes" [ref=f143e702] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e703] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e707]: Very cool! Great job!
+                - button "Reply" [ref=f143e709] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e710]: reply
+              - separator [ref=f143e712]
+            - generic [ref=f143e713]:
+              - generic [ref=f143e717]:
+                - link "YaGana Sheriff-Hussaini's profile" [ref=f143e718] [cursor=pointer]:
+                  - /url: /sheriytm
+                  - generic "YaGana Sheriff-Hussaini" [ref=f143e719]
+                - generic [ref=f143e725]:
+                  - link [ref=f143e727] [cursor=pointer]:
+                    - /url: /sheriytm
+                    - heading "YaGana Sheriff-Hussaini" [level=3] [ref=f143e728]
+                  - generic [ref=f143e729]:
+                    - paragraph [ref=f143e730]: Posted 8 years ago
+                    - paragraph [ref=f143e732]: · 241st in this Competition
+                - generic [ref=f143e734]:
+                  - generic [ref=f143e735]:
+                    - button "Upvote" [ref=f143e736] [cursor=pointer]:
+                      - generic [ref=f143e737]: arrow_drop_up
+                    - button "0 votes" [ref=f143e738] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e739] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e743]:
+                  - text: Congrats
+                  - link "@tivfrvqhs5 (opens in a new tab)" [ref=f143e744] [cursor=pointer]:
+                    - /url: /tivfrvqhs5
+                    - text: "@tivfrvqhs5"
+                  - text: and thanks for sharing your solution overview.
+                - button "Reply" [ref=f143e746] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e747]: reply
+              - separator [ref=f143e749]
+            - generic [ref=f143e750]:
+              - generic [ref=f143e754]:
+                - link "Karthik Chowdary Tsaliki's profile" [ref=f143e755] [cursor=pointer]:
+                  - /url: /karthik7395
+                  - generic "Karthik Chowdary Tsaliki" [ref=f143e756]
+                - generic [ref=f143e762]:
+                  - link [ref=f143e764] [cursor=pointer]:
+                    - /url: /karthik7395
+                    - heading "Karthik Chowdary Tsaliki" [level=3] [ref=f143e765]
+                  - paragraph [ref=f143e767]: Posted 8 years ago
+                - generic [ref=f143e769]:
+                  - generic [ref=f143e770]:
+                    - button "Upvote" [ref=f143e771] [cursor=pointer]:
+                      - generic [ref=f143e772]: arrow_drop_up
+                    - button "0 votes" [ref=f143e773] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e774] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e778]:
+                  - text: Congratulations on becoming competitions grandmaster and for getting gold in this competition.
+                  - link "@tivfrvqhs5 (opens in a new tab)" [ref=f143e779] [cursor=pointer]:
+                    - /url: /tivfrvqhs5
+                    - text: "@tivfrvqhs5"
+                - button "Reply" [ref=f143e781] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e782]: reply
+              - separator [ref=f143e784]
+            - generic [ref=f143e785]:
+              - generic [ref=f143e789]:
+                - link "Vishy's profile" [ref=f143e790] [cursor=pointer]:
+                  - /url: /viswanathravindran
+                  - generic "Vishy" [ref=f143e791]
+                - generic [ref=f143e797]:
+                  - link [ref=f143e799] [cursor=pointer]:
+                    - /url: /viswanathravindran
+                    - heading "Vishy" [level=3] [ref=f143e800]
+                  - generic [ref=f143e801]:
+                    - paragraph [ref=f143e802]: Posted 8 years ago
+                    - paragraph [ref=f143e804]: · 532nd in this Competition
+                - generic [ref=f143e806]:
+                  - generic [ref=f143e807]:
+                    - button "Upvote" [ref=f143e808] [cursor=pointer]:
+                      - generic [ref=f143e809]: arrow_drop_up
+                    - button "0 votes" [ref=f143e810] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f143e811] [cursor=pointer]: more_vert
+                - paragraph [ref=f143e815]: Congratulations and thanks for sharing the solution…
+                - button "Reply" [ref=f143e817] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f143e818]: reply
+              - separator [ref=f143e820]
+            - generic [ref=f143e825]:
+              - link "WithLi's profile" [ref=f143e826] [cursor=pointer]:
+                - /url: /withli
+                - generic "WithLi" [ref=f143e827]
+              - generic [ref=f143e833]:
+                - link [ref=f143e835] [cursor=pointer]:
+                  - /url: /withli
+                  - heading "WithLi" [level=3] [ref=f143e836]
+                - generic [ref=f143e837]:
+                  - paragraph [ref=f143e838]: Posted 8 years ago
+                  - paragraph [ref=f143e840]: · 181st in this Competition
+              - generic [ref=f143e842]:
+                - generic [ref=f143e843]:
+                  - button "Upvote" [ref=f143e844] [cursor=pointer]:
+                    - generic [ref=f143e845]: arrow_drop_up
+                  - button "0 votes" [ref=f143e846] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f143e847] [cursor=pointer]: more_vert
+              - paragraph [ref=f143e851]: congratulations become a GM
+              - button "Reply" [ref=f143e853] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f143e854]: reply
+  - alert [ref=f143e858]

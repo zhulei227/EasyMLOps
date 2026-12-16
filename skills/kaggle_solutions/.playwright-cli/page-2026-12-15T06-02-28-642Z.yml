@@ -1,0 +1,297 @@
+- generic [ref=f91e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f91e3]:
+    - generic [ref=f91e5]:
+      - button "Navigation menu" [ref=f91e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f91e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f91e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f91e14]:
+      - link [ref=f91e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Frsna-str-pulmonary-embolism-detection%2Fwriteups%2Fkazumax-4th-place-solution
+        - button "Login" [ref=f91e16]
+      - link [ref=f91e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Frsna-str-pulmonary-embolism-detection%2Fwriteups%2Fkazumax-4th-place-solution
+        - button "Sign Up" [ref=f91e19]
+  - main [ref=f91e21]:
+    - generic [ref=f91e23]:
+      - generic [ref=f91e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f91e25]:
+        - link "Learn more" [ref=f91e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f91e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f91e29]:
+      - generic [ref=f91e31]: 4th place solution — RSNA STR Pulmonary Embolism Detection
+      - separator [ref=f91e32]
+      - generic [ref=f91e34]:
+        - generic [ref=f91e35]:
+          - heading "4th place solution" [level=1] [ref=f91e36]
+          - generic [ref=f91e37]:
+            - link [ref=f91e38] [cursor=pointer]:
+              - /url: /competitions/rsna-str-pulmonary-embolism-detection
+              - paragraph [ref=f91e40]: RSNA STR Pulmonary Embolism Detection
+            - paragraph [ref=f91e41]: Solution Writeup · 4th place · Nov 1, 2020
+        - separator [ref=f91e43]
+        - generic [ref=f91e44]:
+          - generic [ref=f91e46]:
+            - paragraph [ref=f91e47]: First of all, Thank you to the organizers and Congrats to all the participants and winners !
+            - paragraph [ref=f91e48]: My solution is very simple. ・train CNN backbone (Stage-1) ・extract embedding ・train LSTMs (Stage-2)
+            - paragraph [ref=f91e49]
+            - paragraph [ref=f91e50]:
+              - strong [ref=f91e51]: "Stage-1:"
+              - text: "Split 3fold and train CNN which predict pre_present_on_image label for each images. As a result of exploring several backbones, I decided to use rexnet200. Efficientnet-b4 and b5 got nan loss with mixed precision so I gave up using. Full-size(512x512) jpeg images preprocessed by Ian Pan’s windowing are fed into CNN. For augmentation, I used the following: ・Horizontal Flip ・ShiftScaleRotate ・One of(Cutout, GridDopout) Since the ratio of pe present on image was quite small, I also use focal loss. In Stage-1, I created 6 models. (3-fold BCE and 3-fold Focal)"
+            - paragraph [ref=f91e52]:
+              - strong [ref=f91e53]: "Stage-2:"
+              - text: "The embedding was dumped and sorted in z-axis order and stored in a disk, and then LSTMs were trained using it. I implemented a mini-batch training of variable length series since the number of images for each study is different. Each series is filled with invalid values until the maximum series length (1083) of the training data is reached, and the invalid part is ignored when calculating the loss. For each study, embeddings were put into BiLSTMx2 and each LSTM’s outputs went into two branches: one to predict pe_present_on_image and the other to predict the exam level label. In pe_present_on_image branch, the two outputs were simply added and transformed by Linear Layer. In exam_level branch, features were aggregated using attention layer and transformed by Linear Layer. For Loss, I used simple BCE."
+            - paragraph [ref=f91e54]:
+              - strong [ref=f91e55]: "Inference:"
+              - text: I implemented a model that connects backbone and LSTMs for inference without dumping embedding to disk. Inference is done by batch_size=1. There were not enough time to apply TTA.
+            - paragraph [ref=f91e56]:
+              - strong [ref=f91e57]: "Submit model:"
+              - text: "・6-model average ensemble. 3-fold with backbone trained by BCE Loss + 3-fold with backbone trained by Focal Loss. public LB: 0.159 private LB: 0.152 ・3-model average ensemble. 3-fold with backbone trained by BCE Loss public LB: 0.158 private LB: 0.153"
+            - paragraph [ref=f91e58]:
+              - strong [ref=f91e59]: Thank you !
+              - text: This is my first gold medal. I’m super glad to finally be a kaggle master! And this also is my first time of posting discussion. I'm sorry if my English is not good enough to convey my solution.
+            - paragraph [ref=f91e60]: The code link will appeare here once I clean it up.
+            - paragraph [ref=f91e61]:
+              - text: "Update:"
+              - link "repository (opens in a new tab)" [ref=f91e62] [cursor=pointer]:
+                - /url: https://github.com/piwafp0720/RSNA-STR-Pulmonary-Embolism-Detection
+                - text: repository
+              - link "inference kernel (opens in a new tab)" [ref=f91e63] [cursor=pointer]:
+                - /url: https://www.kaggle.com/kazumax0720/rsna-str-pulmonary-embolism-detection-inference
+                - text: inference kernel
+          - generic [ref=f91e64]:
+            - generic [ref=f91e65]:
+              - text: Author
+              - generic [ref=f91e66]:
+                - link "kazumax's profile" [ref=f91e67] [cursor=pointer]:
+                  - /url: /kazumax0720
+                  - generic "kazumax" [ref=f91e68]
+                - generic [ref=f91e72]:
+                  - link "kazumax" [ref=f91e73] [cursor=pointer]:
+                    - /url: /kazumax0720
+                  - paragraph [ref=f91e74]: kazumax0720
+            - separator [ref=f91e75]
+            - generic [ref=f91e76]:
+              - generic [ref=f91e77]:
+                - button "Upvote" [ref=f91e78] [cursor=pointer]:
+                  - generic [ref=f91e79]: arrow_drop_up
+                - button "45 votes" [ref=f91e80] [cursor=pointer]: "45"
+              - button "Share" [ref=f91e81] [cursor=pointer]
+              - button "Writeup actions" [ref=f91e83] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f91e84]
+        - paragraph [ref=f91e85]:
+          - generic [ref=f91e86]:
+            - generic [ref=f91e87]:
+              - generic [ref=f91e88]: DOI (Digital Object Identifier)
+              - link "https://doi.org/10.34740/kaggle/w/8877 opens in new window" [ref=f91e89] [cursor=pointer]:
+                - /url: https://doi.org/10.34740/kaggle/w/8877
+                - text: https://doi.org/10.34740/kaggle/w/8877
+            - generic [ref=f91e90]:
+              - generic [ref=f91e91]: Citation Type
+              - radiogroup [ref=f91e92]:
+                - generic [ref=f91e93] [cursor=pointer]:
+                  - radio "BibTeX" [checked] [ref=f91e95]
+                  - generic [ref=f91e101]: BibTeX
+                - generic [ref=f91e102] [cursor=pointer]:
+                  - radio "APA" [ref=f91e104]
+                  - generic [ref=f91e108]: APA
+            - generic [ref=f91e111]:
+              - generic [ref=f91e112]: Citation
+              - generic [ref=f91e113]:
+                - textbox "Citation" [ref=f91e114]: "@article{kazumax_2020, title={4th place solution}, url={https://www.kaggle.com/w/8877}, DOI={10.34740/KAGGLE/W/8877}, journal={Kaggle}, publisher={Kaggle}, author={kazumax}, year={2020} }"
+                - button "Copy Public URL" [ref=f91e115] [cursor=pointer]: content_copy
+                - group [aria-hidden]:
+                  - generic: Citation
+              - paragraph:
+                - alert
+        - separator [ref=f91e116]
+        - generic [ref=f91e117]:
+          - generic [ref=f91e119]:
+            - generic [ref=f91e120]:
+              - generic [aria-hidden] [ref=f91e121]: comment
+              - heading "5 Comments" [level=2] [ref=f91e123]
+            - generic [ref=f91e126]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f91e127] [cursor=pointer]:
+                - generic [ref=f91e128]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f91e130]:
+            - generic [ref=f91e131]:
+              - generic [ref=f91e135]:
+                - link "Grigore Lucian's profile" [ref=f91e136] [cursor=pointer]:
+                  - /url: /grigorelucian
+                  - generic "Grigore Lucian" [ref=f91e137]
+                - generic [ref=f91e143]:
+                  - link [ref=f91e145] [cursor=pointer]:
+                    - /url: /grigorelucian
+                    - heading "Grigore Lucian" [level=3] [ref=f91e146]
+                  - paragraph [ref=f91e148]: Posted 6 years ago
+                - generic [ref=f91e150]:
+                  - generic [ref=f91e151]:
+                    - button "Upvote" [ref=f91e152] [cursor=pointer]:
+                      - generic [ref=f91e153]: arrow_drop_up
+                    - button "2 votes" [ref=f91e154] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f91e155] [cursor=pointer]: more_vert
+                - paragraph [ref=f91e159]: Awesome! I was actually looking for an explained tutorial on how to combine CNNs and LSTMs efficiently, but none of which I previously found actually had such detailed code snippets. Thank you for your work!
+                - button "Reply" [ref=f91e161] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f91e162]: reply
+              - separator [ref=f91e164]
+            - generic [ref=f91e165]:
+              - generic [ref=f91e169]:
+                - link "Darragh's profile" [ref=f91e170] [cursor=pointer]:
+                  - /url: /darraghdog
+                  - generic "Darragh" [ref=f91e171]
+                - generic [ref=f91e177]:
+                  - link [ref=f91e179] [cursor=pointer]:
+                    - /url: /darraghdog
+                    - heading "Darragh" [level=3] [ref=f91e180]
+                  - generic [ref=f91e181]:
+                    - paragraph [ref=f91e182]: Posted 6 years ago
+                    - paragraph [ref=f91e184]: · 5th in this Competition
+                - generic [ref=f91e186]:
+                  - generic [ref=f91e187]:
+                    - button "Upvote" [ref=f91e188] [cursor=pointer]:
+                      - generic [ref=f91e189]: arrow_drop_up
+                    - button "1 votes" [ref=f91e190] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f91e191] [cursor=pointer]: more_vert
+                - paragraph [ref=f91e195]:
+                  - text: Great work
+                  - link "@kazumax0720 (opens in a new tab)" [ref=f91e196] [cursor=pointer]:
+                    - /url: /kazumax0720
+                    - text: "@kazumax0720"
+                  - text: thanks for the nice write up. I gave up on resnet type models as I thought they would be too heavy on memory at inference. Will know for next time 😁 looking forward to you solution to see how you implement focal loss.
+                - button "Reply" [ref=f91e198] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f91e199]: reply
+                - generic [ref=f91e206]:
+                  - link "kazumax's profile" [ref=f91e207] [cursor=pointer]:
+                    - /url: /kazumax0720
+                    - generic "kazumax" [ref=f91e208]
+                  - generic [ref=f91e214]:
+                    - generic [ref=f91e215]:
+                      - link [ref=f91e216] [cursor=pointer]:
+                        - /url: /kazumax0720
+                        - heading "kazumax" [level=3] [ref=f91e217]
+                      - paragraph [ref=f91e220]: Topic Author
+                    - generic [ref=f91e221]:
+                      - paragraph [ref=f91e222]: Posted 6 years ago
+                      - paragraph [ref=f91e224]: · 4th in this Competition
+                  - generic [ref=f91e226]:
+                    - generic [ref=f91e227]:
+                      - button "Upvote" [ref=f91e228] [cursor=pointer]:
+                        - generic [ref=f91e229]: arrow_drop_up
+                      - button "1 votes" [ref=f91e230] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f91e231] [cursor=pointer]: more_vert
+                  - paragraph [ref=f91e235]:
+                    - text: for focal loss, I used this
+                    - link "discussion (opens in a new tab)" [ref=f91e236] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/c/tgs-salt-identification-challenge/discussion/65938
+                      - text: discussion
+                    - text: . Kaggle community helps me learn a lot. thanks !
+                  - button "Reply" [ref=f91e238] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f91e239]: reply
+              - separator [ref=f91e241]
+            - generic [ref=f91e246]:
+              - paragraph [ref=f91e248]: This comment has been deleted.
+              - generic [ref=f91e254]:
+                - link "kazumax's profile" [ref=f91e255] [cursor=pointer]:
+                  - /url: /kazumax0720
+                  - generic "kazumax" [ref=f91e256]
+                - generic [ref=f91e262]:
+                  - generic [ref=f91e263]:
+                    - link [ref=f91e264] [cursor=pointer]:
+                      - /url: /kazumax0720
+                      - heading "kazumax" [level=3] [ref=f91e265]
+                    - paragraph [ref=f91e268]: Topic Author
+                  - generic [ref=f91e269]:
+                    - paragraph [ref=f91e270]: Posted 6 years ago
+                    - paragraph [ref=f91e272]: · 4th in this Competition
+                - generic [ref=f91e274]:
+                  - generic [ref=f91e275]:
+                    - button "Upvote" [ref=f91e276] [cursor=pointer]:
+                      - generic [ref=f91e277]: arrow_drop_up
+                    - button "0 votes" [ref=f91e278] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f91e279] [cursor=pointer]: more_vert
+                - paragraph [ref=f91e283]: I used NVIDIA DGX station. For submission, please check my inference kernel.
+                - button "Reply" [ref=f91e285] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f91e286]: reply
+  - alert [ref=f91e290]

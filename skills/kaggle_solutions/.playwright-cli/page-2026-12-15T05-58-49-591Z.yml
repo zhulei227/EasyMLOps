@@ -1,0 +1,725 @@
+- generic [ref=f73e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f73e3]:
+    - generic [ref=f73e5]:
+      - button "Navigation menu" [ref=f73e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f73e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f73e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f73e14]:
+      - link [ref=f73e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fbms-molecular-translation%2Fwriteups%2Fgpu-is-tired-4th-place-solution
+        - button "Login" [ref=f73e16]
+      - link [ref=f73e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fbms-molecular-translation%2Fwriteups%2Fgpu-is-tired-4th-place-solution
+        - button "Sign Up" [ref=f73e19]
+  - main [ref=f73e21]:
+    - generic [ref=f73e23]:
+      - generic [ref=f73e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f73e25]:
+        - link "Learn more" [ref=f73e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f73e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f73e29]:
+      - generic [ref=f73e31]: 4th Place Solution — Bristol-Myers Squibb – Molecular Translation
+      - separator [ref=f73e32]
+      - generic [ref=f73e34]:
+        - generic [ref=f73e35]:
+          - heading "4th Place Solution" [level=1] [ref=f73e36]
+          - generic [ref=f73e37]:
+            - link [ref=f73e38] [cursor=pointer]:
+              - /url: /competitions/bms-molecular-translation
+              - paragraph [ref=f73e40]: Bristol-Myers Squibb – Molecular Translation
+            - paragraph [ref=f73e41]: Solution Writeup · 4th place · Jun 5, 2021
+        - separator [ref=f73e43]
+        - generic [ref=f73e44]:
+          - generic [ref=f73e46]:
+            - paragraph [ref=f73e47]:
+              - text: Thanks to the kaggle and competition host for this competition. And also thanks to my teammate
+              - link "@haochensui (opens in a new tab)" [ref=f73e48] [cursor=pointer]:
+                - /url: /haochensui
+                - text: "@haochensui"
+              - text: . We spent one month in this competition and in the first 2 weeks, we were doing experiments on 10% of the data. In the last two week, we rent several V100 and 3090 and switch to larger image size.
+            - paragraph [ref=f73e49]:
+              - text: Our solution is very simple and mainly composed of 4 models, plus some early models for post processing with rdkit. We use tokenizer from
+              - link "https://www.kaggle.com/yasufuminakama/inchi-preprocess-2 (opens in a new tab)" [ref=f73e50] [cursor=pointer]:
+                - /url: https://www.kaggle.com/yasufuminakama/inchi-preprocess-2
+                - text: https://www.kaggle.com/yasufuminakama/inchi-preprocess-2
+              - text: . Thanks for the amazing work.
+            - heading "Model Structures" [level=2] [ref=f73e51]
+            - paragraph [ref=f73e52]: CNN -> Encoder -> Decoder. We use resnest101 and efficientnetv2_m as our CNN backbones, and use 6 layers in transformer encoder and 9 layers in transformer decoder. We project embeddings from CNN into 512 channels to match the dimension of transformer. In the encoder, we inject sinusoid positional embedding into each layer before key and query, pretty similar with DETR. In the decoder, we use relative positional embedding as in T5.
+            - heading "Model Training" [level=2] [ref=f73e53]
+            - paragraph [ref=f73e54]: Because of GPU limits, we did not train large scale models from scratch. We first train the model on 416x416 images and then increase the image resolutions and finetune the model. We reserve 2% data, ~48k for validation.
+            - paragraph [ref=f73e55]: We also do pseudo labeling here and find it quite useful. We used a 0.64CV/0.78LB submission(rdkit ensemble of efv2 on 416 and 640) to generate pseudo labels, and selected around 1.3M samples from it. We concatenate these samples with train samples.
+            - text: Training order
+            - paragraph [ref=f73e56]: "efficientnetv2_m: 416(10 epochs) -> 640(5 epochs) ->704(5 epochs + pseudo labels)"
+            - paragraph [ref=f73e57]: "-> 384x768 (5 epochs + pseudo labels)"
+            - paragraph [ref=f73e58]: "resnest101: 416(10 epochs) -> 640(5 epochs + pseudo labels)"
+            - paragraph [ref=f73e59]: "-> 384x768 (5 epochs + pseudo labels)"
+            - heading "Results" [level=2] [ref=f73e60]
+            - table [ref=f73e61]:
+              - rowgroup [ref=f73e62]:
+                - row [ref=f73e63]:
+                  - columnheader "Model" [ref=f73e64]
+                  - columnheader "Size" [ref=f73e65]
+                  - columnheader "CV(no norm)" [ref=f73e66]
+                  - columnheader "LB(with norm)" [ref=f73e67]
+              - rowgroup [ref=f73e68]:
+                - row [ref=f73e69]:
+                  - cell "efficientnetv2-m" [ref=f73e70]
+                  - cell "416" [ref=f73e71]
+                  - cell "0.99" [ref=f73e72]
+                  - cell "1.18" [ref=f73e73]
+                - row [ref=f73e74]:
+                  - cell "efficientnetv2-m" [ref=f73e75]
+                  - cell "640" [ref=f73e76]
+                  - cell "0.74" [ref=f73e77]
+                  - cell "0.9" [ref=f73e78]
+                - row [ref=f73e79]:
+                  - cell "efficientnetv2-m" [ref=f73e80]
+                  - cell "706" [ref=f73e81]
+                  - cell "0.65" [ref=f73e82]
+                  - cell "0.67" [ref=f73e83]
+                - row [ref=f73e84]:
+                  - cell "efficientnetv2-m" [ref=f73e85]
+                  - cell "384x768" [ref=f73e86]
+                  - cell "0.68" [ref=f73e87]
+                  - cell "0.67" [ref=f73e88]
+                - row [ref=f73e89]:
+                  - cell "resnest101" [ref=f73e90]
+                  - cell "640" [ref=f73e91]
+                  - cell "0.71" [ref=f73e92]
+                  - cell "0.66" [ref=f73e93]
+                - row [ref=f73e94]:
+                  - cell "resnest101" [ref=f73e95]
+                  - cell "384x768" [ref=f73e96]
+                  - cell "0.74" [ref=f73e97]
+                  - cell "0.67" [ref=f73e98]
+            - heading "Ensemble" [level=2] [ref=f73e99]
+            - paragraph [ref=f73e100]: We use 4 models with 0.66-0.67 LB to make a step-wise logit ensemble and use a beam search with beam size 3. Instead of choosing the prediction with maximum likelihood, we choose prediction with rdkit. We choose the first valid prediction from rdkit. In this way, we get around 0.02 improvement in CV. The ensemble of 4 models achieves 0.56 on LB. It should have CV around 0.45.
+            - paragraph [ref=f73e101]: In addition to that, we merge our early submissions(scores >0.65) with the 0.56 one according to rdkit and got 0.55.
+            - paragraph [ref=f73e102]: Finally, we select the 3500 invalid prediction in the submission and did a beam search with size 32. This reduces the LB score to 0.54.
+          - generic [ref=f73e103]:
+            - generic [ref=f73e104]:
+              - text: Authors
+              - generic [ref=f73e105]:
+                - link "Haochen Sui's profile" [ref=f73e106] [cursor=pointer]:
+                  - /url: /haochensui
+                  - generic "Haochen Sui" [ref=f73e107]
+                - generic [ref=f73e111]:
+                  - link "Haochen Sui" [ref=f73e112] [cursor=pointer]:
+                    - /url: /haochensui
+                  - paragraph [ref=f73e113]: haochensui
+              - generic [ref=f73e114]:
+                - link "R Guo's profile" [ref=f73e115] [cursor=pointer]:
+                  - /url: /rguo97
+                  - generic "R Guo" [ref=f73e116]
+                - generic [ref=f73e120]:
+                  - link "R Guo" [ref=f73e121] [cursor=pointer]:
+                    - /url: /rguo97
+                  - paragraph [ref=f73e122]: rguo97
+            - separator [ref=f73e123]
+            - generic [ref=f73e124]:
+              - generic [ref=f73e125]:
+                - button "Upvote" [ref=f73e126] [cursor=pointer]:
+                  - generic [ref=f73e127]: arrow_drop_up
+                - button "59 votes" [ref=f73e128] [cursor=pointer]: "59"
+              - button "Share" [ref=f73e129] [cursor=pointer]
+              - button "Writeup actions" [ref=f73e131] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f73e132]
+        - paragraph [ref=f73e133]: R Guo, Haochen Sui. 4th Place Solution. https://www.kaggle.com/competitions/bms-molecular-translation/writeups/gpu-is-tired-4th-place-solution. 2021. Kaggle
+        - separator [ref=f73e134]
+        - generic [ref=f73e135]:
+          - generic [ref=f73e137]:
+            - generic [ref=f73e138]:
+              - generic [aria-hidden] [ref=f73e139]: comment
+              - heading "23 Comments" [level=2] [ref=f73e141]
+            - generic [ref=f73e144]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f73e145] [cursor=pointer]:
+                - generic [ref=f73e146]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f73e148]:
+            - generic [ref=f73e149]:
+              - generic [ref=f73e153]:
+                - link "Qishen Ha's profile" [ref=f73e154] [cursor=pointer]:
+                  - /url: /haqishen
+                  - generic "Qishen Ha" [ref=f73e155]
+                - generic [ref=f73e161]:
+                  - link [ref=f73e163] [cursor=pointer]:
+                    - /url: /haqishen
+                    - heading "Qishen Ha" [level=3] [ref=f73e164]
+                  - generic [ref=f73e165]:
+                    - paragraph [ref=f73e166]: Posted 6 years ago
+                    - paragraph [ref=f73e168]: · 5th in this Competition
+                - generic [ref=f73e170]:
+                  - generic [ref=f73e171]:
+                    - button "Upvote" [ref=f73e172] [cursor=pointer]:
+                      - generic [ref=f73e173]: arrow_drop_up
+                    - button "3 votes" [ref=f73e174] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f73e175] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e179]: Congratz to our new GMs!
+                - button "Reply" [ref=f73e181] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e182]: reply
+              - separator [ref=f73e184]
+            - generic [ref=f73e185]:
+              - generic [ref=f73e189]:
+                - link "Stas Sl's profile" [ref=f73e190] [cursor=pointer]:
+                  - /url: /stassl
+                  - generic "Stas Sl" [ref=f73e191]
+                - generic [ref=f73e197]:
+                  - link [ref=f73e199] [cursor=pointer]:
+                    - /url: /stassl
+                    - heading "Stas Sl" [level=3] [ref=f73e200]
+                  - generic [ref=f73e201]:
+                    - paragraph [ref=f73e202]: Posted 6 years ago
+                    - paragraph [ref=f73e204]: · 24th in this Competition
+                - generic [ref=f73e206]:
+                  - generic [ref=f73e207]:
+                    - button "Upvote" [ref=f73e208] [cursor=pointer]:
+                      - generic [ref=f73e209]: arrow_drop_up
+                    - button "2 votes" [ref=f73e210] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f73e211] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e215]: Nice progress in the last week, congrats!
+                - button "Reply" [ref=f73e217] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e218]: reply
+                - generic [ref=f73e225]:
+                  - link "dragon zhang's profile" [ref=f73e226] [cursor=pointer]:
+                    - /url: /dragonzhang
+                    - generic "dragon zhang" [ref=f73e227]
+                  - generic [ref=f73e233]:
+                    - link [ref=f73e235] [cursor=pointer]:
+                      - /url: /dragonzhang
+                      - heading "dragon zhang" [level=3] [ref=f73e236]
+                    - generic [ref=f73e237]:
+                      - paragraph [ref=f73e238]: Posted 6 years ago
+                      - paragraph [ref=f73e240]: · 114th in this Competition
+                  - generic [ref=f73e242]:
+                    - generic [ref=f73e243]:
+                      - button "Upvote" [ref=f73e244] [cursor=pointer]:
+                        - generic [ref=f73e245]: arrow_drop_up
+                      - button "0 votes" [ref=f73e246] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f73e247] [cursor=pointer]: more_vert
+                  - paragraph [ref=f73e251]: spent money on renting hardware resources. haha.
+                  - button "Reply" [ref=f73e253] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f73e254]: reply
+              - separator [ref=f73e256]
+            - generic [ref=f73e257]:
+              - generic [ref=f73e261]:
+                - link "Salim Khazem's profile" [ref=f73e262] [cursor=pointer]:
+                  - /url: /salimkhazem
+                  - generic "Salim Khazem" [ref=f73e263]
+                - generic [ref=f73e269]:
+                  - link [ref=f73e271] [cursor=pointer]:
+                    - /url: /salimkhazem
+                    - heading "Salim Khazem" [level=3] [ref=f73e272]
+                  - generic [ref=f73e273]:
+                    - paragraph [ref=f73e274]: Posted 6 years ago
+                    - paragraph [ref=f73e276]: · 155th in this Competition
+                - generic [ref=f73e278]:
+                  - generic [ref=f73e279]:
+                    - button "Upvote" [ref=f73e280] [cursor=pointer]:
+                      - generic [ref=f73e281]: arrow_drop_up
+                    - button "1 votes" [ref=f73e282] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f73e283] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e287]: Congratulations ! thanks for sharing your approach
+                - button "Reply" [ref=f73e289] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e290]: reply
+              - separator [ref=f73e292]
+            - generic [ref=f73e293]:
+              - generic [ref=f73e297]:
+                - link "Mr_KnowNothing's profile" [ref=f73e298] [cursor=pointer]:
+                  - /url: /tanulsingh077
+                  - generic "Mr_KnowNothing" [ref=f73e299]
+                - generic [ref=f73e305]:
+                  - link [ref=f73e307] [cursor=pointer]:
+                    - /url: /tanulsingh077
+                    - heading "Mr_KnowNothing" [level=3] [ref=f73e308]
+                  - generic [ref=f73e309]:
+                    - paragraph [ref=f73e310]: Posted 6 years ago
+                    - paragraph [ref=f73e312]: · 7th in this Competition
+                - generic [ref=f73e314]:
+                  - generic [ref=f73e315]:
+                    - button "Upvote" [ref=f73e316] [cursor=pointer]:
+                      - generic [ref=f73e317]: arrow_drop_up
+                    - button "1 votes" [ref=f73e318] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f73e319] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e323]: Thanks for the write-up , congratulations on becoming a GM , can you please share the code with us especially for beam search , I was not able to make it work with transformers , there is still a lot to learn
+                - button "Reply" [ref=f73e325] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e326]: reply
+                - generic [ref=f73e328]:
+                  - generic [ref=f73e333]:
+                    - link "R Guo's profile" [ref=f73e334] [cursor=pointer]:
+                      - /url: /rguo97
+                      - generic "R Guo" [ref=f73e335]
+                    - generic [ref=f73e341]:
+                      - generic [ref=f73e342]:
+                        - link [ref=f73e343] [cursor=pointer]:
+                          - /url: /rguo97
+                          - heading "R Guo" [level=3] [ref=f73e344]
+                        - paragraph [ref=f73e347]: Topic Author
+                      - generic [ref=f73e348]:
+                        - paragraph [ref=f73e349]: Posted 6 years ago
+                        - paragraph [ref=f73e351]: · 4th in this Competition
+                    - generic [ref=f73e353]:
+                      - generic [ref=f73e354]:
+                        - button "Upvote" [ref=f73e355] [cursor=pointer]:
+                          - generic [ref=f73e356]: arrow_drop_up
+                        - button "3 votes" [ref=f73e357] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f73e358] [cursor=pointer]: more_vert
+                    - generic [ref=f73e361]:
+                      - paragraph [ref=f73e362]: I use this class to track the scores, sequences and caches of the transformer.
+                      - code [ref=f73e364]: "class BeamSearcher_Transformer_Ensemble(): def __init__(self,batch_size,beam_size,sos_idx,eos_idx,device): self.beam_size=beam_size self.batch_size=batch_size self.eos_idx=eos_idx self.sos_idx=sos_idx self.device=device self.current_sequence,self.current_cache=self.init_input(batch_size) self.current_scores= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device) self.finish_mask= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device).bool() self.sentence_length= torch.zeros([batch_size,beam_size],dtype=torch.float32,device=self.device) def init_input(self,batch_size): init_decoded_tokens = torch.LongTensor([self.sos_idx]).to(self.device).reshape(1,1,1).repeat(1,batch_size,self.beam_size) # [1, bs,beam_size] init_cache = None return init_decoded_tokens,init_cache def get_input(self): #current_sequence is a [T,bs,beam_size] LongTensor return self.current_sequence,self.current_cache def rearrange_cache(self,beam_group,cache): ''' Args: beam_group: [batch_size,beam_size] cache: list[batch_size*beam_size,T,hdim] Returns: list[batch_size*beam_size,T,hdim] ''' new_cache=[] batch_idx = torch.arange(self.batch_size, device=cache[0].device) for c in cache: c=c.unflatten(0,[self.batch_size,self.beam_size]) new_c=torch.stack([c[batch_idx, beam_group[:, x]] for x in range(beam_group.shape[1])], dim=1) new_cache.append(new_c.flatten(0,1)) return new_cache def prepare_next_input(self,predictions,new_cache,first_step): ''' Args: predictions: [bs*beam_size,V] logits new_cache: list[list[bs*beam_size,T,Hidden]] first_step: if True, this is the first step, a sentence is copied for n times, we need to mask out copies Returns: finished: if True, all sequences is finished ''' V=predictions.shape[-1] predictions=predictions.view(self.batch_size,self.beam_size,V) loglikelihood=torch.log_softmax(predictions,-1) #[bs,beam_size,V] if first_step: loglikelihood[:,1:]=-float('inf') loglikelihood[self.finish_mask]=-float('inf') finished=torch.nonzero(self.finish_mask,as_tuple=True) loglikelihood[(finished[0],finished[1],torch.ones_like(finished[0])*self.eos_idx)]=0. new_scores= self.current_scores.unsqueeze(-1)+loglikelihood #[bs,beam_size,V] new_length= self.sentence_length + 1-self.finish_mask.float() #[bs,beam_size] descible length of sentence normalized_scores= (new_scores/new_length.unsqueeze(-1)).view(self.batch_size,self.beam_size*V) #[bs,beam_size*V] #normalized_scores = (new_scores).view(self.batch_size,self.beam_size * V) # [bs,beam_size*V] _,top_idx=torch.topk(normalized_scores,dim=-1,largest=True,k=self.beam_size) beam_group=top_idx//V #[bs,beam_size] token_idx=top_idx%V #[bs,beam_size] #index of new tokens #update scores, mask, length self.sentence_length=beam_index_select(new_length,beam_group) self.current_scores=torch.gather(new_scores.view(self.batch_size,self.beam_size*V),dim=1,index=top_idx) self.finish_mask=torch.logical_or(beam_index_select(self.finish_mask,beam_group),token_idx==self.eos_idx) self.current_sequence= beam_index_select(self.current_sequence.permute(1,2,0),beam_group).permute(2,0,1) self.current_sequence=torch.cat([self.current_sequence,token_idx.unsqueeze(0)],dim=0) self.current_cache=[self.rearrange_cache(beam_group,x) for x in new_cache] return torch.all(self.finish_mask)"
+                    - button "Reply" [ref=f73e366] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e367]: reply
+                  - generic [ref=f73e373]:
+                    - link "Mr_KnowNothing's profile" [ref=f73e374] [cursor=pointer]:
+                      - /url: /tanulsingh077
+                      - generic "Mr_KnowNothing" [ref=f73e375]
+                    - generic [ref=f73e381]:
+                      - link [ref=f73e383] [cursor=pointer]:
+                        - /url: /tanulsingh077
+                        - heading "Mr_KnowNothing" [level=3] [ref=f73e384]
+                      - generic [ref=f73e385]:
+                        - paragraph [ref=f73e386]: Posted 6 years ago
+                        - paragraph [ref=f73e388]: · 7th in this Competition
+                    - generic [ref=f73e390]:
+                      - generic [ref=f73e391]:
+                        - button "Upvote" [ref=f73e392] [cursor=pointer]:
+                          - generic [ref=f73e393]: arrow_drop_up
+                        - button "0 votes" [ref=f73e394] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f73e395] [cursor=pointer]: more_vert
+                    - paragraph [ref=f73e399]: Thanks for the code
+                    - button "Reply" [ref=f73e401] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e402]: reply
+              - separator [ref=f73e404]
+            - generic [ref=f73e405]:
+              - generic [ref=f73e409]:
+                - link "DrHB's profile" [ref=f73e410] [cursor=pointer]:
+                  - /url: /drhabib
+                  - generic "DrHB" [ref=f73e411]
+                - generic [ref=f73e417]:
+                  - link [ref=f73e419] [cursor=pointer]:
+                    - /url: /drhabib
+                    - heading "DrHB" [level=3] [ref=f73e420]
+                  - generic [ref=f73e421]:
+                    - paragraph [ref=f73e422]: Posted 6 years ago
+                    - paragraph [ref=f73e424]: · 9th in this Competition
+                - generic [ref=f73e426]:
+                  - generic [ref=f73e427]:
+                    - button "Upvote" [ref=f73e428] [cursor=pointer]:
+                      - generic [ref=f73e429]: arrow_drop_up
+                    - button "1 votes" [ref=f73e430] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f73e431] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e435]: I am glad you finally become GM and nice write up =)
+                - button "Reply" [ref=f73e437] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e438]: reply
+              - separator [ref=f73e440]
+            - generic [ref=f73e441]:
+              - generic [ref=f73e445]:
+                - link "Y.Nakama's profile" [ref=f73e446] [cursor=pointer]:
+                  - /url: /yasufuminakama
+                  - generic "Y.Nakama" [ref=f73e447]
+                - generic [ref=f73e453]:
+                  - link [ref=f73e455] [cursor=pointer]:
+                    - /url: /yasufuminakama
+                    - heading "Y.Nakama" [level=3] [ref=f73e456]
+                  - generic [ref=f73e457]:
+                    - paragraph [ref=f73e458]: Posted 6 years ago
+                    - paragraph [ref=f73e460]: · 20th in this Competition
+                - generic [ref=f73e462]:
+                  - generic [ref=f73e463]:
+                    - button "Upvote" [ref=f73e464] [cursor=pointer]:
+                      - generic [ref=f73e465]: arrow_drop_up
+                    - button "1 votes" [ref=f73e466] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f73e467] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e471]: Congrats GM!
+                - button "Reply" [ref=f73e473] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e474]: reply
+                - generic [ref=f73e481]:
+                  - link "R Guo's profile" [ref=f73e482] [cursor=pointer]:
+                    - /url: /rguo97
+                    - generic "R Guo" [ref=f73e483]
+                  - generic [ref=f73e489]:
+                    - generic [ref=f73e490]:
+                      - link [ref=f73e491] [cursor=pointer]:
+                        - /url: /rguo97
+                        - heading "R Guo" [level=3] [ref=f73e492]
+                      - paragraph [ref=f73e495]: Topic Author
+                    - generic [ref=f73e496]:
+                      - paragraph [ref=f73e497]: Posted 6 years ago
+                      - paragraph [ref=f73e499]: · 4th in this Competition
+                  - generic [ref=f73e501]:
+                    - generic [ref=f73e502]:
+                      - button "Upvote" [ref=f73e503] [cursor=pointer]:
+                        - generic [ref=f73e504]: arrow_drop_up
+                      - button "2 votes" [ref=f73e505] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f73e506] [cursor=pointer]: more_vert
+                  - paragraph [ref=f73e510]: Thanks, your tokenizer saved me a lot of work
+                  - button "Reply" [ref=f73e512] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f73e513]: reply
+              - separator [ref=f73e515]
+            - generic [ref=f73e516]:
+              - generic [ref=f73e520]:
+                - link "Sohail Ahmed's profile" [ref=f73e521] [cursor=pointer]:
+                  - /url: /sohailds
+                  - generic "Sohail Ahmed" [ref=f73e522]
+                - generic [ref=f73e528]:
+                  - link [ref=f73e530] [cursor=pointer]:
+                    - /url: /sohailds
+                    - heading "Sohail Ahmed" [level=3] [ref=f73e531]
+                  - paragraph [ref=f73e533]: Posted 6 years ago
+                - generic [ref=f73e535]:
+                  - generic [ref=f73e536]:
+                    - button "Upvote" [ref=f73e537] [cursor=pointer]:
+                      - generic [ref=f73e538]: arrow_drop_up
+                    - button "0 votes" [ref=f73e539] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f73e540] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e544]: Congratulations.
+                - button "Reply" [ref=f73e546] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e547]: reply
+              - separator [ref=f73e549]
+            - generic [ref=f73e550]:
+              - generic [ref=f73e554]:
+                - link "bamblebam's profile" [ref=f73e555] [cursor=pointer]:
+                  - /url: /bamblebam
+                  - generic "bamblebam" [ref=f73e556]
+                - generic [ref=f73e562]:
+                  - link [ref=f73e564] [cursor=pointer]:
+                    - /url: /bamblebam
+                    - heading "bamblebam" [level=3] [ref=f73e565]
+                  - paragraph [ref=f73e567]: Posted 6 years ago
+                - generic [ref=f73e569]:
+                  - generic [ref=f73e570]:
+                    - button "Upvote" [ref=f73e571] [cursor=pointer]:
+                      - generic [ref=f73e572]: arrow_drop_up
+                    - button "0 votes" [ref=f73e573] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f73e574] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e578]: Hey, are you going to share the notebook for this cause I wanna check out the code.
+                - button "Reply" [ref=f73e580] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e581]: reply
+              - separator [ref=f73e583]
+            - generic [ref=f73e584]:
+              - generic [ref=f73e588]:
+                - link "fergusoci's profile" [ref=f73e589] [cursor=pointer]:
+                  - /url: /fergusoci
+                  - generic "fergusoci" [ref=f73e590]
+                - generic [ref=f73e596]:
+                  - link [ref=f73e598] [cursor=pointer]:
+                    - /url: /fergusoci
+                    - heading "fergusoci" [level=3] [ref=f73e599]
+                  - generic [ref=f73e600]:
+                    - paragraph [ref=f73e601]: Posted 6 years ago
+                    - paragraph [ref=f73e603]: · 12th in this Competition
+                - generic [ref=f73e605]:
+                  - generic [ref=f73e606]:
+                    - button "Upvote" [ref=f73e607] [cursor=pointer]:
+                      - generic [ref=f73e608]: arrow_drop_up
+                    - button "0 votes" [ref=f73e609] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f73e610] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e614]: Congratulations on making it to GM! Can I ask - how did you get around the rdkit seg fault issue? I thought about using this in conjunction with beam search but I was worried that the code would just keep falling over.
+                - button "Reply" [ref=f73e616] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e617]: reply
+                - generic [ref=f73e619]:
+                  - generic [ref=f73e624]:
+                    - link "Stas Sl's profile" [ref=f73e625] [cursor=pointer]:
+                      - /url: /stassl
+                      - generic "Stas Sl" [ref=f73e626]
+                    - generic [ref=f73e632]:
+                      - link [ref=f73e634] [cursor=pointer]:
+                        - /url: /stassl
+                        - heading "Stas Sl" [level=3] [ref=f73e635]
+                      - generic [ref=f73e636]:
+                        - paragraph [ref=f73e637]: Posted 6 years ago
+                        - paragraph [ref=f73e639]: · 24th in this Competition
+                    - generic [ref=f73e641]:
+                      - generic [ref=f73e642]:
+                        - button "Upvote" [ref=f73e643] [cursor=pointer]:
+                          - generic [ref=f73e644]: arrow_drop_up
+                        - button "2 votes" [ref=f73e645] [cursor=pointer]: "2"
+                      - button "More Options for this Comment" [ref=f73e646] [cursor=pointer]: more_vert
+                    - generic [ref=f73e649]:
+                      - paragraph [ref=f73e650]: "I'm not the author, but I used multiprocessing Pool, that automatically restarts failed child processes:"
+                      - code [ref=f73e652]: "from multiprocessing import Pool from multiprocessing.context import TimeoutError def normalize_inchi(inchi): try: return Chem.MolToInchi(Chem.MolFromInchi(inchi)) except: return None pool = Pool(1) r = pool.apply_async(normalize_inchi, (inchi,)) try: normalized_inchi = r.get(timeout=1) except TimeoutError: normalized_inchi = None"
+                    - button "Reply" [ref=f73e654] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e655]: reply
+                  - generic [ref=f73e661]:
+                    - link "fergusoci's profile" [ref=f73e662] [cursor=pointer]:
+                      - /url: /fergusoci
+                      - generic "fergusoci" [ref=f73e663]
+                    - generic [ref=f73e669]:
+                      - link [ref=f73e671] [cursor=pointer]:
+                        - /url: /fergusoci
+                        - heading "fergusoci" [level=3] [ref=f73e672]
+                      - generic [ref=f73e673]:
+                        - paragraph [ref=f73e674]: Posted 6 years ago
+                        - paragraph [ref=f73e676]: · 12th in this Competition
+                    - generic [ref=f73e678]:
+                      - generic [ref=f73e679]:
+                        - button "Upvote" [ref=f73e680] [cursor=pointer]:
+                          - generic [ref=f73e681]: arrow_drop_up
+                        - button "2 votes" [ref=f73e682] [cursor=pointer]: "2"
+                      - button "More Options for this Comment" [ref=f73e683] [cursor=pointer]: more_vert
+                    - paragraph [ref=f73e687]:
+                      - link "@stassl (opens in a new tab)" [ref=f73e688] [cursor=pointer]:
+                        - /url: /stassl
+                        - text: "@stassl"
+                      - text: Ah yes, of course, clever! That's the way to do it. I had been doing the full test set using a bash script - checking the exit code and continuing to loop if it wasn't valid.
+                    - button "Reply" [ref=f73e690] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e691]: reply
+                  - generic [ref=f73e697]:
+                    - link "R Guo's profile" [ref=f73e698] [cursor=pointer]:
+                      - /url: /rguo97
+                      - generic "R Guo" [ref=f73e699]
+                    - generic [ref=f73e705]:
+                      - generic [ref=f73e706]:
+                        - link [ref=f73e707] [cursor=pointer]:
+                          - /url: /rguo97
+                          - heading "R Guo" [level=3] [ref=f73e708]
+                        - paragraph [ref=f73e711]: Topic Author
+                      - generic [ref=f73e712]:
+                        - paragraph [ref=f73e713]: Posted 6 years ago
+                        - paragraph [ref=f73e715]: · 4th in this Competition
+                    - generic [ref=f73e717]:
+                      - generic [ref=f73e718]:
+                        - button "Upvote" [ref=f73e719] [cursor=pointer]:
+                          - generic [ref=f73e720]: arrow_drop_up
+                        - button "1 votes" [ref=f73e721] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f73e722] [cursor=pointer]: more_vert
+                    - paragraph [ref=f73e726]: That's a nice solution, but in my case there is only 0-2 segmentation faults. So I just mannually rerun the code when it fails.
+                    - button "Reply" [ref=f73e728] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e729]: reply
+              - separator [ref=f73e731]
+            - generic [ref=f73e732]:
+              - generic [ref=f73e736]:
+                - link "Camaro's profile" [ref=f73e737] [cursor=pointer]:
+                  - /url: /bamps53
+                  - generic "Camaro" [ref=f73e738]
+                - generic [ref=f73e744]:
+                  - link [ref=f73e746] [cursor=pointer]:
+                    - /url: /bamps53
+                    - heading "Camaro" [level=3] [ref=f73e747]
+                  - generic [ref=f73e748]:
+                    - paragraph [ref=f73e749]: Posted 6 years ago
+                    - paragraph [ref=f73e751]: · 3rd in this Competition
+                - generic [ref=f73e753]:
+                  - generic [ref=f73e754]:
+                    - button "Upvote" [ref=f73e755] [cursor=pointer]:
+                      - generic [ref=f73e756]: arrow_drop_up
+                    - button "0 votes" [ref=f73e757] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f73e758] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e762]: Cangrats to be a GM! Your single models are so strong themselves! Can you give me a hint about progressive training in image size? I've tried same but didn't work due to positional encoding. How did you put multiple size pos enc to encoder output? (I also add pos enc to only k, v before attention)
+                - button "Reply" [ref=f73e764] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e765]: reply
+                - generic [ref=f73e767]:
+                  - generic [ref=f73e772]:
+                    - link "R Guo's profile" [ref=f73e773] [cursor=pointer]:
+                      - /url: /rguo97
+                      - generic "R Guo" [ref=f73e774]
+                    - generic [ref=f73e780]:
+                      - generic [ref=f73e781]:
+                        - link [ref=f73e782] [cursor=pointer]:
+                          - /url: /rguo97
+                          - heading "R Guo" [level=3] [ref=f73e783]
+                        - paragraph [ref=f73e786]: Topic Author
+                      - generic [ref=f73e787]:
+                        - paragraph [ref=f73e788]: Posted 6 years ago
+                        - paragraph [ref=f73e790]: · 4th in this Competition
+                    - generic [ref=f73e792]:
+                      - generic [ref=f73e793]:
+                        - button "Upvote" [ref=f73e794] [cursor=pointer]:
+                          - generic [ref=f73e795]: arrow_drop_up
+                        - button "0 votes" [ref=f73e796] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f73e797] [cursor=pointer]: more_vert
+                    - paragraph [ref=f73e801]: Oh, the white space is not displayed well here. For efficientnetv2, I train from 416 to 640 and then I finetune it on two sizes, 704 and 384x768. For resnest101, I trained 416 and then finetune on two sizes, 640 and 384x768
+                    - button "Reply" [ref=f73e803] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e804]: reply
+                  - generic [ref=f73e810]:
+                    - link "R Guo's profile" [ref=f73e811] [cursor=pointer]:
+                      - /url: /rguo97
+                      - generic "R Guo" [ref=f73e812]
+                    - generic [ref=f73e818]:
+                      - generic [ref=f73e819]:
+                        - link [ref=f73e820] [cursor=pointer]:
+                          - /url: /rguo97
+                          - heading "R Guo" [level=3] [ref=f73e821]
+                        - paragraph [ref=f73e824]: Topic Author
+                      - generic [ref=f73e825]:
+                        - paragraph [ref=f73e826]: Posted 6 years ago
+                        - paragraph [ref=f73e828]: · 4th in this Competition
+                    - generic [ref=f73e830]:
+                      - generic [ref=f73e831]:
+                        - button "Upvote" [ref=f73e832] [cursor=pointer]:
+                          - generic [ref=f73e833]: arrow_drop_up
+                        - button "0 votes" [ref=f73e834] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f73e835] [cursor=pointer]: more_vert
+                    - paragraph [ref=f73e839]: But I just change to a new size and tune the model for 5 more epochs. The loss went down very quickly despite the encoding changed. Positional encodings on CNN output has small effects on the results, since CNN can learn positional information from zero padding.
+                    - button "Reply" [ref=f73e841] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f73e842]: reply
+              - separator [ref=f73e844]
+            - generic [ref=f73e845]:
+              - generic [ref=f73e849]:
+                - link "sin's profile" [ref=f73e850] [cursor=pointer]:
+                  - /url: /underwearfitting
+                  - generic "sin" [ref=f73e851]
+                - generic [ref=f73e857]:
+                  - link [ref=f73e859] [cursor=pointer]:
+                    - /url: /underwearfitting
+                    - heading "sin" [level=3] [ref=f73e860]
+                  - generic [ref=f73e861]:
+                    - paragraph [ref=f73e862]: Posted 6 years ago
+                    - paragraph [ref=f73e864]: · 39th in this Competition
+                - generic [ref=f73e866]:
+                  - generic [ref=f73e867]:
+                    - button "Upvote" [ref=f73e868] [cursor=pointer]:
+                      - generic [ref=f73e869]: arrow_drop_up
+                    - button "0 votes" [ref=f73e870] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f73e871] [cursor=pointer]: more_vert
+                - paragraph [ref=f73e875]: Congrats to you and your team! New GM!
+                - button "Reply" [ref=f73e877] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f73e878]: reply
+              - separator [ref=f73e880]
+            - generic [ref=f73e885]:
+              - link "dragon zhang's profile" [ref=f73e886] [cursor=pointer]:
+                - /url: /dragonzhang
+                - generic "dragon zhang" [ref=f73e887]
+              - generic [ref=f73e893]:
+                - link [ref=f73e895] [cursor=pointer]:
+                  - /url: /dragonzhang
+                  - heading "dragon zhang" [level=3] [ref=f73e896]
+                - generic [ref=f73e897]:
+                  - paragraph [ref=f73e898]: Posted 6 years ago
+                  - paragraph [ref=f73e900]: · 114th in this Competition
+              - generic [ref=f73e902]:
+                - generic [ref=f73e903]:
+                  - button "Upvote" [ref=f73e904] [cursor=pointer]:
+                    - generic [ref=f73e905]: arrow_drop_up
+                  - button "0 votes" [ref=f73e906] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f73e907] [cursor=pointer]: more_vert
+              - paragraph [ref=f73e911]: thanks for sharing. I noticed normalize_inchi() and rdkit in discussion. Due to failing to install rdkit on colab, I gave up. probably It could improve my LB a little bit if I used it?
+              - button "Reply" [ref=f73e913] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f73e914]: reply
+              - generic [ref=f73e916]:
+                - generic [ref=f73e921]:
+                  - link "R Guo's profile" [ref=f73e922] [cursor=pointer]:
+                    - /url: /rguo97
+                    - generic "R Guo" [ref=f73e923]
+                  - generic [ref=f73e929]:
+                    - generic [ref=f73e930]:
+                      - link [ref=f73e931] [cursor=pointer]:
+                        - /url: /rguo97
+                        - heading "R Guo" [level=3] [ref=f73e932]
+                      - paragraph [ref=f73e935]: Topic Author
+                    - generic [ref=f73e936]:
+                      - paragraph [ref=f73e937]: Posted 6 years ago
+                      - paragraph [ref=f73e939]: · 4th in this Competition
+                  - generic [ref=f73e941]:
+                    - generic [ref=f73e942]:
+                      - button "Upvote" [ref=f73e943] [cursor=pointer]:
+                        - generic [ref=f73e944]: arrow_drop_up
+                      - button "1 votes" [ref=f73e945] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f73e946] [cursor=pointer]: more_vert
+                  - paragraph [ref=f73e950]: pip install rdkit-pypi I use this one to install
+                  - button "Reply" [ref=f73e952] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f73e953]: reply
+                - generic [ref=f73e959]:
+                  - link "dragon zhang's profile" [ref=f73e960] [cursor=pointer]:
+                    - /url: /dragonzhang
+                    - generic "dragon zhang" [ref=f73e961]
+                  - generic [ref=f73e967]:
+                    - link [ref=f73e969] [cursor=pointer]:
+                      - /url: /dragonzhang
+                      - heading "dragon zhang" [level=3] [ref=f73e970]
+                    - generic [ref=f73e971]:
+                      - paragraph [ref=f73e972]: Posted 6 years ago
+                      - paragraph [ref=f73e974]: · 114th in this Competition
+                  - generic [ref=f73e976]:
+                    - generic [ref=f73e977]:
+                      - button "Upvote" [ref=f73e978] [cursor=pointer]:
+                        - generic [ref=f73e979]: arrow_drop_up
+                      - button "0 votes" [ref=f73e980] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f73e981] [cursor=pointer]: more_vert
+                  - generic [ref=f73e984]:
+                    - paragraph [ref=f73e985]: thanks for sharing. I used conda installation searched from online, some problem, plus other issues, I gave up.
+                    - paragraph [ref=f73e986]: my CV around 1.1 but LB 2.35. Training without noise or augmentation? leaders CV and LB are very close.
+                  - button "Reply" [ref=f73e988] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f73e989]: reply
+  - alert [ref=f73e993]

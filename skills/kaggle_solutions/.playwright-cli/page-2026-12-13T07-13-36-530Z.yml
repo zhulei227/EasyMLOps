@@ -1,0 +1,512 @@
+- generic [ref=f136e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f136e3]:
+    - generic [ref=f136e5]:
+      - button "Navigation menu" [ref=f136e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f136e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f136e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f136e14]:
+      - link [ref=f136e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fpredict-student-performance-from-game-play%2Fwriteups%2Fjoel-erikanders-4th-place-solution
+        - button "Login" [ref=f136e16]
+      - link [ref=f136e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fpredict-student-performance-from-game-play%2Fwriteups%2Fjoel-erikanders-4th-place-solution
+        - button "Sign Up" [ref=f136e19]
+  - main [ref=f136e21]:
+    - generic [ref=f136e23]:
+      - generic [ref=f136e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f136e25]:
+        - link "Learn more" [ref=f136e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f136e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f136e29]:
+      - generic [ref=f136e31]: 4th Place Solution — Predict Student Performance from Game Play
+      - separator [ref=f136e32]
+      - generic [ref=f136e34]:
+        - generic [ref=f136e35]:
+          - heading "4th Place Solution" [level=1] [ref=f136e36]
+          - generic [ref=f136e37]:
+            - link [ref=f136e38] [cursor=pointer]:
+              - /url: /competitions/predict-student-performance-from-game-play
+              - paragraph [ref=f136e40]: Predict Student Performance from Game Play
+            - paragraph [ref=f136e41]: Solution Writeup · 4th place · Jul 19, 2023
+        - separator [ref=f136e43]
+        - generic [ref=f136e44]:
+          - generic [ref=f136e46]:
+            - heading "Acknowledgement" [level=2] [ref=f136e47]
+            - paragraph [ref=f136e48]: I'd like to thank the hosts for providing a very interesting and difficult project to work on for the past months. I am also grateful for all the public sharing on Kaggle, this has been an insane learning experience for me. Without all the public notebooks, discussion posts and old competition solutions available i would have had no chance in this competition.
+            - heading "Overview" [level=2] [ref=f136e49]
+            - list [ref=f136e50]:
+              - listitem [ref=f136e51]: Used most of the raw data for training, while validating only on the kaggle data.
+              - listitem [ref=f136e52]: Ensemble of Transformer, XGBoost and Catboost, with 3 seeds and 5 folds each.
+              - listitem [ref=f136e53]: Used a generic set of features based on time, index and screen_coor differences.
+              - listitem [ref=f136e54]: Linear regression as a meta model.
+              - listitem [ref=f136e55]: Thresholds have a big impact on LB score
+            - heading "Data" [level=2] [ref=f136e56]
+            - paragraph [ref=f136e57]: I used most of the raw data for training, including sessions that only completed level group 0-4 and 5-12. About ~38000 whole sessions and ~58000 sessions in total. Using the raw data increased CV by over 0.001. I validated only on the kaggle data.
+            - paragraph [ref=f136e58]: My initial data preprocessing is simply sorting by level group and index, same as what happens during inference. Also, my experiments indicated no benefit from using the hover durations, so after sorting i dropped the hover rows and re-indexed each session from 0 to len(session).
+            - heading "Transformer" [level=2] [ref=f136e59]
+            - paragraph [ref=f136e60]: I spent much of my time experimenting with transformers, which resulted in a light weight model that achieved 0.698 on the public and private LB, and 0.702 CV.
+            - code [ref=f136e62]: "class NN(nn.Module): def __init__(self, num_cont_cols, embed_dim, num_layers, num_heads, max_seq_len): super(NN, self).__init__() self.emb_cont = nn.Sequential( nn.Linear(num_cont_cols, embed_dim//2), nn.LayerNorm(embed_dim//2) ) self.emb_cats = nn.Sequential( nn.Embedding(max_seq_len + 1, embed_dim//2), nn.LayerNorm(embed_dim//2) ) encoder_layer = nn.TransformerEncoderLayer( d_model=embed_dim, nhead=num_heads, dim_feedforward=embed_dim, dropout=0.1, batch_first=True, activation=\"relu\", ) self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_layers) self.clf_heads = nn.ModuleList([ nn.Linear(embed_dim, out_dim) for out_dim in [3, 10, 5] ]) def forward(self, x, grp): emb_conts = self.emb_cont(x[:, :, :-1]) emb_cats = self.emb_cats(x[:, :, -1].type(torch.int32)) x = torch.cat([emb_conts, emb_cats], dim=2) x = self.encoder(x) x = x.mean(dim=1) x = self.clf_heads[[\"0-4\", \"5-12\", \"13-22\"].index(grp)](x) return x.unsqueeze(2)"
+            - list [ref=f136e63]:
+              - listitem [ref=f136e64]: "embed_dim: 64"
+              - listitem [ref=f136e65]: "num_layers: 1"
+              - listitem [ref=f136e66]: "num_heads: 8"
+              - listitem [ref=f136e67]: "max_seq_len: 452 (explained below), though the sequences are cropped to 256"
+              - listitem [ref=f136e68]: I used the same single model for all questions
+            - paragraph [ref=f136e69]: "I found the data easy to overfit with transformers, so in an attempt to improve the signal to noise ratio i did the following:"
+            - list [ref=f136e70]:
+              - listitem [ref=f136e71]: Identify different points in the game by string concatenating event_name, level, name, page, fqid, room_fqid, text_fqid, in the dataframe.
+              - listitem [ref=f136e72]: Some of these occur more than once in a session. Treat these as different points by enumerating them and adding the enumeration to their names.
+              - listitem [ref=f136e73]: Filter out the rows with points that is present in over 0.999 of the sessions. This makes each session maximum 452 steps long.
+              - listitem [ref=f136e74]: "Create 6 feature columns: time difference, index difference, distance (cumulative distance moved, calculated from screen_coor's) difference, room_coor_x, room_coor_y and the categorical point column embedded."
+            - heading "XGBoost" [level=2] [ref=f136e75]
+            - paragraph [ref=f136e76]: This is my strongest single model with public LB 0.701, private 0.702, and 0.7029 CV. What stands out is that i flattened 5 of the transformer input columns (excluding the categorical column), and used all those values as individual features.
+            - paragraph [ref=f136e77]: The other features are mainly stats that can be found in public kernels, like mean and max time diff over the categoricals. The stats were calculated before applying the transformer input filtering.
+            - paragraph [ref=f136e78]: From early on I trained one model for each level group, inputing the question number as a feature. I found that CV increased by around 0.0002 compared to using a model for each question. This could be randomness, but i went with it since i thought 3 models instead of 18 would make my life easier during experimentation. Similar reasoning behind using one model for the transformer.
+            - heading "Catboost" [level=2] [ref=f136e79]
+            - paragraph [ref=f136e80]: Essentially looks the same as XGBoost. CV 0.7022.
+            - heading "Ensemble" [level=2] [ref=f136e81]
+            - paragraph [ref=f136e82]: I trained a linear regression meta model for each question, using the above models output probabilites as input, to produce the final predictions. I included probabilities of past questions and some future ones! For example the regression model trained to predict question 2 took probabilities on question 1-3 as input, to predict question 7 I used probabilities on question 1-13, and for question 16 i used probabilities on question 1-18. I took 3 seeds average before linear regression input to make it more robust.
+            - paragraph [ref=f136e83]: This finally results in public LB 0.702, private LB 0.703, CV 0.7044.
+            - heading "On threshold and submission selection" [level=2] [ref=f136e84]
+            - paragraph [ref=f136e85]: "I tried to trust CV as much as possible, but the consistent gap between my CV and LB was suspicius until the last few days. Then I realized one reason could be my selected threshold was suboptimal on the test data.. I made some submissions with my highest CV solution, only changing the threshold, and noticed it was indeed suboptimal and caused more variation in LB score than most of my latest experiments. So in the end I selected 3 of the same solution, with different thresholds: 0.60 (best on LB), 0.62 (best during CV) and 0.64. Turned out 0.61 would have resulted in 0.704 private, but no regrets ;)"
+            - paragraph [ref=f136e86]: Thank you for reading!
+            - heading "Code" [level=2] [ref=f136e87]
+            - paragraph [ref=f136e88]:
+              - link "Training code (opens in a new tab)" [ref=f136e89] [cursor=pointer]:
+                - /url: https://github.com/joelerikanders/pspgp/tree/main
+                - text: Training code
+              - link "Submission notebook (opens in a new tab)" [ref=f136e90] [cursor=pointer]:
+                - /url: https://www.kaggle.com/erijoel/4th-place-submission
+                - text: Submission notebook
+          - generic [ref=f136e91]:
+            - generic [ref=f136e92]:
+              - text: Author
+              - generic [ref=f136e93]:
+                - link "Joel Erikanders's profile" [ref=f136e94] [cursor=pointer]:
+                  - /url: /erijoel
+                  - generic "Joel Erikanders" [ref=f136e95]
+                - generic [ref=f136e99]:
+                  - link "Joel Erikanders" [ref=f136e100] [cursor=pointer]:
+                    - /url: /erijoel
+                  - paragraph [ref=f136e101]: erijoel
+            - separator [ref=f136e102]
+            - generic [ref=f136e103]:
+              - generic [ref=f136e104]:
+                - button "Upvote" [ref=f136e105] [cursor=pointer]:
+                  - generic [ref=f136e106]: arrow_drop_up
+                - button "48 votes" [ref=f136e107] [cursor=pointer]: "48"
+              - button "Share" [ref=f136e108] [cursor=pointer]
+              - button "Writeup actions" [ref=f136e110] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f136e111]
+        - paragraph [ref=f136e112]: Joel Erikanders. 4th Place Solution. https://www.kaggle.com/competitions/predict-student-performance-from-game-play/writeups/joel-erikanders-4th-place-solution. 2023. Kaggle
+        - separator [ref=f136e113]
+        - generic [ref=f136e114]:
+          - generic [ref=f136e116]:
+            - generic [ref=f136e117]:
+              - generic [aria-hidden] [ref=f136e118]: comment
+              - heading "14 Comments" [level=2] [ref=f136e120]
+            - generic [ref=f136e123]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f136e124] [cursor=pointer]:
+                - generic [ref=f136e125]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f136e127]:
+            - generic [ref=f136e128]:
+              - generic [ref=f136e132]:
+                - link "C R Suthikshn Kumar's profile" [ref=f136e133] [cursor=pointer]:
+                  - /url: /crsuthikshnkumar
+                  - generic "C R Suthikshn Kumar" [ref=f136e134]
+                  - generic [aria-hidden] [ref=f136e139]: emoji_people
+                - generic [ref=f136e142]:
+                  - link [ref=f136e144] [cursor=pointer]:
+                    - /url: /crsuthikshnkumar
+                    - heading "C R Suthikshn Kumar" [level=3] [ref=f136e145]
+                  - generic [ref=f136e146]:
+                    - paragraph [ref=f136e147]: Posted 3 years ago
+                    - paragraph [ref=f136e149]: · 1121st in this Competition
+                - generic [ref=f136e151]:
+                  - generic [ref=f136e152]:
+                    - button "Upvote" [ref=f136e153] [cursor=pointer]:
+                      - generic [ref=f136e154]: arrow_drop_up
+                    - button "2 votes" [ref=f136e155] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f136e156] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e160]: Congratulations and thank you for sharing the solution. It is interesting to review the solution and serves as a good learning resource.
+                - button "Reply" [ref=f136e162] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e163]: reply
+              - separator [ref=f136e165]
+            - generic [ref=f136e166]:
+              - generic [ref=f136e170]:
+                - link "CPMP's profile" [ref=f136e171] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f136e172]
+                - generic [ref=f136e178]:
+                  - link [ref=f136e180] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f136e181]
+                  - generic [ref=f136e182]:
+                    - paragraph [ref=f136e183]: Posted 3 years ago
+                    - paragraph [ref=f136e185]: · 1st in this Competition
+                - generic [ref=f136e187]:
+                  - generic [ref=f136e188]:
+                    - button "Upvote" [ref=f136e189] [cursor=pointer]:
+                      - generic [ref=f136e190]: arrow_drop_up
+                    - button "2 votes" [ref=f136e191] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f136e192] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e196]: Thanks for sharing. I tried ensembling via linear regression per question, and while it improves Cv, LB and private is a bit lower (LB 0.704) than a single linear regression LB 0.705. I was surprised by that, and now I am surprised it worked for you.
+                - button "Reply" [ref=f136e198] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e199]: reply
+                - generic [ref=f136e206]:
+                  - link "Joel Erikanders's profile" [ref=f136e207] [cursor=pointer]:
+                    - /url: /erijoel
+                    - generic "Joel Erikanders" [ref=f136e208]
+                  - generic [ref=f136e214]:
+                    - generic [ref=f136e215]:
+                      - link [ref=f136e216] [cursor=pointer]:
+                        - /url: /erijoel
+                        - heading "Joel Erikanders" [level=3] [ref=f136e217]
+                      - paragraph [ref=f136e220]: Topic Author
+                    - generic [ref=f136e221]:
+                      - paragraph [ref=f136e222]: Posted 3 years ago
+                      - paragraph [ref=f136e224]: · 4th in this Competition
+                  - generic [ref=f136e226]:
+                    - generic [ref=f136e227]:
+                      - button "Upvote" [ref=f136e228] [cursor=pointer]:
+                        - generic [ref=f136e229]: arrow_drop_up
+                      - button "0 votes" [ref=f136e230] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f136e231] [cursor=pointer]: more_vert
+                  - paragraph [ref=f136e235]: Thanks for the comment! Surprising indeed, do you think the difference between question wise and single model score is due to randomness or something else? The only time I tried linear regression I did it question wise with previous probabilities the way I described
+                  - button "Reply" [ref=f136e237] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f136e238]: reply
+              - separator [ref=f136e240]
+            - generic [ref=f136e241]:
+              - generic [ref=f136e245]:
+                - link "Robert Hatch's profile" [ref=f136e246] [cursor=pointer]:
+                  - /url: /roberthatch
+                  - generic "Robert Hatch" [ref=f136e247]
+                - generic [ref=f136e253]:
+                  - link [ref=f136e255] [cursor=pointer]:
+                    - /url: /roberthatch
+                    - heading "Robert Hatch" [level=3] [ref=f136e256]
+                  - generic [ref=f136e257]:
+                    - paragraph [ref=f136e258]: Posted 3 years ago
+                    - paragraph [ref=f136e260]: · 291st in this Competition
+                - generic [ref=f136e262]:
+                  - generic [ref=f136e263]:
+                    - button "Upvote" [ref=f136e264] [cursor=pointer]:
+                      - generic [ref=f136e265]: arrow_drop_up
+                    - button "1 votes" [ref=f136e266] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e267] [cursor=pointer]: more_vert
+                - generic [ref=f136e270]:
+                  - paragraph [ref=f136e271]: I considered that thresholds could be impactful (either due to randomness or some 'real' reason) but didn't officially test CV vs public LB thresholds.
+                  - paragraph [ref=f136e272]: If wanting to really deep dive on CV higher than LB, though, nested CV might've been the right approach? I.e outer fold 1 does nested training for the sole purpose of determining threshold (and ensemble weights? And hyperparams?), then outputs 0 and 1 outer CV predictions based on fold 1 specific threshold value. So on for all folds and logically it would be more accurate or slightly pessimistic CV instead of literally optimistic (aka optimized) CV.
+                - button "Reply" [ref=f136e274] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e275]: reply
+                - generic [ref=f136e282]:
+                  - link "Joel Erikanders's profile" [ref=f136e283] [cursor=pointer]:
+                    - /url: /erijoel
+                    - generic "Joel Erikanders" [ref=f136e284]
+                  - generic [ref=f136e290]:
+                    - generic [ref=f136e291]:
+                      - link [ref=f136e292] [cursor=pointer]:
+                        - /url: /erijoel
+                        - heading "Joel Erikanders" [level=3] [ref=f136e293]
+                      - paragraph [ref=f136e296]: Topic Author
+                    - generic [ref=f136e297]:
+                      - paragraph [ref=f136e298]: Posted 3 years ago
+                      - paragraph [ref=f136e300]: · 4th in this Competition
+                  - generic [ref=f136e302]:
+                    - generic [ref=f136e303]:
+                      - button "Upvote" [ref=f136e304] [cursor=pointer]:
+                        - generic [ref=f136e305]: arrow_drop_up
+                      - button "0 votes" [ref=f136e306] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f136e307] [cursor=pointer]: more_vert
+                  - paragraph [ref=f136e311]: I think you're right that nested CV would have lead to more accurate or slightly pessimistic CV. Though I'm not sure whether or not it would have been a better approach, or lead to better thresholds in the end, maybe. I suppose it's a tradeoff between fast iteration and accuracy of the experiments
+                  - button "Reply" [ref=f136e313] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f136e314]: reply
+                  - generic [ref=f136e321]:
+                    - link "Robert Hatch's profile" [ref=f136e322] [cursor=pointer]:
+                      - /url: /roberthatch
+                      - generic "Robert Hatch" [ref=f136e323]
+                    - generic [ref=f136e329]:
+                      - link [ref=f136e331] [cursor=pointer]:
+                        - /url: /roberthatch
+                        - heading "Robert Hatch" [level=3] [ref=f136e332]
+                      - generic [ref=f136e333]:
+                        - paragraph [ref=f136e334]: Posted 3 years ago
+                        - paragraph [ref=f136e336]: · 291st in this Competition
+                    - generic [ref=f136e338]:
+                      - generic [ref=f136e339]:
+                        - button "Upvote" [ref=f136e340] [cursor=pointer]:
+                          - generic [ref=f136e341]: arrow_drop_up
+                        - button "0 votes" [ref=f136e342] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f136e343] [cursor=pointer]: more_vert
+                    - paragraph [ref=f136e347]: Yeah, it wouldn't change the threshold picked, still probably pick based on regular CV. It just might have given more insight and peace of mind about CV vs LB difference. Which might not even be worth the time and effort, lol. ;)
+                    - button "Reply" [ref=f136e349] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f136e350]: reply
+              - separator [ref=f136e352]
+            - generic [ref=f136e353]:
+              - generic [ref=f136e357]:
+                - link "Akshay Vyas's profile" [ref=f136e358] [cursor=pointer]:
+                  - /url: /akshayvyas02
+                  - generic "Akshay Vyas" [ref=f136e359]
+                - generic [ref=f136e365]:
+                  - link [ref=f136e367] [cursor=pointer]:
+                    - /url: /akshayvyas02
+                    - heading "Akshay Vyas" [level=3] [ref=f136e368]
+                  - paragraph [ref=f136e370]: Posted 3 years ago
+                - generic [ref=f136e372]:
+                  - generic [ref=f136e373]:
+                    - button "Upvote" [ref=f136e374] [cursor=pointer]:
+                      - generic [ref=f136e375]: arrow_drop_up
+                    - button "1 votes" [ref=f136e376] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e377] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e381]:
+                  - link "@erijoel (opens in a new tab)" [ref=f136e382] [cursor=pointer]:
+                    - /url: /erijoel
+                    - text: "@erijoel"
+                  - text: Congratulations on your impressive achievement and thank you for sharing your journey! Your ensemble approach with Transformers, XGBoost, and Catboost, along with the meta-modeling technique, is quite insightful.
+                - button "Reply" [ref=f136e384] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e385]: reply
+              - separator [ref=f136e387]
+            - generic [ref=f136e388]:
+              - generic [ref=f136e392]:
+                - link "Pooja Chauhan's profile" [ref=f136e393] [cursor=pointer]:
+                  - /url: /poojach7611
+                  - generic "Pooja Chauhan" [ref=f136e394]
+                - generic [ref=f136e400]:
+                  - link [ref=f136e402] [cursor=pointer]:
+                    - /url: /poojach7611
+                    - heading "Pooja Chauhan" [level=3] [ref=f136e403]
+                  - paragraph [ref=f136e405]: Posted 3 years ago
+                - generic [ref=f136e407]:
+                  - generic [ref=f136e408]:
+                    - button "Upvote" [ref=f136e409] [cursor=pointer]:
+                      - generic [ref=f136e410]: arrow_drop_up
+                    - button "1 votes" [ref=f136e411] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e412] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e416]: The 4th place solution in the competition used an ensemble of Transformer, XGBoost, and Catboost models, along with linear regression as a meta-model. The participant applied feature engineering and experimented with different configurations to achieve high scores in both public and private leaderboards.
+                - button "Reply" [ref=f136e418] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e419]: reply
+              - separator [ref=f136e421]
+            - generic [ref=f136e422]:
+              - generic [ref=f136e426]:
+                - link "Priyanshu Chaudhary's profile" [ref=f136e427] [cursor=pointer]:
+                  - /url: /chaudharypriyanshu
+                  - generic "Priyanshu Chaudhary" [ref=f136e428]
+                  - generic [aria-hidden] [ref=f136e433]: emoji_people
+                - generic [ref=f136e436]:
+                  - link [ref=f136e438] [cursor=pointer]:
+                    - /url: /chaudharypriyanshu
+                    - heading "Priyanshu Chaudhary" [level=3] [ref=f136e439]
+                  - generic [ref=f136e440]:
+                    - paragraph [ref=f136e441]: Posted 3 years ago
+                    - paragraph [ref=f136e443]: · 8th in this Competition
+                - generic [ref=f136e445]:
+                  - generic [ref=f136e446]:
+                    - button "Upvote" [ref=f136e447] [cursor=pointer]:
+                      - generic [ref=f136e448]: arrow_drop_up
+                    - button "1 votes" [ref=f136e449] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e450] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e454]: Congratulations on the solo gold!!
+                - button "Reply" [ref=f136e456] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e457]: reply
+              - separator [ref=f136e459]
+            - generic [ref=f136e460]:
+              - generic [ref=f136e464]:
+                - link "Pranav Jadhav's profile" [ref=f136e465] [cursor=pointer]:
+                  - /url: /jadhavpranav
+                  - generic "Pranav Jadhav" [ref=f136e466]
+                - generic [ref=f136e472]:
+                  - link [ref=f136e474] [cursor=pointer]:
+                    - /url: /jadhavpranav
+                    - heading "Pranav Jadhav" [level=3] [ref=f136e475]
+                  - paragraph [ref=f136e477]: Posted 3 years ago
+                - generic [ref=f136e479]:
+                  - generic [ref=f136e480]:
+                    - button "Upvote" [ref=f136e481] [cursor=pointer]:
+                      - generic [ref=f136e482]: arrow_drop_up
+                    - button "1 votes" [ref=f136e483] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e484] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e488]:
+                  - link "@erijoel (opens in a new tab)" [ref=f136e489] [cursor=pointer]:
+                    - /url: /erijoel
+                    - text: "@erijoel"
+                  - text: Congratulations. 4th place is quite a big achievement.
+                - button "Reply" [ref=f136e491] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e492]: reply
+              - separator [ref=f136e494]
+            - generic [ref=f136e495]:
+              - generic [ref=f136e499]:
+                - link "Swapnil Chowdhury's profile" [ref=f136e500] [cursor=pointer]:
+                  - /url: /swapnilchowdhury
+                  - generic "Swapnil Chowdhury" [ref=f136e501]
+                - generic [ref=f136e507]:
+                  - link [ref=f136e509] [cursor=pointer]:
+                    - /url: /swapnilchowdhury
+                    - heading "Swapnil Chowdhury" [level=3] [ref=f136e510]
+                  - paragraph [ref=f136e512]: Posted 3 years ago
+                - generic [ref=f136e514]:
+                  - generic [ref=f136e515]:
+                    - button "Upvote" [ref=f136e516] [cursor=pointer]:
+                      - generic [ref=f136e517]: arrow_drop_up
+                    - button "1 votes" [ref=f136e518] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e519] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e523]:
+                  - text: Congratulations on coming 4th
+                  - link "@erijoel (opens in a new tab)" [ref=f136e524] [cursor=pointer]:
+                    - /url: /erijoel
+                    - text: "@erijoel"
+                  - text: . Keep achieving new milestones and medals 👍
+                - button "Reply" [ref=f136e526] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e527]: reply
+                - generic [ref=f136e534]:
+                  - link "Joel Erikanders's profile" [ref=f136e535] [cursor=pointer]:
+                    - /url: /erijoel
+                    - generic "Joel Erikanders" [ref=f136e536]
+                  - generic [ref=f136e542]:
+                    - generic [ref=f136e543]:
+                      - link [ref=f136e544] [cursor=pointer]:
+                        - /url: /erijoel
+                        - heading "Joel Erikanders" [level=3] [ref=f136e545]
+                      - paragraph [ref=f136e548]: Topic Author
+                    - generic [ref=f136e549]:
+                      - paragraph [ref=f136e550]: Posted 3 years ago
+                      - paragraph [ref=f136e552]: · 4th in this Competition
+                  - generic [ref=f136e554]:
+                    - generic [ref=f136e555]:
+                      - button "Upvote" [ref=f136e556] [cursor=pointer]:
+                        - generic [ref=f136e557]: arrow_drop_up
+                      - button "1 votes" [ref=f136e558] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f136e559] [cursor=pointer]: more_vert
+                  - paragraph [ref=f136e563]: Thank you 😄
+                  - button "Reply" [ref=f136e565] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f136e566]: reply
+              - separator [ref=f136e568]
+            - generic [ref=f136e569]:
+              - generic [ref=f136e573]:
+                - link "DongYK's profile" [ref=f136e574] [cursor=pointer]:
+                  - /url: /dongyk
+                  - generic "DongYK" [ref=f136e575]
+                  - generic [aria-hidden] [ref=f136e580]: emoji_people
+                - generic [ref=f136e583]:
+                  - link [ref=f136e585] [cursor=pointer]:
+                    - /url: /dongyk
+                    - heading "DongYK" [level=3] [ref=f136e586]
+                  - generic [ref=f136e587]:
+                    - paragraph [ref=f136e588]: Posted 3 years ago
+                    - paragraph [ref=f136e590]: · 675th in this Competition
+                - generic [ref=f136e592]:
+                  - generic [ref=f136e593]:
+                    - button "Upvote" [ref=f136e594] [cursor=pointer]:
+                      - generic [ref=f136e595]: arrow_drop_up
+                    - button "1 votes" [ref=f136e596] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f136e597] [cursor=pointer]: more_vert
+                - paragraph [ref=f136e601]: Congrats your first gold medal !!
+                - button "Reply" [ref=f136e603] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f136e604]: reply
+                - generic [ref=f136e611]:
+                  - link "Joel Erikanders's profile" [ref=f136e612] [cursor=pointer]:
+                    - /url: /erijoel
+                    - generic "Joel Erikanders" [ref=f136e613]
+                  - generic [ref=f136e619]:
+                    - generic [ref=f136e620]:
+                      - link [ref=f136e621] [cursor=pointer]:
+                        - /url: /erijoel
+                        - heading "Joel Erikanders" [level=3] [ref=f136e622]
+                      - paragraph [ref=f136e625]: Topic Author
+                    - generic [ref=f136e626]:
+                      - paragraph [ref=f136e627]: Posted 3 years ago
+                      - paragraph [ref=f136e629]: · 4th in this Competition
+                  - generic [ref=f136e631]:
+                    - generic [ref=f136e632]:
+                      - button "Upvote" [ref=f136e633] [cursor=pointer]:
+                        - generic [ref=f136e634]: arrow_drop_up
+                      - button "0 votes" [ref=f136e635] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f136e636] [cursor=pointer]: more_vert
+                  - paragraph [ref=f136e640]: Thanks a lot!
+                  - button "Reply" [ref=f136e642] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f136e643]: reply
+              - separator [ref=f136e645]
+            - paragraph [ref=f136e652]: This comment has been deleted.
+  - alert [ref=f136e655]

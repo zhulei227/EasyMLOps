@@ -1,0 +1,489 @@
+- generic [ref=f130e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f130e3]:
+    - generic [ref=f130e5]:
+      - button "Navigation menu" [ref=f130e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f130e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f130e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f130e14]:
+      - link [ref=f130e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fasl-fingerspelling%2Fwriteups%2Fflg-4th-place-solution-conformer-encoder-decoder-e
+        - button "Login" [ref=f130e16]
+      - link [ref=f130e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fasl-fingerspelling%2Fwriteups%2Fflg-4th-place-solution-conformer-encoder-decoder-e
+        - button "Sign Up" [ref=f130e19]
+  - main [ref=f130e21]:
+    - generic [ref=f130e23]:
+      - generic [ref=f130e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f130e25]:
+        - link "Learn more" [ref=f130e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f130e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f130e29]:
+      - generic [ref=f130e31]: "[4th Place Solution] Conformer Encoder-Decoder Ensemble with beam search and edit_dist optimization — Google - American Sign Language Fingerspelling Recognition"
+      - separator [ref=f130e32]
+      - generic [ref=f130e34]:
+        - generic [ref=f130e35]:
+          - heading "[4th Place Solution] Conformer Encoder-Decoder Ensemble with beam search and edit_dist optimization" [level=1] [ref=f130e36]
+          - generic [ref=f130e37]:
+            - link [ref=f130e38] [cursor=pointer]:
+              - /url: /competitions/asl-fingerspelling
+              - paragraph [ref=f130e40]: Google - American Sign Language Fingerspelling Recognition
+            - paragraph [ref=f130e41]: Solution Writeup · 4th place · Aug 27, 2023
+        - separator [ref=f130e43]
+        - generic [ref=f130e44]:
+          - generic [ref=f130e46]:
+            - paragraph [ref=f130e47]: Thanks to Kaggle and the organizer for running this competition! It was a quite unique challenge and even after three months of optimizing it feels like there are still so many things to improve, which is quite special in my opinion.
+            - heading "TLDR" [level=2] [ref=f130e48]
+            - paragraph [ref=f130e49]: My solution is an ensemble of two encoder-decoder models. The encoder is a 12 layer adapted conformer and the decoder is a two layer regular transformer. I added various augmentations and training techniques to align the training objective with the edit_distance competition metric. For decoding I implemented a (cached) beam search for TFLite.
+            - heading "Challenge and plan" [level=2] [ref=f130e50]
+            - paragraph [ref=f130e51]: The goal of the competition was to translate sign language spelling from videos that were preprocessed with human pose recognition. Submissions were made as TFLite models with a limited OPs set and evaluated using the Levenshtein Edit Distance.
+            - paragraph [ref=f130e52]: "These choices had a couple of implications for modelling:"
+            - list [ref=f130e53]:
+              - listitem [ref=f130e54]:
+                - text: "\"honest\" predictions are often not edit-distance-optimal, esp. when the model recognizes no characters in a phrase, the honest prediction \"\" achieves a score of 0.0 while \"2 a-e -aroe\" scores 0.16, see"
+                - link "Anoka's Static Greedy Baseline (opens in a new tab)" [ref=f130e55] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/anokas/static-greedy-baseline-0-157-lb
+                  - text: Anoka's Static Greedy Baseline
+              - listitem [ref=f130e56]: TFLite models in this competition only allowed a very restrictive ops-set, which meant for example that all the native implementations of beam_search and similar algorithms were not supported
+              - listitem [ref=f130e57]: there were time and size limitations to the model (40MB) causing where to "spend" your parameters becoming a major design decision
+              - listitem [ref=f130e58]: the datasets contained quite a few samples where most or all data was missing
+            - paragraph [ref=f130e59]: With these things in mind, I assumed "making things up" would be a significant part of good predictions and encoder-decoder architectures seemed naturally aligned to this. Additionally having a decoder abstracts away one of the time dimensions which made developing downstream algorithms like beam search or ensembling easier. My early tests also suggested encoder-decoders to work slightly better than CTC, so I went with that architecture.
+            - heading "Data" [level=2] [ref=f130e60]
+            - paragraph [ref=f130e61]: "My model used 214 inputs: 21 LHand, 21 RHand, 25 Pose, 1 Nose and 40 Lips points, each using x- and y-coordinates. Data was normalized, NaNs zero-filled and the deltas to t-1 and t-2 values were used as additional Features. During training a maximum of 500 frames was used with longer sequences being resized."
+            - paragraph [ref=f130e62]: "I applied quite a few data augmentations:"
+            - list [ref=f130e63]:
+              - listitem [ref=f130e64]: Flip left-right
+              - listitem [ref=f130e65]: Resample along the time dimension
+              - listitem [ref=f130e66]: Scale / Translate / Rotate
+              - listitem [ref=f130e67]: Mask up to 60% of all frames (worked better than masking sequences)
+              - listitem [ref=f130e68]:
+                - text: Spatial cutout (similar to
+                - link "Hoyso48's 1st place solution (opens in a new tab)" [ref=f130e69] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/competitions/asl-signs/discussion/406684
+                  - text: Hoyso48's 1st place solution
+                - text: )
+            - paragraph [ref=f130e70]: All of these made a significant impact.
+            - paragraph [ref=f130e71]: On top of that I transformed the tokens too. I used the fact that when replacing a single token in a phrase with a random token, the ground truth is still an edit-distance-optimal target. This change gave a quite nice boost of +0.008 (using smaller models). I also added single token deletions and insertions but they had a minor impact (if at all).
+            - paragraph [ref=f130e72]: I split the data five-fold and most of my experiments used only one fold to train with smaller models due to compute restrictions.
+            - heading "Model" [level=2] [ref=f130e73]
+            - paragraph [ref=f130e74]:
+              - text: The base of my model was a deep
+              - link "Conformer (opens in a new tab)" [ref=f130e75] [cursor=pointer]:
+                - /url: https://arxiv.org/pdf/2005.08100.pdf
+                - text: Conformer
+              - text: encoder followed by a two-layer transformer decoder. The encoder used twelve layers with dimension of 144. The MHSA had four heads with dim-per-head of 64 and the Convolution used a kernel of size 65. Like the original formulation the model used two macaron-style feed forwards with an expansion factor of four. I made some additional small changes, like changing the position of the BatchNorm and adding DropPath to each Submodule of the Conformer. The model used a drop rate of 0.1 almost everywhere, only before the final classifier it used 0.3. Instead of causal padding I used same padding and explicitly zeroed-out the padded parts.
+            - paragraph [ref=f130e76]: On the decoder side I tested many different configurations but ended up using a very slim, two layer transformer decoder. It used four attention heads with dim-per-head of 32 and a feed forward with expansion factor of only two. This was the smallest configuration that I could train without significant performance drop off. Using a small decoder was important since the autoregressive decoding is very performance intensive.
+            - heading "Training" [level=2] [ref=f130e77]
+            - paragraph [ref=f130e78]: A full training run for a single twelve layer encoder model took around two days on my local 3090. To experiment with different architectures, augmentations etc., I only trained shallower models on ~20% of the data for most of the competition.
+            - paragraph [ref=f130e79]: The final training used a cross entropy loss and RAdam optimizer (but AdamW with warmup worked pretty much the same) with a peak lr of 1e-3 and cosine schedule. Weight decay of 2e-6 and label smoothing 0.2 (very minor effect) were used for regularization in combination with light gaussian weight noise (had similar effect as AWP in my test, but lower overhead). I trained for 300 epochs, the first 100 of which used the supplemental data.
+            - paragraph [ref=f130e80]:
+              - text: I used minimum word error rate training after the model finished training. Where character-based edit distance is used as "word error rate". The method starts with a converged model and uses beam search to generate say the top four predictions. It then calculates each prediction's edit distance and uses this as a weight for the model's predicted probabilities. See for example
+              - link "Minimum Word Error Rate Training for Attention-based Sequence-to-Sequence Models (opens in a new tab)" [ref=f130e81] [cursor=pointer]:
+                - /url: https://arxiv.org/abs/1712.01818
+                - text: Minimum Word Error Rate Training for Attention-based Sequence-to-Sequence Models
+              - text: . The method's results are unstable even after optimizing it quite a bit. However, short training runs of 1-5 epochs gave very considerable gains in early testing. Unfortunately on the final large, ensembled model it was a rather modest improvement of 0.001-0.002.
+            - heading "Beam search and inference-time optimizations" [level=2] [ref=f130e82]
+            - paragraph [ref=f130e83]: Using an ensemble of two models, it was easy to reach the 40MB model size limit. To max out the run time dimension too, I implemented a beam search algorithm that is compatible with the restricted TFLite ops set of this competition. Using it with cached autoregressive decoding allowed me to use beam sizes of five to six (with six sometimes failing the 5h limit). This resulted in + 0.005 on the final ensemble (and even more on earlier, weaker models). The implementation was a bit tricky as there are a few edge cases like having to reorder the decoding caches when beams are changed etc. To prevent the early termination problem when decoding with beam search I used a linear length penalty of 0.15.
+            - paragraph [ref=f130e84]: "On top of this I realized my model achieved an edit distance of 0.0 on low information samples (e.g. < 50 frames and < 5 frames with any hand showing). But we knew that a greedy prediction of e.g. \"2 a-e -aroe\" gets a score of 0.16. Since most of these low information samples seem entirely corrupted, I simply replace the model's predictions on these with a constant prediction. I used \" a-e -are\", which slightly different from the greedy one mentioned before as I optimized it towards shorter, low information sequences. In the end, adding this one line:"
+            - paragraph [ref=f130e85]:
+              - code [ref=f130e86]: "x = tf.cond(num_frames < 50 and num_hand_frames <= 3, lambda: tf.constant([[59, 0, 32, 12, 36, 0, 12, 32, 49, 36, 60]]), lambda: tf.identity(x))"
+            - paragraph [ref=f130e87]: gave an improvement of +0.005 across the board (local eval, private and public LB for all models). Which is as much as the whole beam search …
+            - heading "What worked and didn't" [level=2] [ref=f130e88]
+            - list [ref=f130e89]:
+              - listitem [ref=f130e90]: Beam search gave a decent +0.005 improvement
+              - listitem [ref=f130e91]: Replacing the model's prediction on corrupt data samples with a constant default prediction gave +0.005
+              - listitem [ref=f130e92]: Deeper models worked better than wider ones
+              - listitem [ref=f130e93]: MWER-training gave a small improvement (+0.001 - +0.002) - however, this was with beam search k=5, with greedy decoding gains were larger (+0.005 in local eval)
+              - listitem [ref=f130e94]: Replacing a single input token with a random one was a decent augmentation
+              - listitem [ref=f130e95]: CTC didn't help as an auxiliary loss
+              - listitem [ref=f130e96]: masking decoder input did not help (when random token replacement was used)
+              - listitem [ref=f130e97]: z-coordinates did not help
+            - paragraph [ref=f130e98]:
+              - text: "As always: really looking forward to reading everyone's solutions. Let me know if there are any questions. Code coming"
+              - emphasis [ref=f130e99]: soon
+              - text: .
+          - generic [ref=f130e100]:
+            - generic [ref=f130e101]:
+              - text: Author
+              - generic [ref=f130e102]:
+                - link "flg's profile" [ref=f130e103] [cursor=pointer]:
+                  - /url: /ferdinandlimburg
+                  - generic "flg" [ref=f130e104]
+                - generic [ref=f130e108]:
+                  - link "flg" [ref=f130e109] [cursor=pointer]:
+                    - /url: /ferdinandlimburg
+                  - paragraph [ref=f130e110]: ferdinandlimburg
+            - separator [ref=f130e111]
+            - generic [ref=f130e112]:
+              - generic [ref=f130e113]:
+                - button "Upvote" [ref=f130e114] [cursor=pointer]:
+                  - generic [ref=f130e115]: arrow_drop_up
+                - button "19 votes" [ref=f130e116] [cursor=pointer]: "19"
+              - button "Share" [ref=f130e117] [cursor=pointer]
+              - button "Writeup actions" [ref=f130e119] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f130e120]
+        - paragraph [ref=f130e121]: flg. [4th Place Solution] Conformer Encoder-Decoder Ensemble with beam search and edit_dist optimization. https://www.kaggle.com/competitions/asl-fingerspelling/writeups/flg-4th-place-solution-conformer-encoder-decoder-e. 2023. Kaggle
+        - separator [ref=f130e122]
+        - generic [ref=f130e123]:
+          - generic [ref=f130e125]:
+            - generic [ref=f130e126]:
+              - generic [aria-hidden] [ref=f130e127]: comment
+              - heading "9 Comments" [level=2] [ref=f130e129]
+            - generic [ref=f130e132]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f130e133] [cursor=pointer]:
+                - generic [ref=f130e134]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f130e136]:
+            - generic [ref=f130e137]:
+              - generic [ref=f130e141]:
+                - link "C R Suthikshn Kumar's profile" [ref=f130e142] [cursor=pointer]:
+                  - /url: /crsuthikshnkumar
+                  - generic "C R Suthikshn Kumar" [ref=f130e143]
+                - generic [ref=f130e149]:
+                  - link [ref=f130e151] [cursor=pointer]:
+                    - /url: /crsuthikshnkumar
+                    - heading "C R Suthikshn Kumar" [level=3] [ref=f130e152]
+                  - generic [ref=f130e153]:
+                    - paragraph [ref=f130e154]: Posted 3 years ago
+                    - paragraph [ref=f130e156]: · 196th in this Competition
+                - generic [ref=f130e158]:
+                  - generic [ref=f130e159]:
+                    - button "Upvote" [ref=f130e160] [cursor=pointer]:
+                      - generic [ref=f130e161]: arrow_drop_up
+                    - button "1 votes" [ref=f130e162] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f130e163] [cursor=pointer]: more_vert
+                - generic [ref=f130e165]:
+                  - paragraph [ref=f130e167]: "Congratulations. I observe that sometime Data augmentation can backfire as two finger spellings may be confusing to the model. For example: flipping 'C' 180 degrees may make it a 'G'. There are many such instances."
+                  - link "ASL_FingerSpell.jpg opens in new window" [ref=f130e170] [cursor=pointer]:
+                    - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/2412137/19609/ASL_FingerSpell.jpg
+                    - text: ASL_FingerSpell.jpg
+                - button "Reply" [ref=f130e172] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e173]: reply
+                - generic [ref=f130e180]:
+                  - link "flg's profile" [ref=f130e181] [cursor=pointer]:
+                    - /url: /ferdinandlimburg
+                    - generic "flg" [ref=f130e182]
+                  - generic [ref=f130e188]:
+                    - generic [ref=f130e189]:
+                      - link [ref=f130e190] [cursor=pointer]:
+                        - /url: /ferdinandlimburg
+                        - heading "flg" [level=3] [ref=f130e191]
+                      - paragraph [ref=f130e194]: Topic Author
+                    - generic [ref=f130e195]:
+                      - paragraph [ref=f130e196]: Posted 3 years ago
+                      - paragraph [ref=f130e198]: · 4th in this Competition
+                  - generic [ref=f130e200]:
+                    - generic [ref=f130e201]:
+                      - button "Upvote" [ref=f130e202] [cursor=pointer]:
+                        - generic [ref=f130e203]: arrow_drop_up
+                      - button "1 votes" [ref=f130e204] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f130e205] [cursor=pointer]: more_vert
+                  - paragraph [ref=f130e209]: The flip left right augmentation that I used, mirrors the whole body and reassigns the data so that left hand becomes right hand, left body becomes right body etc. It only makes it look like the sign was made with the other hand. Since most of the data is right-handed this helped improve left-handed predictions.
+                  - button "Reply" [ref=f130e211] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f130e212]: reply
+              - separator [ref=f130e214]
+            - generic [ref=f130e215]:
+              - generic [ref=f130e219]:
+                - link "Scenery SunFireInk's profile" [ref=f130e220] [cursor=pointer]:
+                  - /url: /scenerysunfireink
+                  - generic "Scenery SunFireInk" [ref=f130e221]
+                  - generic [aria-hidden] [ref=f130e226]: emoji_people
+                - generic [ref=f130e229]:
+                  - link [ref=f130e231] [cursor=pointer]:
+                    - /url: /scenerysunfireink
+                    - heading "Scenery SunFireInk" [level=3] [ref=f130e232]
+                  - generic [ref=f130e233]:
+                    - paragraph [ref=f130e234]: Posted 3 years ago
+                    - paragraph [ref=f130e236]: · 46th in this Competition
+                - generic [ref=f130e238]:
+                  - generic [ref=f130e239]:
+                    - button "Upvote" [ref=f130e240] [cursor=pointer]:
+                      - generic [ref=f130e241]: arrow_drop_up
+                    - button "1 votes" [ref=f130e242] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f130e243] [cursor=pointer]: more_vert
+                - generic [ref=f130e246]:
+                  - blockquote [ref=f130e247]:
+                    - paragraph [ref=f130e248]: Replacing a single input token with a random one was a decent augmentation
+                  - paragraph [ref=f130e249]: Replacing a single input token with a random one may appear to be a method that disrupts the training data without a clear rationale. Why is this approach effective as an augmentation technique?
+                - button "Reply" [ref=f130e251] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e252]: reply
+                - generic [ref=f130e254]:
+                  - generic [ref=f130e259]:
+                    - link "bliao's profile" [ref=f130e260] [cursor=pointer]:
+                      - /url: /baohaoliao
+                      - generic "bliao" [ref=f130e261]
+                    - generic [ref=f130e267]:
+                      - link [ref=f130e269] [cursor=pointer]:
+                        - /url: /baohaoliao
+                        - heading "bliao" [level=3] [ref=f130e270]
+                      - generic [ref=f130e271]:
+                        - paragraph [ref=f130e272]: Posted 3 years ago
+                        - paragraph [ref=f130e274]: · 11th in this Competition
+                    - generic [ref=f130e276]:
+                      - generic [ref=f130e277]:
+                        - button "Upvote" [ref=f130e278] [cursor=pointer]:
+                          - generic [ref=f130e279]: arrow_drop_up
+                        - button "3 votes" [ref=f130e280] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f130e281] [cursor=pointer]: more_vert
+                    - paragraph [ref=f130e285]: It is an effective way to avoid exposure bias. For causal prediction, the model might predict a wrong character. We want the model can still make correct predictions after previous wrong predictions. Applying this augmentation is to mimic this during inference.
+                    - button "Reply" [ref=f130e287] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f130e288]: reply
+                    - generic [ref=f130e295]:
+                      - link "Scenery SunFireInk's profile" [ref=f130e296] [cursor=pointer]:
+                        - /url: /scenerysunfireink
+                        - generic "Scenery SunFireInk" [ref=f130e297]
+                        - generic [aria-hidden] [ref=f130e302]: emoji_people
+                      - generic [ref=f130e305]:
+                        - link [ref=f130e307] [cursor=pointer]:
+                          - /url: /scenerysunfireink
+                          - heading "Scenery SunFireInk" [level=3] [ref=f130e308]
+                        - generic [ref=f130e309]:
+                          - paragraph [ref=f130e310]: Posted 3 years ago
+                          - paragraph [ref=f130e312]: · 46th in this Competition
+                      - generic [ref=f130e314]:
+                        - generic [ref=f130e315]:
+                          - button "Upvote" [ref=f130e316] [cursor=pointer]:
+                            - generic [ref=f130e317]: arrow_drop_up
+                          - button "0 votes" [ref=f130e318] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f130e319] [cursor=pointer]: more_vert
+                      - paragraph [ref=f130e323]: You're so clever, you've really enlightened me.
+                      - button "Reply" [ref=f130e325] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f130e326]: reply
+                  - generic [ref=f130e332]:
+                    - link "flg's profile" [ref=f130e333] [cursor=pointer]:
+                      - /url: /ferdinandlimburg
+                      - generic "flg" [ref=f130e334]
+                    - generic [ref=f130e340]:
+                      - generic [ref=f130e341]:
+                        - link [ref=f130e342] [cursor=pointer]:
+                          - /url: /ferdinandlimburg
+                          - heading "flg" [level=3] [ref=f130e343]
+                        - paragraph [ref=f130e346]: Topic Author
+                      - generic [ref=f130e347]:
+                        - paragraph [ref=f130e348]: Posted 3 years ago
+                        - paragraph [ref=f130e350]: · 4th in this Competition
+                    - generic [ref=f130e352]:
+                      - generic [ref=f130e353]:
+                        - button "Upvote" [ref=f130e354] [cursor=pointer]:
+                          - generic [ref=f130e355]: arrow_drop_up
+                        - button "2 votes" [ref=f130e356] [cursor=pointer]: "2"
+                      - button "More Options for this Comment" [ref=f130e357] [cursor=pointer]: more_vert
+                    - paragraph [ref=f130e361]:
+                      - text: Similar to what
+                      - link "@baohaoliao (opens in a new tab)" [ref=f130e362] [cursor=pointer]:
+                        - /url: /baohaoliao
+                        - text: "@baohaoliao"
+                      - text: "said: during training with cross entropy the model always receives perfect input phrases. There are never any wrong predictions in the tokens leading up to the current one. However, during inference predictions are made autoregressively which will make mistakes (if only for missing data). This can disrupt its predictions quite a bit and the augmentation is supposed to help with that. Another similar method I and some competitors tried is masking parts of the token input, which follows a similar logic."
+                    - button "Reply" [ref=f130e364] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f130e365]: reply
+                    - generic [ref=f130e367]:
+                      - generic [ref=f130e372]:
+                        - link "Scenery SunFireInk's profile" [ref=f130e373] [cursor=pointer]:
+                          - /url: /scenerysunfireink
+                          - generic "Scenery SunFireInk" [ref=f130e374]
+                          - generic [aria-hidden] [ref=f130e379]: emoji_people
+                        - generic [ref=f130e382]:
+                          - link [ref=f130e384] [cursor=pointer]:
+                            - /url: /scenerysunfireink
+                            - heading "Scenery SunFireInk" [level=3] [ref=f130e385]
+                          - generic [ref=f130e386]:
+                            - paragraph [ref=f130e387]: Posted 3 years ago
+                            - paragraph [ref=f130e389]: · 46th in this Competition
+                        - generic [ref=f130e391]:
+                          - generic [ref=f130e392]:
+                            - button "Upvote" [ref=f130e393] [cursor=pointer]:
+                              - generic [ref=f130e394]: arrow_drop_up
+                            - button "0 votes" [ref=f130e395] [cursor=pointer]: "0"
+                          - button "More Options for this Comment" [ref=f130e396] [cursor=pointer]: more_vert
+                        - paragraph [ref=f130e400]: Your explanation is more detailed. I finally understand the rationale behind this augmentation, but does this augmentation lead to the training set not being able to fit perfectly, resulting in the test set score not reaching 1?
+                        - button "Reply" [ref=f130e402] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f130e403]: reply
+                      - generic [ref=f130e409]:
+                        - link "flg's profile" [ref=f130e410] [cursor=pointer]:
+                          - /url: /ferdinandlimburg
+                          - generic "flg" [ref=f130e411]
+                        - generic [ref=f130e417]:
+                          - generic [ref=f130e418]:
+                            - link [ref=f130e419] [cursor=pointer]:
+                              - /url: /ferdinandlimburg
+                              - heading "flg" [level=3] [ref=f130e420]
+                            - paragraph [ref=f130e423]: Topic Author
+                          - generic [ref=f130e424]:
+                            - paragraph [ref=f130e425]: Posted 3 years ago
+                            - paragraph [ref=f130e427]: · 4th in this Competition
+                        - generic [ref=f130e429]:
+                          - generic [ref=f130e430]:
+                            - button "Upvote" [ref=f130e431] [cursor=pointer]:
+                              - generic [ref=f130e432]: arrow_drop_up
+                            - button "2 votes" [ref=f130e433] [cursor=pointer]: "2"
+                          - button "More Options for this Comment" [ref=f130e434] [cursor=pointer]: more_vert
+                        - paragraph [ref=f130e438]: The idea is to disrupt the model's training, so it does less memorization of training data and more generalization. Ideally this should make the train score go down but the test score go up.
+                        - button "Reply" [ref=f130e440] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f130e441]: reply
+                      - generic [ref=f130e447]:
+                        - link "Scenery SunFireInk's profile" [ref=f130e448] [cursor=pointer]:
+                          - /url: /scenerysunfireink
+                          - generic "Scenery SunFireInk" [ref=f130e449]
+                          - generic [aria-hidden] [ref=f130e454]: emoji_people
+                        - generic [ref=f130e457]:
+                          - link [ref=f130e459] [cursor=pointer]:
+                            - /url: /scenerysunfireink
+                            - heading "Scenery SunFireInk" [level=3] [ref=f130e460]
+                          - generic [ref=f130e461]:
+                            - paragraph [ref=f130e462]: Posted 3 years ago
+                            - paragraph [ref=f130e464]: · 46th in this Competition
+                        - generic [ref=f130e466]:
+                          - generic [ref=f130e467]:
+                            - button "Upvote" [ref=f130e468] [cursor=pointer]:
+                              - generic [ref=f130e469]: arrow_drop_up
+                            - button "0 votes" [ref=f130e470] [cursor=pointer]: "0"
+                          - button "More Options for this Comment" [ref=f130e471] [cursor=pointer]: more_vert
+                        - paragraph [ref=f130e475]: I like your answer.
+                        - button "Reply" [ref=f130e477] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f130e478]: reply
+              - separator [ref=f130e480]
+            - generic [ref=f130e481]:
+              - generic [ref=f130e485]:
+                - link "'s profile" [ref=f130e486] [cursor=pointer]:
+                  - /url: /
+                - generic [ref=f130e493]:
+                  - generic:
+                    - link:
+                      - /url: /
+                      - heading [level=3]
+                  - paragraph [ref=f130e495]: Posted 3 years ago
+                - generic [ref=f130e497]:
+                  - generic [ref=f130e498]:
+                    - button "Upvote" [ref=f130e499] [cursor=pointer]:
+                      - generic [ref=f130e500]: arrow_drop_up
+                    - button "0 votes" [ref=f130e501] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e502] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e506]: May I know if code is available? if so could you please share the link? Thank you in advance
+                - button "Reply" [ref=f130e508] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e509]: reply
+              - separator [ref=f130e511]
+            - generic [ref=f130e512]:
+              - generic [ref=f130e516]:
+                - link "Andy Atkinson's profile" [ref=f130e517] [cursor=pointer]:
+                  - /url: /andyatkinson
+                  - generic "Andy Atkinson" [ref=f130e518]
+                - generic [ref=f130e524]:
+                  - link [ref=f130e526] [cursor=pointer]:
+                    - /url: /andyatkinson
+                    - heading "Andy Atkinson" [level=3] [ref=f130e527]
+                  - generic [ref=f130e528]:
+                    - paragraph [ref=f130e529]: Posted 3 years ago
+                    - paragraph [ref=f130e531]: · 74th in this Competition
+                - generic [ref=f130e533]:
+                  - generic [ref=f130e534]:
+                    - button "Upvote" [ref=f130e535] [cursor=pointer]:
+                      - generic [ref=f130e536]: arrow_drop_up
+                    - button "0 votes" [ref=f130e537] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e538] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e542]: Hello! Thank you for your write-up! Would you be able to share what stddev you used for your gaussian noise?
+                - button "Reply" [ref=f130e544] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e545]: reply
+              - separator [ref=f130e547]
+            - generic [ref=f130e548]:
+              - generic [ref=f130e552]:
+                - link "Mystic Shadow's profile" [ref=f130e553] [cursor=pointer]:
+                  - /url: /mysticshadow
+                  - generic "Mystic Shadow" [ref=f130e554]
+                - generic [ref=f130e560]:
+                  - link [ref=f130e562] [cursor=pointer]:
+                    - /url: /mysticshadow
+                    - heading "Mystic Shadow" [level=3] [ref=f130e563]
+                  - paragraph [ref=f130e565]: Posted 3 years ago
+                - generic [ref=f130e567]:
+                  - generic [ref=f130e568]:
+                    - button "Upvote" [ref=f130e569] [cursor=pointer]:
+                      - generic [ref=f130e570]: arrow_drop_up
+                    - button "0 votes" [ref=f130e571] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e572] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e576]: Superb effort!
+                - button "Reply" [ref=f130e578] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e579]: reply
+              - separator [ref=f130e581]
+            - paragraph [ref=f130e588]: This comment has been deleted.
+  - alert [ref=f130e591]

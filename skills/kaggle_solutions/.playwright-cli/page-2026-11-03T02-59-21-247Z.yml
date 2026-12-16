@@ -1,0 +1,454 @@
+- generic [ref=f86e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f86e3]:
+    - generic [ref=f86e5]:
+      - button "Navigation menu" [ref=f86e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f86e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f86e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f86e14]:
+      - link [ref=f86e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fc%2Fphysionet-ecg-image-digitization%2Fwriteups%2F4th-place-solution
+        - button "Login" [ref=f86e16]
+      - link [ref=f86e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fc%2Fphysionet-ecg-image-digitization%2Fwriteups%2F4th-place-solution
+        - button "Sign Up" [ref=f86e19]
+  - main [ref=f86e21]:
+    - generic [ref=f86e23]:
+      - generic [ref=f86e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f86e25]:
+        - link "Learn more" [ref=f86e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f86e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f86e29]:
+      - generic [ref=f86e31]: 4th Place Solution — PhysioNet - Digitization of ECG Images
+      - separator [ref=f86e32]
+      - generic [ref=f86e34]:
+        - generic [ref=f86e35]:
+          - heading "4th Place Solution" [level=1] [ref=f86e36]
+          - paragraph [ref=f86e37]: ECG Digitization via Grid Rectification and Segmented Regression
+          - generic [ref=f86e38]:
+            - link [ref=f86e39] [cursor=pointer]:
+              - /url: /competitions/physionet-ecg-image-digitization
+              - paragraph [ref=f86e41]: PhysioNet - Digitization of ECG Images
+            - paragraph [ref=f86e42]: Solution Writeup · 4th place · Jan 25, 2026
+        - separator [ref=f86e44]
+        - generic [ref=f86e45]:
+          - generic [ref=f86e47]:
+            - paragraph [ref=f86e48]: First, I would like to thank the hosts and Kaggle for organizing this competition. I will explain my 4th place solution, focusing on the processing pipeline and model/training strategy.
+            - heading "Solution Overview" [level=2] [ref=f86e49]
+            - paragraph [ref=f86e50]: My approach focuses on rectification to make it easier for the model to recognize the signals, and then estimating the waveform using a regression model. Signal segmentation is treated only as an auxiliary task.
+            - paragraph [ref=f86e51]: "The main points are:"
+            - list [ref=f86e52]:
+              - listitem [ref=f86e53]:
+                - strong [ref=f86e54]: Robust Rectification
+                - text: ": Estimate grid intersections and layout, then map from an indexed grid to a normalized coordinate system (based on"
+                - link "@hengck23 (opens in a new tab)" [ref=f86e55] [cursor=pointer]:
+                  - /url: /hengck23
+                  - text: "@hengck23"
+                - text: "'s Discussion)."
+              - listitem [ref=f86e56]:
+                - strong [ref=f86e57]: Vertical Splitting
+                - text: ": Split the rectified image vertically by leads. This reduces the complexity of the prediction task."
+              - listitem [ref=f86e58]:
+                - strong [ref=f86e59]: SNR-based Training
+                - text: ": Use a loss function based on SNR, which is close to the evaluation metric."
+            - separator [ref=f86e60]
+            - heading "Processing Pipeline" [level=2] [ref=f86e61]
+            - paragraph [ref=f86e62]: The process from input image to signal estimation is divided into 4 stages.
+            - paragraph [ref=f86e63]
+            - 'heading "Stage 1: Grid Intersection & Orientation" [level=3] [ref=f86e64]'
+            - heading "Grid Intersection & Layout Detection" [level=4] [ref=f86e65]
+            - paragraph [ref=f86e66]: "For one high-resolution image, I use a sliding window (704x704 size, 0.5 overlap) to estimate the following using a multi-task model:"
+            - list [ref=f86e67]:
+              - listitem [ref=f86e68]:
+                - strong [ref=f86e69]: Grid Intersection Heatmap
+                - text: ": All grid intersections."
+              - listitem [ref=f86e70]:
+                - strong [ref=f86e71]: Layout Segmentation
+                - text: ": Positions of lead separator lines and calibration signals."
+            - paragraph [ref=f86e72]
+            - heading "Orientation Correction" [level=4] [ref=f86e73]
+            - paragraph [ref=f86e74]: Using the detected layout information, I estimate the image orientation and rotate it (0/90/180/270 degrees) to a unified upright orientation. The detected intersection coordinates are also rotated.
+            - 'heading "Stage 2: Grid Line Indexing" [level=3] [ref=f86e75]'
+            - paragraph [ref=f86e76]: Using the corrected image, the model estimates an index for each pixel indicating which vertical or horizontal line it belongs to.
+            - list [ref=f86e77]:
+              - listitem [ref=f86e78]:
+                - strong [ref=f86e79]: Input
+                - text: ": Resized and padded to 1536x1536."
+              - listitem [ref=f86e80]:
+                - strong [ref=f86e81]: Output
+                - text: ": Vertical line index (55 classes + background), Horizontal line index (43 classes + background)."
+              - listitem [ref=f86e82]:
+                - strong [ref=f86e83]: Assignment
+                - text: ": For each intersection detected in Stage 1, I aggregate the predicted labels in its neighborhood (radius 6px) and determine the row/col index by majority vote."
+            - paragraph [ref=f86e84]:
+              - text: This determines where each intersection corresponds to in the grid
+              - code [ref=f86e85]: (row, col)
+              - text: .
+            - 'heading "Stage 3: Rectification & Splitting" [level=3] [ref=f86e86]'
+            - heading "Rectification (Grid Unwarping)" [level=4] [ref=f86e87]
+            - paragraph [ref=f86e88]:
+              - text: I create a sampling coordinate field from the indexed intersections and warp the image to a fixed-size coordinate system. This method is the same as the
+              - code [ref=f86e89]: grid_sample
+              - text: approach shared by
+              - link "@hengck23 (opens in a new tab)" [ref=f86e90] [cursor=pointer]:
+                - /url: /hengck23
+                - text: "@hengck23"
+              - text: . The output size is fixed at 1700x2200.
+            - heading "Crop & Vertical Splitting" [level=4] [ref=f86e91]
+            - paragraph [ref=f86e92]:
+              - text: The rectified image often contains headers or margins, so I crop the top 25% to keep only the signal area. Then, I split the image width into
+              - strong [ref=f86e93]: 4 segments
+              - text: . The segment boundaries are determined by converting fixed column indices to pixels in the rectified image.
+            - list [ref=f86e94]:
+              - listitem [ref=f86e95]: Each segment contains 3 short leads and 2.5 seconds of the long Lead II stacked vertically.
+              - listitem [ref=f86e96]:
+                - strong [ref=f86e97]: Purpose
+                - text: ":"
+                - list [ref=f86e98]:
+                  - listitem [ref=f86e99]:
+                    - strong [ref=f86e100]: Reduce Complexity
+                    - text: ": The model does not need to search spatially for where each lead is in the whole image."
+                  - listitem [ref=f86e101]:
+                    - strong [ref=f86e102]: Information Interpolation
+                    - text: ": Since the time axis is aligned within the same segment, taking 4 signals as input allows the model to use information from signals above and below to fill in gaps if grid lines are missing or noisy."
+            - paragraph [ref=f86e103]: Each segment image is resized to 800x800.
+            - 'heading "Stage 4: Signal Estimation (Regression)" [level=3] [ref=f86e104]'
+            - heading "Waveform Estimation Model" [level=4] [ref=f86e105]
+            - paragraph [ref=f86e106]: The model takes the 4 segmented images as input and regresses the time-series values for 12 leads.
+            - list [ref=f86e107]:
+              - listitem [ref=f86e108]:
+                - strong [ref=f86e109]: Input
+                - text: ": 800x800 x 3ch (x 4 segments)"
+              - listitem [ref=f86e110]:
+                - strong [ref=f86e111]: Output
+                - text: ":"
+                - list [ref=f86e112]:
+                  - listitem [ref=f86e113]:
+                    - strong [ref=f86e114]: Short Leads
+                    - text: ": Outputs waveforms for the corresponding 3 leads from each of the 4 segments."
+                  - listitem [ref=f86e115]:
+                    - strong [ref=f86e116]: Long Lead II
+                    - text: ": Concatenates features from the 4 segments and outputs the full-length waveform."
+              - listitem [ref=f86e117]:
+                - strong [ref=f86e118]: Resampling
+                - text: ": The fixed-length output sequence is resampled to the required number of samples based on the test data's"
+                - code [ref=f86e119]: fs
+                - text: (sampling frequency) using linear interpolation.
+            - heading "Ensemble" [level=4] [ref=f86e120]
+            - paragraph [ref=f86e121]: I trained multiple models with different backbones and ensembled them using weighted median. The median was more robust against spike-like outlier predictions than the mean.
+            - table [ref=f86e122]:
+              - rowgroup [ref=f86e123]:
+                - row [ref=f86e124]:
+                  - columnheader "Backbone" [ref=f86e125]
+                  - columnheader "Weight" [ref=f86e126]
+                  - columnheader "CV (SNR)" [ref=f86e127]
+                  - columnheader "Public LB" [ref=f86e128]
+                  - columnheader "Private LB" [ref=f86e129]
+              - rowgroup [ref=f86e130]:
+                - row [ref=f86e131]:
+                  - cell "resnetaa101d.sw_in12k_ft_in1k" [ref=f86e132]
+                  - cell "1" [ref=f86e133]
+                  - cell "25.62" [ref=f86e134]
+                  - cell "21.99" [ref=f86e135]
+                  - cell "22.03" [ref=f86e136]
+                - row [ref=f86e137]:
+                  - cell "tf_efficientnetv2_m.in21k_ft_in1k" [ref=f86e138]
+                  - cell "3" [ref=f86e139]
+                  - cell "26.05" [ref=f86e140]
+                  - cell "22.39" [ref=f86e141]
+                  - cell "22.42" [ref=f86e142]
+                - row [ref=f86e143]:
+                  - cell "tf_efficientnet_b6.ns_jft_in1k" [ref=f86e144]
+                  - cell "4" [ref=f86e145]
+                  - cell "26.05" [ref=f86e146]
+                  - cell "22.50" [ref=f86e147]
+                  - cell "22.44" [ref=f86e148]
+                - row [ref=f86e149]:
+                  - cell "tf_efficientnetv2_l.in21k_ft_in1k" [ref=f86e150]
+                  - cell "2" [ref=f86e151]
+                  - cell "26.08" [ref=f86e152]
+                  - cell "22.50" [ref=f86e153]
+                  - cell "22.53" [ref=f86e154]
+                - row [ref=f86e155]:
+                  - cell "Ensemble (Mean)" [ref=f86e156]
+                  - cell [ref=f86e157]
+                  - cell "26.58" [ref=f86e158]
+                  - cell "22.30" [ref=f86e159]
+                  - cell "22.37" [ref=f86e160]
+                - row [ref=f86e161]:
+                  - cell "Ensemble (Median)" [ref=f86e162]
+                  - cell [ref=f86e163]
+                  - cell "26.45" [ref=f86e164]
+                  - cell [ref=f86e165]:
+                    - strong [ref=f86e166]: "22.71"
+                  - cell [ref=f86e167]:
+                    - strong [ref=f86e168]: "22.69"
+            - separator [ref=f86e169]
+            - heading "Models & Training Strategy" [level=2] [ref=f86e170]
+            - heading "Stage 1 & 2 Models (Grid & Index)" [level=3] [ref=f86e171]
+            - heading "Dataset & Annotation" [level=4] [ref=f86e172]
+            - paragraph [ref=f86e173]: I created annotations (intersections and line indices) myself. I used a cycle of "Initial labeling by rule-based processing" -> "Model training" -> "Manual correction of inference results" to create about 1000 annotated images. Note that "lines" are stored as sequences of intersections, not as pixel-level continuous curves.
+            - heading "Backbone & Pretraining" [level=4] [ref=f86e174]
+            - paragraph [ref=f86e175]:
+              - text: I used ConvNeXt Small (
+              - code [ref=f86e176]: convnext_small.dinov3_lvd1689m
+              - text: ) for the backbones of Stage 1 and 2. Notably, I performed pretraining in the ECG image domain using FCMAE (Fully Convolutional Masked Autoencoder). This helped the model converge faster and improved detection accuracy even with limited labels.
+            - heading "Stage 4 Model (Digitization)" [level=3] [ref=f86e177]
+            - heading "Network Architecture" [level=4] [ref=f86e178]
+            - paragraph [ref=f86e179]: I used a U-Net based architecture with specific modifications for ECG Digitization.
+            - list [ref=f86e180]:
+              - listitem [ref=f86e181]:
+                - strong [ref=f86e182]: Asymmetric Decoder
+                - text: ": The decoder performs normal 2D Upsampling initially. However, after the feature map size becomes large enough (1/8 scale), it performs Upsampling only in the horizontal (time) direction."
+                - list [ref=f86e183]:
+                  - listitem [ref=f86e184]: This reduces the computational cost of unnecessary vertical resolution while ensuring high temporal resolution.
+              - listitem [ref=f86e185]:
+                - strong [ref=f86e186]: Multi-head Regression
+                - text: ":"
+                - list [ref=f86e187]:
+                  - listitem [ref=f86e188]:
+                    - strong [ref=f86e189]: Short Leads Head
+                    - text: ": Performs Global Average Pooling vertically on the decoder output, then regresses using 1D Conv."
+                  - listitem [ref=f86e190]:
+                    - strong [ref=f86e191]: Long Lead II Head
+                    - text: ": Concatenates features between segments along the time axis, then regresses using another 1D Conv."
+              - listitem [ref=f86e192]:
+                - strong [ref=f86e193]: Auxiliary Head
+                - text: ": I added a segmentation head to estimate the signal area for each lead. This was an auxiliary task to improve signal discrimination."
+            - paragraph [ref=f86e194]
+            - heading "Loss Function" [level=4] [ref=f86e195]
+            - paragraph [ref=f86e196]: To prevent discrepancy with the evaluation metric, I designed a loss function based on SNR. I optimized the SNR term and the Mean term separately.
+            - heading "External Datasets" [level=4] [ref=f86e197]
+            - paragraph [ref=f86e198]:
+              - text: In addition to the training data, I used the following external datasets converted into images using
+              - code [ref=f86e199]: ecg-image-kit
+              - text: ":"
+            - list [ref=f86e200]:
+              - listitem [ref=f86e201]: PTB-XL
+              - listitem [ref=f86e202]: CODE-15%
+            - paragraph [ref=f86e203]: Since the generated data has accurate ground truth masks for which pixel corresponds to which lead, I was able to use them for training the auxiliary segmentation task.
+            - separator [ref=f86e204]
+            - heading "References" [level=2] [ref=f86e205]
+            - list [ref=f86e206]:
+              - listitem [ref=f86e207]:
+                - paragraph [ref=f86e208]: "Woo, S., Debnath, S., Hu, R., Chen, X., Liu, Z., Kweon, I. S., & Xie, S. (2023). Convnext v2: Co-designing and scaling convnets with masked autoencoders. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 16133-16142)."
+              - listitem [ref=f86e209]:
+                - paragraph [ref=f86e210]: "Kshama Kodthalu Shivashankara, Deepanshi, Afagh Mehri Shervedani, Matthew A. Reyna, Gari D. Clifford, Reza Sameni (2024). ECG-image-kit: a synthetic image generation toolbox to facilitate deep learning-based electrocardiogram digitization. In Physiological Measurement. IOP Publishing. doi: 10.1088/1361-6579/ad4954"
+              - listitem [ref=f86e211]:
+                - paragraph [ref=f86e212]:
+                  - text: "ECG-Image-Kit: A Toolkit for Synthesis, Analysis, and Digitization of Electrocardiogram Images, (2024). URL:"
+                  - link "https://github.com/alphanumericslab/ecg-image-kit (opens in a new tab)" [ref=f86e213] [cursor=pointer]:
+                    - /url: https://github.com/alphanumericslab/ecg-image-kit
+                    - text: https://github.com/alphanumericslab/ecg-image-kit
+              - listitem [ref=f86e214]:
+                - paragraph [ref=f86e215]:
+                  - text: Wagner, P., Strodthoff, N., Bousseljot, R., Samek, W., & Schaeffter, T. (2022). PTB-XL, a large publicly available electrocardiography dataset (version 1.0.3). PhysioNet. RRID:SCR_007345.
+                  - link "https://doi.org/10.13026/kfzx-aw45 (opens in a new tab)" [ref=f86e216] [cursor=pointer]:
+                    - /url: https://doi.org/10.13026/kfzx-aw45
+                    - text: https://doi.org/10.13026/kfzx-aw45
+              - listitem [ref=f86e217]:
+                - paragraph [ref=f86e218]:
+                  - text: "Ribeiro, A. H., Paixao, G. M. M., Lima, E. M., Horta Ribeiro, M., Pinto Filho, M. M., Gomes, P. R., Oliveira, D. M., Meira Jr, W., Schon, T. B., & Ribeiro, A. L. P. (2021). CODE-15%: a large scale annotated dataset of 12-lead ECGs (1.0.0) [Data set]. Zenodo."
+                  - link "https://doi.org/10.5281/zenodo.4916206 (opens in a new tab)" [ref=f86e219] [cursor=pointer]:
+                    - /url: https://doi.org/10.5281/zenodo.4916206
+                    - text: https://doi.org/10.5281/zenodo.4916206
+            - heading "Code Release" [level=2] [ref=f86e220]
+            - paragraph [ref=f86e221]:
+              - text: "Code:"
+              - link "https://github.com/uchiyama33/physionet_4th_place (opens in a new tab)" [ref=f86e222] [cursor=pointer]:
+                - /url: https://github.com/uchiyama33/physionet_4th_place
+                - text: https://github.com/uchiyama33/physionet_4th_place
+            - paragraph [ref=f86e223]:
+              - text: "Submission notebook:"
+              - link "https://www.kaggle.com/code/tomoon33/physionet-submission-4th-place (opens in a new tab)" [ref=f86e224] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/tomoon33/physionet-submission-4th-place
+                - text: https://www.kaggle.com/code/tomoon33/physionet-submission-4th-place
+          - generic [ref=f86e225]:
+            - generic [ref=f86e226]:
+              - text: Author
+              - generic [ref=f86e227]:
+                - link "tomoon33's profile" [ref=f86e228] [cursor=pointer]:
+                  - /url: /tomoon33
+                  - generic "tomoon33" [ref=f86e229]
+                - generic [ref=f86e233]:
+                  - link "tomoon33" [ref=f86e234] [cursor=pointer]:
+                    - /url: /tomoon33
+                  - paragraph [ref=f86e235]: tomoon33
+            - separator [ref=f86e236]
+            - generic [ref=f86e237]:
+              - generic [ref=f86e238]:
+                - button "Upvote" [ref=f86e239] [cursor=pointer]:
+                  - generic [ref=f86e240]: arrow_drop_up
+                - button "27 votes" [ref=f86e241] [cursor=pointer]: "27"
+              - button "Share" [ref=f86e242] [cursor=pointer]
+              - button "Writeup actions" [ref=f86e244] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f86e245]
+        - paragraph [ref=f86e246]: tomoon33. 4th Place Solution. https://www.kaggle.com/competitions/physionet-ecg-image-digitization/writeups/4th-place-solution. 2026. Kaggle
+        - separator [ref=f86e247]
+        - generic [ref=f86e250]:
+          - img "thankYou" [ref=f86e252]
+          - generic [ref=f86e253]: "1"
+        - separator [ref=f86e254]
+        - generic [ref=f86e255]:
+          - generic [ref=f86e257]:
+            - generic [ref=f86e258]:
+              - generic [aria-hidden] [ref=f86e259]: comment
+              - heading "3 Comments" [level=2] [ref=f86e261]
+            - generic [ref=f86e264]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f86e265] [cursor=pointer]:
+                - generic [ref=f86e266]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f86e268]:
+            - generic [ref=f86e269]:
+              - generic [ref=f86e273]:
+                - link "Arko Bera's profile" [ref=f86e274] [cursor=pointer]:
+                  - /url: /cartoonistbeard
+                  - generic "Arko Bera" [ref=f86e275]
+                - generic [ref=f86e281]:
+                  - link [ref=f86e283] [cursor=pointer]:
+                    - /url: /cartoonistbeard
+                    - heading "Arko Bera" [level=3] [ref=f86e284]
+                  - generic [ref=f86e285]:
+                    - paragraph [ref=f86e286]: Posted 9 months ago
+                    - paragraph [ref=f86e288]: · 161st in this Competition
+                - generic [ref=f86e290]:
+                  - generic [ref=f86e291]:
+                    - button "Upvote" [ref=f86e292] [cursor=pointer]:
+                      - generic [ref=f86e293]: arrow_drop_up
+                    - button "1 votes" [ref=f86e294] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f86e295] [cursor=pointer]: more_vert
+                - paragraph [ref=f86e299]: Congrats on the win I was going through your git hub code trying to reproduce the work, but got stuck with a missing json file error. data/annotations/multitask_lines_v2/. could you update that or provide resources to reproduce that file
+                - button "Reply" [ref=f86e301] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f86e302]: reply
+                - generic [ref=f86e309]:
+                  - link "tomoon33's profile" [ref=f86e310] [cursor=pointer]:
+                    - /url: /tomoon33
+                    - generic "tomoon33" [ref=f86e311]
+                  - generic [ref=f86e317]:
+                    - generic [ref=f86e318]:
+                      - link [ref=f86e319] [cursor=pointer]:
+                        - /url: /tomoon33
+                        - heading "tomoon33" [level=3] [ref=f86e320]
+                      - paragraph [ref=f86e323]: Topic Author
+                    - generic [ref=f86e324]:
+                      - paragraph [ref=f86e325]: Posted 9 months ago
+                      - paragraph [ref=f86e327]: · 4th in this Competition
+                  - generic [ref=f86e329]:
+                    - generic [ref=f86e330]:
+                      - button "Upvote" [ref=f86e331] [cursor=pointer]:
+                        - generic [ref=f86e332]: arrow_drop_up
+                      - button "1 votes" [ref=f86e333] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f86e334] [cursor=pointer]: more_vert
+                  - paragraph [ref=f86e338]: Thanks for checking out the code. I’ve uploaded the missing annotation files to GitHub under data/annotations/. Please pull the latest commit and try again.
+                  - generic [ref=f86e339]:
+                    - button "Reply" [ref=f86e340] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f86e341]: reply
+                    - generic [ref=f86e345]:
+                      - img "thankYou" [ref=f86e347]
+                      - generic [ref=f86e348]: "2"
+              - separator [ref=f86e349]
+            - generic [ref=f86e354]:
+              - link "Simon Beck's profile" [ref=f86e355] [cursor=pointer]:
+                - /url: /beckpro
+                - generic "Simon Beck" [ref=f86e356]
+              - generic [ref=f86e362]:
+                - link [ref=f86e364] [cursor=pointer]:
+                  - /url: /beckpro
+                  - heading "Simon Beck" [level=3] [ref=f86e365]
+                - paragraph [ref=f86e367]: Posted 4 months ago
+              - generic [ref=f86e369]:
+                - generic [ref=f86e370]:
+                  - button "Upvote" [ref=f86e371] [cursor=pointer]:
+                    - generic [ref=f86e372]: arrow_drop_up
+                  - button "0 votes" [ref=f86e373] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f86e374] [cursor=pointer]: more_vert
+              - paragraph [ref=f86e378]:
+                - text: hi,
+                - link "@tomoon33 (opens in a new tab)" [ref=f86e379] [cursor=pointer]:
+                  - /url: /tomoon33
+                  - text: "@tomoon33"
+                - text: . what type of GPU did u use to train it and how long did it take? Congrats on this amazing work btw.
+              - button "Reply" [ref=f86e381] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f86e382]: reply
+  - alert [ref=f86e386]

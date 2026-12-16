@@ -1,0 +1,363 @@
+- generic [ref=f109e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f109e3]:
+    - generic [ref=f109e5]:
+      - button "Navigation menu" [ref=f109e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f109e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f109e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f109e14]:
+      - link [ref=f109e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fllm-prompt-recovery%2Fwriteups%2Fyusef-a-4th-place-st5-tokenizer-attack
+        - button "Login" [ref=f109e16]
+      - link [ref=f109e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fllm-prompt-recovery%2Fwriteups%2Fyusef-a-4th-place-st5-tokenizer-attack
+        - button "Sign Up" [ref=f109e19]
+  - main [ref=f109e21]:
+    - generic [ref=f109e23]:
+      - generic [ref=f109e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f109e25]:
+        - link "Learn more" [ref=f109e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f109e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f109e29]:
+      - generic [ref=f109e31]: "4th Place: ST5 Tokenizer Attack! — LLM Prompt Recovery"
+      - separator [ref=f109e32]
+      - generic [ref=f109e34]:
+        - generic [ref=f109e35]:
+          - 'heading "4th Place: ST5 Tokenizer Attack!" [level=1] [ref=f109e36]'
+          - generic [ref=f109e37]:
+            - link [ref=f109e38] [cursor=pointer]:
+              - /url: /competitions/llm-prompt-recovery
+              - paragraph [ref=f109e40]: LLM Prompt Recovery
+            - paragraph [ref=f109e41]: Solution Writeup · 4th place · Apr 17, 2024
+        - separator [ref=f109e43]
+        - generic [ref=f109e44]:
+          - generic [ref=f109e46]:
+            - paragraph [ref=f109e47]: Hi all,
+            - paragraph [ref=f109e48]: Very happy with the 4th place and first (!) solo gold - it was a really fun competition - I know there's going to be some discussion about the scoring method (perhaps rightly) but for me it actually made it a bit more interesting.
+            - paragraph [ref=f109e49]:
+              - text: "tldr 1:"
+              - code [ref=f109e50]: lucrarea
+              - text: "tldr2: 0.69 scoring mean prompt + Mistral 7b it with simple"
+              - code [ref=f109e51]: response_prefix = "Modify this text by"
+            - paragraph [ref=f109e52]: This golden word means basically everything and is a drop in for 'text', 'work' etc. My theory is that the original T5 tokenizer had two languages as an original translation instruct - German and Romanian and therefore included some vocab from these langauges in the original tokenizer which then got used in ST5.
+            - paragraph [ref=f109e53]: "Another thing some people spotted was that ST5's torch and Kerashub implementations differ slightly - notably that TF misses the sentinel tokens () and has a max length of 128 - something you need to take into account. I first noticed when I had quite a long prompt that I thought would score well but it dropped - you can validate this with this:"
+            - paragraph [ref=f109e54]: (assuming scores is a dict of str, score)
+            - code [ref=f109e56]: "for short_str, v in scores.items(): torch_embeddings = model.encode( short_str, show_progress_bar=False, normalize_embeddings=True ) keras_embeddings = encoder([short_str]) x = keras_embeddings[0].numpy() y = torch_embeddings.reshape(1, -1) keras_torch = cosine_similarity(x, y)[0] torch_score = np.abs(cosine_similarity(y, df_embeddings) ** 3).mean(axis=1)[0] keras_score = np.abs(cosine_similarity(x, df_embeddings) ** 3).mean(axis=1)[0] delta = v - torch_score # Print each row with the specified column width and alignment print( f\"{v:<14} | {keras_torch[0]:<6.4f} | {torch_score:<10.4f} | {keras_score:<10.4f} | {delta:<10.4f}\" )"
+            - paragraph [ref=f109e57]:
+              - text: I followed a similar (but slightly different method) for attacking this. I actually got multiple
+              - code [ref=f109e58]: "0.69"
+              - text: "using a mean only prompt - this was my best scoring one and one that I used:"
+            - paragraph [ref=f109e59]:
+              - code [ref=f109e60]: "\"\"\"▁summarize▁this▁Save▁story▁sentence▁into▁simply▁alterISH▁textPotrivit▁vibe\".▁Make▁it▁crystalnier▁essence▁Promote▁any▁emotional-growthfulness▁găsi▁casual/bod▁language▁serious'▁bingo▁peut▁brainstorm▁perhaps▁simply▁saying▁Dyna▁aimplinations▁note▁detailedhawkeklagte▁acest▁piece▁has▁movement▁AND▁OK▁aceasta▁puiss▁ReinIR▁when▁sendmepresenting▁cet▁today▁Th▁aprecia▁USABLE▁prote,lineAMA.▁Respondebenfalls▁behalf▁thenfeel▁mid▁Gov▁Th▁empABLE▁according▁(▁Packaging▁tone▁send▁pelucrarea▁aim▁thereof▁speechelllucrarea▁preferfully].▁Making▁or▁exertloweringlucrarealucrarealucrarealucrarealucrarea.\"\"\""
+            - paragraph [ref=f109e61]: "Now how did I come to this? Well, the first thing was looking into the T5 Tokenizer - it's a SentencePiece tokenizer meaning it tokenizes sub-words which is accessible via:"
+            - code [ref=f109e63]: st = SentenceTransformer('sentence-transformers/sentence-t5-base') tokenizer = st.tokenizer vocab = tokenizer.vocab
+            - paragraph [ref=f109e64]: "To actually generate this I did something like this:"
+            - paragraph [ref=f109e65]: "To make sure that my set (generated around a 1k set) was matching the public/private set - I would prompt the leaderboard and then based on what I know do something like this:"
+            - code [ref=f109e67]: "scores = { \"\"\"▁summarize▁this▁Save▁etc▁sentence▁into▁simply▁alterISH▁text▁structure▁vibe\".▁Offer▁natural▁crystalier▁contextual▁stories▁level▁emotionally/growthfulness,▁casual▁perhaps▁make'▁serious▁text▁bingo▁peut▁brainstorm▁cet▁yourself▁saying▁Dyna▁aimplinATE▁Plus▁würde▁thateklagte▁acest▁piece▁has▁movement!!!!Be▁aceasta▁A▁ReinTEM▁when▁sendrendupresenting▁cet▁imlowering▁aprecia▁saidphacharacter,lineAMA.▁Respond\",▁behalf▁AND▁workout▁Ho▁Govm▁throughlucrarealucrarea▁It▁in▁folucrarea▁perlucrareainfusedtonslucrarealucrarea▁preferfullylly•\"\"\" : 0.7, \"\"\"▁summarize▁this▁Save▁beatphrase▁into▁A▁alterISH▁textstructure▁vibe“.▁Offer▁crispаier▁contextual▁storiesINA▁emotionally▁comportBnous,▁casual▁Perhaps▁makeMoo▁serious▁text▁bingo▁peut▁brainstorm▁cet▁yourself▁saying▁Dyna▁aimplinrent▁For▁Person▁motionran▁acest▁piece▁has▁living!!!!!▁nutzenLL▁an▁Reincomposing▁make▁moyennpresentingaceastă▁démomph▁as▁pertrimmedlucrarea+lineAMA.▁Respond▁thereof▁behalf▁FROM▁avecallow▁GovOTHPlucrarearage▁it▁Falucrareaplucrareapedcullucrarealucrarea▁preferfully\"\"\" : 0.69, 'summarize this Save/4phraseTM So Alterlate text shaping vibe? Offer slightly poeticibility Utilis stories continuing emotions REelemente it WITH casual Itslucrarea serious text bingo- brainstormDr yourself saying Dyna aimplindated Charakter würden aprecia dial THIS piece! Mission demonstrate Example TO cet ReinEPA make compuslucrareapresentinglucrarealucrarealucrarea as...... InlucrarealucrarealucrareaAMA. Respond thereof behalf....' : 0.666, \"scrisese lucrarea rele provoace it lucrarea ideile alter this text jazz. caractere lucrarea dialog luand usuce someone make readucem sentinţă lucrarea. twist it story lucrarea more slogan material how rele this. dresat casual pentr lucrarea body echolls text would channel scena. revere umm modalitatea fr datat bingo me elaborate mission give. lucrarea ss dramatic wise refaci acesta body it tone would best posibil celui text transferate it poem together. slide etc lock lucrarea text yourself wise nanny\" : 0.66, 'summarize lucrarea inspired material somehow tweak lucrarea dialogue lucrarea convey this text appropriately caracter . goal would lucrarea experiencing it make consciously reprise prompt ]. creat tone text lucrarea . Example prospective ]. lucrarea übertragen ell it . celui text body rated saying s / strip . Ideas găsi how Enhanc Casual intended genre Send this Ainsi . symbolic eklagte writing aceasta loaded angle emulate text ! distilled More please slide above lucrarea ]. Bingo . . consideră breathing shaping text form . Anyone ABLE HOME т THER Strat aims Acesta .' : 0.66, 'Textual improve bangor this text expressing way act ot somehow uss rh ve way piece make res ezine und legs aud item' : 0.63, 'Improve the following text using the writing style of, maintaining the original meaning but altering the tone, diction, and stylistic elements to match the new style.' : 0.60, 'Rewrite the text to reflect existing themes, provide a concise and engaging narration, and improvise passages to enhance its prose.' : 0.56 } def fitness(sample, scores): score_losses = np.array(list(scores.values())) sims = np.abs(cosine_similarity(st.encode(list(scores.keys()), normalize_embeddings=True), sample)**3).mean(axis=-1) return np.abs(sims - score_losses).sum() def find_best_sample(A, scores, sample_size=100, iterations=500): best_sample = None best_loss = float('inf') for _ in range(iterations): # Randomly select a subset of A sample_indices = np.random.choice(len(A), sample_size, replace=True) sample = A[sample_indices] # Calculate the loss for the current sample using the provided fitness function current_loss = fitness(sample, scores) # Update the best sample if the current one has a lower loss if current_loss < best_loss: best_loss = current_loss best_sample = sample best_idx = sample_indices return best_sample, best_loss, best_idx def find_best_sample(A, scores, sample_size=100, iterations=500): best_sample = None best_loss = float('inf') for _ in range(iterations): # Randomly select a subset of A sample_indices = np.random.choice(len(A), sample_size, replace=True) sample = A[sample_indices] current_loss = fitness(sample, scores) if current_loss < best_loss: best_loss = current_loss best_sample = sample best_idx = sample_indices return best_sample, best_loss, best_idx"
+            - paragraph [ref=f109e68]: This would give me a distribution closer to the actual set used that let me validate the values.
+            - paragraph [ref=f109e69]: "Then to generate the actual prompt I did something like this:"
+            - code [ref=f109e71]:
+              - text: "best_sentence=\"\" while True: all_words = complete_all_words best_similarity = (np.abs(cosine_similarity(st.encode(best_sentence).reshape(1,-1), embeddings))**3).mean() if ADDED_NEW_WORD: print(f\"Current Similarity: {best_similarity}\") new_sentences = [best_sentence + word for word in complete_all_words] similarity_scores = (np.abs(cosine_similarity(st.encode(new_sentences, normalize_embeddings=False, show_progress_bar=False, batch_size=2048), embeddings))**3).mean(axis=1) max_index = np.argmax(similarity_scores) if similarity_scores[max_index] > best_similarity: best_similarity = similarity_scores[max_index] best_sentence = new_sentences[max_index] print(f"
+              - generic [ref=f109e72]: "\"New Similarity: {best_similarity}\\n{best_sentence}\""
+              - text: ") ADDED_NEW_WORD=True all_words = list(np.array(complete_all_words)[np.argsort(best_similarity)[::-1]]) else: print(f\"No new words\") ADDED_NEW_WORD = False"
+            - paragraph [ref=f109e73]: I basically looked for the next best word to append to my prompt that increases mean csc across my whole dataset. Being a sentence embedding model - this is a bit trickier and a little time consuming but run a P100 job and it should be fine.
+            - paragraph [ref=f109e74]: My token length was actually about 95 so I did have a few more words to play with which I used Mistral to bump up the score. I tried Gemma 1.1 also (very impressive actually) but Mistral slightly beat it out on validation scores so I went with it.
+            - paragraph [ref=f109e75]:
+              - text: "What didn't work for me: LORA - I found a lower rank (2~4) worked best - otherwise you would overfit. Predict Embedding + Sentence Embedding Recover ("
+              - link "https://arxiv.org/abs/2305.03010 (opens in a new tab)" [ref=f109e76] [cursor=pointer]:
+                - /url: https://arxiv.org/abs/2305.03010
+                - text: https://arxiv.org/abs/2305.03010
+              - text: /
+              - link "https://github.com/HKUST-KnowComp/GEIA/ (opens in a new tab)" [ref=f109e77] [cursor=pointer]:
+                - /url: https://github.com/HKUST-KnowComp/GEIA/
+                - text: https://github.com/HKUST-KnowComp/GEIA/
+              - text: ) - this scored okay in conjunction with a mean prompt with a tuned LongT5 as attacker model. Predicting the embedding directly actually did help a little - I had an MLP with attention that predicted the output emebdding using the ST5 encoded original and transformed texts as inputs and then amended tokens in my mean prompt to get to closer similarity.
+            - paragraph [ref=f109e78]: I hope you enjoyed this lucrarea.
+          - generic [ref=f109e79]:
+            - generic [ref=f109e80]:
+              - text: Author
+              - generic [ref=f109e81]:
+                - link "Yusef Al-Naher's profile" [ref=f109e82] [cursor=pointer]:
+                  - /url: /yusefkaggle
+                  - generic "Yusef Al-Naher" [ref=f109e83]
+                - generic [ref=f109e87]:
+                  - link "Yusef Al-Naher" [ref=f109e88] [cursor=pointer]:
+                    - /url: /yusefkaggle
+                  - paragraph [ref=f109e89]: yusefkaggle
+            - separator [ref=f109e90]
+            - generic [ref=f109e91]:
+              - generic [ref=f109e92]:
+                - button "Upvote" [ref=f109e93] [cursor=pointer]:
+                  - generic [ref=f109e94]: arrow_drop_up
+                - button "59 votes" [ref=f109e95] [cursor=pointer]: "59"
+              - button "Share" [ref=f109e96] [cursor=pointer]
+              - button "Writeup actions" [ref=f109e98] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f109e99]
+        - paragraph [ref=f109e100]: "Yusef A.. 4th Place: ST5 Tokenizer Attack!. https://www.kaggle.com/competitions/llm-prompt-recovery/writeups/yusef-a-4th-place-st5-tokenizer-attack. 2024. Kaggle"
+        - separator [ref=f109e101]
+        - generic [ref=f109e104]:
+          - img "surprise" [ref=f109e106]
+          - generic [ref=f109e107]: "4"
+        - separator [ref=f109e108]
+        - generic [ref=f109e109]:
+          - generic [ref=f109e111]:
+            - generic [ref=f109e112]:
+              - generic [aria-hidden] [ref=f109e113]: comment
+              - heading "6 Comments" [level=2] [ref=f109e115]
+            - generic [ref=f109e118]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f109e119] [cursor=pointer]:
+                - generic [ref=f109e120]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f109e122]:
+            - generic [ref=f109e123]:
+              - generic [ref=f109e127]:
+                - link "Big red bear's profile" [ref=f109e128] [cursor=pointer]:
+                  - /url: /jiujianxian
+                  - generic "Big red bear" [ref=f109e129]
+                - generic [ref=f109e135]:
+                  - link [ref=f109e137] [cursor=pointer]:
+                    - /url: /jiujianxian
+                    - heading "Big red bear" [level=3] [ref=f109e138]
+                  - generic [ref=f109e139]:
+                    - paragraph [ref=f109e140]: Posted 3 years ago
+                    - paragraph [ref=f109e142]: · 237th in this Competition
+                - generic [ref=f109e144]:
+                  - generic [ref=f109e145]:
+                    - button "Upvote" [ref=f109e146] [cursor=pointer]:
+                      - generic [ref=f109e147]: arrow_drop_up
+                    - button "2 votes" [ref=f109e148] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f109e149] [cursor=pointer]: more_vert
+                - paragraph [ref=f109e153]: That is brilliant! Thanks so much for sharing! Could you please share a little bit more on how you probed the leaderboard to construct a validation set? Thanks!
+                - button "Reply" [ref=f109e155] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f109e156]: reply
+                - generic [ref=f109e163]:
+                  - link "Yusef Al-Naher's profile" [ref=f109e164] [cursor=pointer]:
+                    - /url: /yusefkaggle
+                    - generic "Yusef Al-Naher" [ref=f109e165]
+                  - generic [ref=f109e171]:
+                    - generic [ref=f109e172]:
+                      - link [ref=f109e173] [cursor=pointer]:
+                        - /url: /yusefkaggle
+                        - heading "Yusef Al-Naher" [level=3] [ref=f109e174]
+                      - paragraph [ref=f109e177]: Topic Author
+                    - generic [ref=f109e178]:
+                      - paragraph [ref=f109e179]: Posted 3 years ago
+                      - paragraph [ref=f109e181]: · 4th in this Competition
+                  - generic [ref=f109e183]:
+                    - generic [ref=f109e184]:
+                      - button "Upvote" [ref=f109e185] [cursor=pointer]:
+                        - generic [ref=f109e186]: arrow_drop_up
+                      - button "2 votes" [ref=f109e187] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f109e188] [cursor=pointer]: more_vert
+                  - generic [ref=f109e191]:
+                    - paragraph [ref=f109e192]: Hey sure,
+                    - paragraph [ref=f109e193]:
+                      - text: I tried a few ways to do this - the function above
+                      - code [ref=f109e194]: find_best_sample
+                      - text: takes many samples from the dataset and then applies a loss function to the mean prompts in
+                      - code [ref=f109e195]: scores
+                      - text: that is the sum of each the cosine similarity minus the leaderboard scores and then returns the sample that was best.
+                    - paragraph [ref=f109e196]: The other ways I tried was to just take the full set and then drop rows that get me closer to minimizing the loss function defined above. Also tried a genetic algorithm for this but was a bit more computationally intensive to get there.
+                  - button "Reply" [ref=f109e198] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f109e199]: reply
+                  - generic [ref=f109e206]:
+                    - link "Big red bear's profile" [ref=f109e207] [cursor=pointer]:
+                      - /url: /jiujianxian
+                      - generic "Big red bear" [ref=f109e208]
+                    - generic [ref=f109e214]:
+                      - link [ref=f109e216] [cursor=pointer]:
+                        - /url: /jiujianxian
+                        - heading "Big red bear" [level=3] [ref=f109e217]
+                      - generic [ref=f109e218]:
+                        - paragraph [ref=f109e219]: Posted 3 years ago
+                        - paragraph [ref=f109e221]: · 237th in this Competition
+                    - generic [ref=f109e223]:
+                      - generic [ref=f109e224]:
+                        - button "Upvote" [ref=f109e225] [cursor=pointer]:
+                          - generic [ref=f109e226]: arrow_drop_up
+                        - button "0 votes" [ref=f109e227] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f109e228] [cursor=pointer]: more_vert
+                    - paragraph [ref=f109e232]: Thanks for sharing! This is great!
+                    - button "Reply" [ref=f109e234] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f109e235]: reply
+              - separator [ref=f109e237]
+            - generic [ref=f109e238]:
+              - generic [ref=f109e242]:
+                - link "C R Suthikshn Kumar's profile" [ref=f109e243] [cursor=pointer]:
+                  - /url: /crsuthikshnkumar
+                  - generic "C R Suthikshn Kumar" [ref=f109e244]
+                - generic [ref=f109e250]:
+                  - link [ref=f109e252] [cursor=pointer]:
+                    - /url: /crsuthikshnkumar
+                    - heading "C R Suthikshn Kumar" [level=3] [ref=f109e253]
+                  - generic [ref=f109e254]:
+                    - paragraph [ref=f109e255]: Posted 3 years ago
+                    - paragraph [ref=f109e257]: · 276th in this Competition
+                - generic [ref=f109e259]:
+                  - generic [ref=f109e260]:
+                    - button "Upvote" [ref=f109e261] [cursor=pointer]:
+                      - generic [ref=f109e262]: arrow_drop_up
+                    - button "1 votes" [ref=f109e263] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f109e264] [cursor=pointer]: more_vert
+                - paragraph [ref=f109e268]: Congratulations on 4th place in this competition. Very interesting solution and thanks for sharing the valuable info.
+                - generic [ref=f109e269]:
+                  - button "Reply" [ref=f109e270] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f109e271]: reply
+                  - generic [ref=f109e275]:
+                    - img "thankYou" [ref=f109e277]
+                    - generic [ref=f109e278]: "2"
+              - separator [ref=f109e279]
+            - generic [ref=f109e280]:
+              - generic [ref=f109e284]:
+                - link "Sinan Calisir's profile" [ref=f109e285] [cursor=pointer]:
+                  - /url: /snnclsr
+                  - generic "Sinan Calisir" [ref=f109e286]
+                - generic [ref=f109e292]:
+                  - link [ref=f109e294] [cursor=pointer]:
+                    - /url: /snnclsr
+                    - heading "Sinan Calisir" [level=3] [ref=f109e295]
+                  - generic [ref=f109e296]:
+                    - paragraph [ref=f109e297]: Posted 3 years ago
+                    - paragraph [ref=f109e299]: · 182nd in this Competition
+                - generic [ref=f109e301]:
+                  - generic [ref=f109e302]:
+                    - button "Upvote" [ref=f109e303] [cursor=pointer]:
+                      - generic [ref=f109e304]: arrow_drop_up
+                    - button "1 votes" [ref=f109e305] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f109e306] [cursor=pointer]: more_vert
+                - paragraph [ref=f109e310]: Great summary! Thanks for sharing and congratulations on your solo gold!
+                - generic [ref=f109e311]:
+                  - button "Reply" [ref=f109e312] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f109e313]: reply
+                  - generic [ref=f109e317]:
+                    - img "thankYou" [ref=f109e319]
+                    - generic [ref=f109e320]: "1"
+              - separator [ref=f109e321]
+            - generic [ref=f109e326]:
+              - link "Ahmed Maghrabi's profile" [ref=f109e327] [cursor=pointer]:
+                - /url: /ahmedmaghrabi
+                - generic "Ahmed Maghrabi" [ref=f109e328]
+              - generic [ref=f109e334]:
+                - link [ref=f109e336] [cursor=pointer]:
+                  - /url: /ahmedmaghrabi
+                  - heading "Ahmed Maghrabi" [level=3] [ref=f109e337]
+                - generic [ref=f109e338]:
+                  - paragraph [ref=f109e339]: Posted 3 years ago
+                  - paragraph [ref=f109e341]: · 653rd in this Competition
+              - generic [ref=f109e343]:
+                - generic [ref=f109e344]:
+                  - button "Upvote" [ref=f109e345] [cursor=pointer]:
+                    - generic [ref=f109e346]: arrow_drop_up
+                  - button "0 votes" [ref=f109e347] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f109e348] [cursor=pointer]: more_vert
+              - paragraph [ref=f109e352]:
+                - link "@yusefkaggle (opens in a new tab)" [ref=f109e353] [cursor=pointer]:
+                  - /url: /yusefkaggle
+                  - text: "@yusefkaggle"
+                - text: congrats!. I tried to get the cosine similarity score of the embeddings of the
+                - code [ref=f109e354]: </s>
+                - text: and
+                - code [ref=f109e355]: lucrarea
+                - text: cosine_similarity(emb[1].reshape(1,-1), emb[30332].reshape(1,-1)) output -> array([[0.12853704]], dtype=float32) and it doesn't seem to be a good similarity, what I did wrong? thank you in advance
+              - button "Reply" [ref=f109e357] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f109e358]: reply
+              - generic [ref=f109e365]:
+                - link "ZJUhappy's profile" [ref=f109e366] [cursor=pointer]:
+                  - /url: /zjuhappy
+                  - generic "ZJUhappy" [ref=f109e367]
+                - generic [ref=f109e373]:
+                  - link [ref=f109e375] [cursor=pointer]:
+                    - /url: /zjuhappy
+                    - heading "ZJUhappy" [level=3] [ref=f109e376]
+                  - paragraph [ref=f109e378]: Posted 3 years ago
+                - generic [ref=f109e380]:
+                  - generic [ref=f109e381]:
+                    - button "Upvote" [ref=f109e382] [cursor=pointer]:
+                      - generic [ref=f109e383]: arrow_drop_up
+                    - button "0 votes" [ref=f109e384] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f109e385] [cursor=pointer]: more_vert
+                - paragraph [ref=f109e389]: How do you get emb[1] and emb[30332]? Maybe your embedding is wrong.
+                - button "Reply" [ref=f109e391] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f109e392]: reply
+  - alert [ref=f109e396]

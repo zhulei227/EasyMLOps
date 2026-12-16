@@ -1,0 +1,420 @@
+- generic [ref=f131e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f131e3]:
+    - generic [ref=f131e5]:
+      - button "Navigation menu" [ref=f131e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f131e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f131e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f131e14]:
+      - link [ref=f131e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fchamps-scalar-coupling%2Fwriteups%2Fhyperspatial-engineers-4-solution-hyperspatial-eng
+        - button "Login" [ref=f131e16]
+      - link [ref=f131e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fchamps-scalar-coupling%2Fwriteups%2Fhyperspatial-engineers-4-solution-hyperspatial-eng
+        - button "Sign Up" [ref=f131e19]
+  - main [ref=f131e21]:
+    - generic [ref=f131e23]:
+      - generic [ref=f131e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f131e25]:
+        - link "Learn more" [ref=f131e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f131e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f131e29]:
+      - generic [ref=f131e31]: "#4 Solution [Hyperspatial Engineers] — Predicting Molecular Properties"
+      - separator [ref=f131e32]
+      - generic [ref=f131e34]:
+        - generic [ref=f131e35]:
+          - heading "#4 Solution [Hyperspatial Engineers]" [level=1] [ref=f131e36]
+          - generic [ref=f131e37]:
+            - link [ref=f131e38] [cursor=pointer]:
+              - /url: /competitions/champs-scalar-coupling
+              - paragraph [ref=f131e40]: Predicting Molecular Properties
+            - paragraph [ref=f131e41]: Solution Writeup · 4th place · Sep 12, 2019
+        - separator [ref=f131e43]
+        - generic [ref=f131e44]:
+          - generic [ref=f131e46]:
+            - paragraph [ref=f131e47]: Hi everyone,
+            - paragraph [ref=f131e48]: First I'd like to thank the organizers for the well organized competition, but I'd also like to thank other competitors for making things fun, your great scores pushed us to do much more and get much better scores than we have originally though we could achieve.
+            - paragraph [ref=f131e49]: Here we'd like to share our solution which is also based on a Graph Transformer network, though with a few twists.
+            - heading "Input data" [level=2] [ref=f131e50]
+            - paragraph [ref=f131e51]: We have used OpenBabel to infer bonds from atom coordinates, and have used some custom code to fix what we identified as mistakes made by OpenBabel.
+            - paragraph [ref=f131e52]: We construct a graph where each node is an atom, each bond becomes an edge, then we add artificial edges between all nodes at distance 2 and 3 in the graph (2J and 3J edges respectively). All edges are directional, so we have one edge for each direction to make the graph fully bidirectional.
+            - paragraph [ref=f131e53]:
+              - strong [ref=f131e54]: Attributes
+              - text: ":"
+            - list [ref=f131e55]:
+              - listitem [ref=f131e56]: Nodes have atom type embedding, electronegativity, first ionization energy, electron affinity, Mulliken charge taken from the QM9 data (originally predicted using the same model architecture trained on the provided Mulliken charges)
+              - listitem [ref=f131e57]: All edges have distance and edge type embedding (single bond, double bond, triple bond, 2J, 3J)
+              - listitem [ref=f131e58]: 2J edges have bond angle on the atom they are skipping over.
+              - listitem [ref=f131e59]: 3J edges have dihedral angle between the atoms they are connecting
+            - paragraph [ref=f131e60]: No explicit XYZ data is used, as we wanted to make the model rotation and translation invariant.
+            - paragraph [ref=f131e61]: All input data was normalized to zero mean unit variance.
+            - heading "Model" [level=2] [ref=f131e62]
+            - paragraph [ref=f131e63]: "Core of the architecture is the graph attention network with multiple heads, with a few twists:"
+            - list [ref=f131e64]:
+              - listitem [ref=f131e65]: Attention heads do not attend to all data from previous layer, but only the output of the same head from previous layer
+              - listitem [ref=f131e66]: All edge embeddings are first updated from triplets (src, edge, dst), the attention then updates atom embeddings by aggregating over edge embeddings, not neighboring node embeddings
+              - listitem [ref=f131e67]:
+                - text: "We use gated residual connections between attention blocks similar to:"
+                - link "https://arxiv.org/abs/1805.10988 (opens in a new tab)" [ref=f131e68] [cursor=pointer]:
+                  - /url: https://arxiv.org/abs/1805.10988
+                  - text: https://arxiv.org/abs/1805.10988
+              - listitem [ref=f131e69]: We output scalar coupling constants directly on the edges, this makes it two predictions, one for each edge direction and each is treated independently in the loss function. These two predictions are averaged to get a final prediction making this a kind of micro-ensemble.
+            - paragraph [ref=f131e70]: Loss function is a mean of MAEs per coupling type. We have tried mean log MAE but it was giving us worse results. We have used both scaled targets to zero mean unit variance and zero mean targets with no variance scaling, as different types benefited from different setups.
+            - paragraph [ref=f131e71]: "Quickest way to outline the network would be using code:"
+            - code [ref=f131e73]: "emb = 48 heads = 24 bias = False def AttnBlock(in_emb, out_emb): return nn.Sequential( EdgeLinear(in_emb, out_emb), NodeLinear(in_emb, out_emb), GraphLambda(lambda x: x.view(x.shape[0], heads, -1)), TripletCat(out='triplet'), MagicAttn(emb, 3 * emb, heads, attn_key='triplet'), TripletMultiLinear(emb, emb, emb, heads, bias=bias), GraphLambda(torch.nn.LayerNorm(heads * emb)) ) net = nn.Sequential( Embed(emb, emb), AttnBlock(emb, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), GatedResidual(AttnBlock(emb * heads, emb * heads), emb * heads, emb * heads), GraphLambda(nn.PReLU()), EdgeLinear(emb * heads, 512, bias=True), GraphLambda(nn.PReLU(), node_key=None), EdgeLinear(512, 8, bias=True) )"
+            - heading "Optimizer" [level=2] [ref=f131e74]
+            - paragraph [ref=f131e75]:
+              - text: We have used LAMB optimizer (
+              - link "https://arxiv.org/abs/1904.00962) (opens in a new tab)" [ref=f131e76] [cursor=pointer]:
+                - /url: https://arxiv.org/abs/1904.00962)
+                - text: https://arxiv.org/abs/1904.00962)
+              - text: ", again with a small twist, we have noticed that the weight decay is included in the step norm on which the trust ratio is calculated, this didn't make sense to us as weight decay should be independent of the update based on the batch gradient, so we moved the application of weight decay after the application of LAMB update, and this gave us better results. We call this LAMBW"
+            - heading "Training regime" [level=2] [ref=f131e77]
+            - paragraph [ref=f131e78]: We have split the data into 90/10 train/eval, two times with two different. We have used one cycle learning rate for 30 epochs with high weight decay, then dropped weight decay and continued training until eval saturation (~70 more epochs). Then we fine tune 100 epochs for each type to get further improvement (except for *JHN types, as they didn't improve with fine tuning).
+            - paragraph [ref=f131e79]:
+              - text: We have used Stochastic Weight Averaging (
+              - link "https://arxiv.org/abs/1803.05407 (opens in a new tab)" [ref=f131e80] [cursor=pointer]:
+                - /url: https://arxiv.org/abs/1803.05407
+                - text: https://arxiv.org/abs/1803.05407
+              - text: ) of last 25 epoch to get to a better minimum.
+            - paragraph [ref=f131e81]: We then average the predictions of the two training runs for the two splits we had.
+            - heading "What didn't work" [level=2] [ref=f131e82]
+            - paragraph [ref=f131e83]: "Many, many things:"
+            - list [ref=f131e84]:
+              - listitem [ref=f131e85]: RAdam
+              - listitem [ref=f131e86]: combining RAdam and LAMBW
+              - listitem [ref=f131e87]: many different forms of attention mechanisms
+              - listitem [ref=f131e88]: mean log MAE loss, mean MSE loss
+              - listitem [ref=f131e89]:
+                - text: GradNorm for multitask learning for different coupling types
+                - link "https://arxiv.org/abs/1711.02257 (opens in a new tab)" [ref=f131e90] [cursor=pointer]:
+                  - /url: https://arxiv.org/abs/1711.02257
+                  - text: https://arxiv.org/abs/1711.02257
+              - listitem [ref=f131e91]:
+                - text: Multi-Task Learning as Multi-Objective Optimization
+                - link "https://arxiv.org/abs/1810.04650 (opens in a new tab)" [ref=f131e92] [cursor=pointer]:
+                  - /url: https://arxiv.org/abs/1810.04650
+                  - text: https://arxiv.org/abs/1810.04650
+                - text: And many many other things
+            - paragraph [ref=f131e93]:
+              - text: The full package with transformed data, additional data (and all code, which is also included in champs_code.tgz) is 7GB, so we are providing a link
+              - link "https://zenodo.org/record/3406154#.XXpX_ygzabg (opens in a new tab)" [ref=f131e94] [cursor=pointer]:
+                - /url: https://zenodo.org/record/3406154#.XXpX_ygzabg
+                - text: https://zenodo.org/record/3406154#.XXpX_ygzabg
+              - text: instead of uploading directly to Kaggle forum.
+          - generic [ref=f131e95]:
+            - generic [ref=f131e96]:
+              - text: Authors
+              - generic [ref=f131e97]:
+                - link "boysha's profile" [ref=f131e98] [cursor=pointer]:
+                  - /url: /boysha
+                  - generic "boysha" [ref=f131e99]
+                - generic [ref=f131e103]:
+                  - link "boysha" [ref=f131e104] [cursor=pointer]:
+                    - /url: /boysha
+                  - paragraph [ref=f131e105]: boysha
+              - generic [ref=f131e106]:
+                - link "Goran Rakocevic's profile" [ref=f131e107] [cursor=pointer]:
+                  - /url: /grakocevic
+                  - generic "Goran Rakocevic" [ref=f131e108]
+                - generic [ref=f131e112]:
+                  - link "Goran Rakocevic" [ref=f131e113] [cursor=pointer]:
+                    - /url: /grakocevic
+                  - paragraph [ref=f131e114]: grakocevic
+              - generic [ref=f131e115]:
+                - link "Milos Popovic's profile" [ref=f131e116] [cursor=pointer]:
+                  - /url: /milosh
+                  - generic "Milos Popovic" [ref=f131e117]
+                - generic [ref=f131e121]:
+                  - link "Milos Popovic" [ref=f131e122] [cursor=pointer]:
+                    - /url: /milosh
+                  - paragraph [ref=f131e123]: milosh
+              - generic [ref=f131e124]:
+                - link "Luka Stojanovic's profile" [ref=f131e125] [cursor=pointer]:
+                  - /url: /starvingmarvin
+                  - generic "Luka Stojanovic" [ref=f131e126]
+                - generic [ref=f131e130]:
+                  - link "Luka Stojanovic" [ref=f131e131] [cursor=pointer]:
+                    - /url: /starvingmarvin
+                  - paragraph [ref=f131e132]: starvingmarvin
+            - separator [ref=f131e133]
+            - generic [ref=f131e134]:
+              - generic [ref=f131e135]:
+                - button "Upvote" [ref=f131e136] [cursor=pointer]:
+                  - generic [ref=f131e137]: arrow_drop_up
+                - button "39 votes" [ref=f131e138] [cursor=pointer]: "39"
+              - button "Share" [ref=f131e139] [cursor=pointer]
+              - button "Writeup actions" [ref=f131e141] [cursor=pointer]: more_horiz
+        - heading "Project Files" [level=2] [ref=f131e142]
+        - generic [ref=f131e143]:
+          - separator [ref=f131e144]
+          - list [ref=f131e145]:
+            - listitem "Model Summary.pdf List Item" [ref=f131e146]:
+              - generic [ref=f131e147]:
+                - link "Model Summary.pdf" [ref=f131e148] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/612513/14126/Model Summary.pdf
+                  - generic [ref=f131e149]:
+                    - generic [ref=f131e150]: table_chart
+                    - generic [ref=f131e153]: Model Summary.pdf
+                - link "Download Model Summary.pdf" [ref=f131e155] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/612513/14126/Model Summary.pdf
+                  - generic "Download Model Summary.pdf" [ref=f131e156]: get_app
+            - listitem "champs_code.tgz List Item" [ref=f131e157]:
+              - generic [ref=f131e158]:
+                - link "champs_code.tgz" [ref=f131e159] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/612513/14127/champs_code.tgz
+                  - generic [ref=f131e160]:
+                    - generic [ref=f131e161]: table_chart
+                    - generic [ref=f131e164]: champs_code.tgz
+                - link "Download champs_code.tgz" [ref=f131e166] [cursor=pointer]:
+                  - /url: https://storage.googleapis.com/kaggle-forum-message-attachments/612513/14127/champs_code.tgz
+                  - generic "Download champs_code.tgz" [ref=f131e167]: get_app
+          - separator [ref=f131e168]
+        - button "Download All" [ref=f131e169] [cursor=pointer]
+        - heading "Citation" [level=2] [ref=f131e171]
+        - paragraph [ref=f131e172]: "Goran Rakocevic, Milos Popovic, Luka Stojanovic, boysha. #4 Solution [Hyperspatial Engineers]. https://www.kaggle.com/competitions/champs-scalar-coupling/writeups/hyperspatial-engineers-4-solution-hyperspatial-eng. 2019. Kaggle"
+        - separator [ref=f131e173]
+        - generic [ref=f131e174]:
+          - generic [ref=f131e176]:
+            - generic [ref=f131e177]:
+              - generic [aria-hidden] [ref=f131e178]: comment
+              - generic [ref=f131e179]:
+                - heading "7 Comments" [level=2] [ref=f131e180]
+                - link "Go To Appreciation Comments (1 total)" [ref=f131e181] [cursor=pointer]:
+                  - /url: /competitions/champs-scalar-coupling/writeups/hyperspatial-engineers-4-solution-hyperspatial-eng#appreciation
+                  - text: 1 appreciation comment
+            - generic [ref=f131e184]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f131e185] [cursor=pointer]:
+                - generic [ref=f131e186]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f131e188]:
+            - generic [ref=f131e189]:
+              - generic [ref=f131e193]:
+                - link "Michel ML's profile" [ref=f131e194] [cursor=pointer]:
+                  - /url: /michelml
+                  - generic "Michel ML" [ref=f131e195]
+                - generic [ref=f131e201]:
+                  - link [ref=f131e203] [cursor=pointer]:
+                    - /url: /michelml
+                    - heading "Michel ML" [level=3] [ref=f131e204]
+                  - generic [ref=f131e205]:
+                    - paragraph [ref=f131e206]: Posted 7 years ago
+                    - paragraph [ref=f131e208]: · 385th in this Competition
+                - generic [ref=f131e210]:
+                  - generic [ref=f131e211]:
+                    - button "Upvote" [ref=f131e212] [cursor=pointer]:
+                      - generic [ref=f131e213]: arrow_drop_up
+                    - button "1 votes" [ref=f131e214] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f131e215] [cursor=pointer]: more_vert
+                - paragraph [ref=f131e219]:
+                  - text: Thanks so much for sharing
+                  - link "@milosh (opens in a new tab)" [ref=f131e220] [cursor=pointer]:
+                    - /url: /milosh
+                    - text: "@milosh"
+                  - text: "- very interesting. Congrats to you and your teammates"
+                  - link "@grakocevic (opens in a new tab)" [ref=f131e221] [cursor=pointer]:
+                    - /url: /grakocevic
+                    - text: "@grakocevic"
+                  - link "@starvingmarvin (opens in a new tab)" [ref=f131e222] [cursor=pointer]:
+                    - /url: /starvingmarvin
+                    - text: "@starvingmarvin"
+                  - link "@boysha (opens in a new tab)" [ref=f131e223] [cursor=pointer]:
+                    - /url: /boysha
+                    - text: "@boysha"
+                  - text: .
+                - button "Reply" [ref=f131e225] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f131e226]: reply
+              - separator [ref=f131e228]
+            - generic [ref=f131e229]:
+              - generic [ref=f131e233]:
+                - link "CPMP's profile" [ref=f131e234] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f131e235]
+                - generic [ref=f131e241]:
+                  - link [ref=f131e243] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f131e244]
+                  - generic [ref=f131e245]:
+                    - paragraph [ref=f131e246]: Posted 7 years ago
+                    - paragraph [ref=f131e248]: · 7th in this Competition
+                - generic [ref=f131e250]:
+                  - generic [ref=f131e251]:
+                    - button "Upvote" [ref=f131e252] [cursor=pointer]:
+                      - generic [ref=f131e253]: arrow_drop_up
+                    - button "1 votes" [ref=f131e254] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f131e255] [cursor=pointer]: more_vert
+                - generic [ref=f131e258]:
+                  - paragraph [ref=f131e259]: Thanks for sharing, and congrats on the result!
+                  - blockquote [ref=f131e260]:
+                    - paragraph [ref=f131e261]: Another question is why you use 1 kernel size of Conv1D?
+                  - paragraph [ref=f131e262]: I relied on bonds output by openbabel. How much did you gain from this fix? How did you identify mistakes in the first place? Do you have background in chemistry that you used for that?
+                - button "Reply" [ref=f131e264] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f131e265]: reply
+                - generic [ref=f131e272]:
+                  - link "Goran Rakocevic's profile" [ref=f131e273] [cursor=pointer]:
+                    - /url: /grakocevic
+                    - generic "Goran Rakocevic" [ref=f131e274]
+                  - generic [ref=f131e280]:
+                    - link [ref=f131e282] [cursor=pointer]:
+                      - /url: /grakocevic
+                      - heading "Goran Rakocevic" [level=3] [ref=f131e283]
+                    - generic [ref=f131e284]:
+                      - paragraph [ref=f131e285]: Posted 7 years ago
+                      - paragraph [ref=f131e287]: · 4th in this Competition
+                  - generic [ref=f131e289]:
+                    - generic [ref=f131e290]:
+                      - button "Upvote" [ref=f131e291] [cursor=pointer]:
+                        - generic [ref=f131e292]: arrow_drop_up
+                      - button "0 votes" [ref=f131e293] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f131e294] [cursor=pointer]: more_vert
+                  - paragraph [ref=f131e298]: We mostly looked for stuff like N with 2 bonds and no formal charge. Some of these popped up when looking at molecule graphs. No proper chemistry background, but we do work on applying DL to molecules (not in QM context, though).
+                  - button "Reply" [ref=f131e300] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f131e301]: reply
+              - separator [ref=f131e303]
+            - generic [ref=f131e304]:
+              - generic [ref=f131e308]:
+                - link "Kha Vo's profile" [ref=f131e309] [cursor=pointer]:
+                  - /url: /khahuras
+                  - generic "Kha Vo" [ref=f131e310]
+                - generic [ref=f131e316]:
+                  - link [ref=f131e318] [cursor=pointer]:
+                    - /url: /khahuras
+                    - heading "Kha Vo" [level=3] [ref=f131e319]
+                  - generic [ref=f131e320]:
+                    - paragraph [ref=f131e321]: Posted 7 years ago
+                    - paragraph [ref=f131e323]: · 10th in this Competition
+                - generic [ref=f131e325]:
+                  - generic [ref=f131e326]:
+                    - button "Upvote" [ref=f131e327] [cursor=pointer]:
+                      - generic [ref=f131e328]: arrow_drop_up
+                    - button "1 votes" [ref=f131e329] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f131e330] [cursor=pointer]: more_vert
+                - paragraph [ref=f131e334]: Congrats on your great performance during this competition. I like your team name much.
+                - button "Reply" [ref=f131e336] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f131e337]: reply
+              - separator [ref=f131e339]
+            - generic [ref=f131e340]:
+              - generic [ref=f131e344]:
+                - link "Zhenlan's profile" [ref=f131e345] [cursor=pointer]:
+                  - /url: /zhenlanwang
+                  - generic "Zhenlan" [ref=f131e346]
+                - generic [ref=f131e352]:
+                  - link [ref=f131e354] [cursor=pointer]:
+                    - /url: /zhenlanwang
+                    - heading "Zhenlan" [level=3] [ref=f131e355]
+                  - generic [ref=f131e356]:
+                    - paragraph [ref=f131e357]: Posted 7 years ago
+                    - paragraph [ref=f131e359]: · 15th in this Competition
+                - generic [ref=f131e361]:
+                  - generic [ref=f131e362]:
+                    - button "Upvote" [ref=f131e363] [cursor=pointer]:
+                      - generic [ref=f131e364]: arrow_drop_up
+                    - button "0 votes" [ref=f131e365] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f131e366] [cursor=pointer]: more_vert
+                - paragraph [ref=f131e370]: Congratulations and thanks for sharing!!
+                - button "Reply" [ref=f131e372] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f131e373]: reply
+              - separator [ref=f131e375]
+            - generic [ref=f131e376]:
+              - paragraph [ref=f131e382]: This comment has been deleted.
+              - separator [ref=f131e383]
+          - generic [ref=f131e384]:
+            - heading "Appreciation (1)" [level=2] [ref=f131e386]
+            - generic [ref=f131e391]:
+              - link "AMRL's profile" [ref=f131e392] [cursor=pointer]:
+                - /url: /abdulmeral
+                - generic "AMRL" [ref=f131e393]
+              - generic [ref=f131e399]:
+                - link [ref=f131e401] [cursor=pointer]:
+                  - /url: /abdulmeral
+                  - heading "AMRL" [level=3] [ref=f131e402]
+                - paragraph [ref=f131e404]: Posted 7 years ago
+              - generic [ref=f131e406]:
+                - generic [ref=f131e407]:
+                  - button "Upvote" [ref=f131e408] [cursor=pointer]:
+                    - generic [ref=f131e409]: arrow_drop_up
+                  - button "0 votes" [ref=f131e410] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f131e411] [cursor=pointer]: more_vert
+              - paragraph [ref=f131e415]: thanks for sharing
+  - alert [ref=f131e418]

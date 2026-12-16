@@ -1,0 +1,196 @@
+- generic [ref=f148e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f148e3]:
+    - generic [ref=f148e5]:
+      - button "Navigation menu" [ref=f148e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f148e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f148e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f148e14]:
+      - link [ref=f148e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fgoogle-ai-open-images-visual-relationship-track%2Fwriteups%2Ftoshif-4th-place-solution
+        - button "Login" [ref=f148e16]
+      - link [ref=f148e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fgoogle-ai-open-images-visual-relationship-track%2Fwriteups%2Ftoshif-4th-place-solution
+        - button "Sign Up" [ref=f148e19]
+  - main [ref=f148e21]:
+    - generic [ref=f148e23]:
+      - generic [ref=f148e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f148e25]:
+        - link "Learn more" [ref=f148e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f148e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f148e29]:
+      - generic [ref=f148e31]: 4th place solution — Google AI Open Images - Visual Relationship Track
+      - separator [ref=f148e32]
+      - generic [ref=f148e34]:
+        - generic [ref=f148e35]:
+          - heading "4th place solution" [level=1] [ref=f148e36]
+          - generic [ref=f148e37]:
+            - link [ref=f148e38] [cursor=pointer]:
+              - /url: /competitions/google-ai-open-images-visual-relationship-track
+              - paragraph [ref=f148e40]: Google AI Open Images - Visual Relationship Track
+            - paragraph [ref=f148e41]: Solution Writeup · 4th place
+        - separator [ref=f148e43]
+        - generic [ref=f148e44]:
+          - generic [ref=f148e46]:
+            - paragraph [ref=f148e47]: First of all, thank you Google AI and Kaggle team for hosting this great competition. I really enjoyed it and learnt a lot from the impressive dataset.
+            - paragraph [ref=f148e48]: My approach consists of 2 models. The first model is to solve "is" visual relationship. The second is "non-is". I took this way as I wanted to start simple in the beginning and to leverage a model established for the object detection track.
+            - paragraph [ref=f148e49]:
+              - strong [ref=f148e50]: 1. “is” relation
+            - paragraph [ref=f148e51]: The distinct triplets of “is” relation were only 42 therefore I treated each of them as a separate class and trained SSD Resnet50 ( Retinanet ) with the 42 target classes. I chose this model as it was relatively lightweight and it was compatible with GCP TPU.
+            - paragraph [ref=f148e52]:
+              - link "https://github.com/tensorflow/models/blob/master/research/object_detection/samples/configs/ssd_resnet50_v1_fpn_shared_box_predictor_640x640_coco14_sync.config (opens in a new tab)" [ref=f148e53] [cursor=pointer]:
+                - /url: https://github.com/tensorflow/models/blob/master/research/object_detection/samples/configs/ssd_resnet50_v1_fpn_shared_box_predictor_640x640_coco14_sync.config
+                - text: https://github.com/tensorflow/models/blob/master/research/object_detection/samples/configs/ssd_resnet50_v1_fpn_shared_box_predictor_640x640_coco14_sync.config
+            - paragraph [ref=f148e54]: In the given triplet labels challenge-2018-train-vrd.csv, there were 194K “is” relations out of 374K samples. I generated my “is” only model training set based on these triplets for the positive labels, mixing-in 10K images which don’t have any “is” relations as negative labels.
+            - paragraph [ref=f148e55]: This first model gave me 0.09 on LB.
+            - paragraph [ref=f148e56]:
+              - strong [ref=f148e57]: 2. “non-is” relations
+            - paragraph [ref=f148e58]: Next, I moved to “non-is” relations such as “under”, “on”, “holds” etc. I trained another Retinanet with all the 62 target classes just to detect single boxes. This second training set was all the images with challenge-2018-train-vrd-bbox.csv positive labels. Then I calculated the probabilities of possible valid box combinations in each image for the most 100 confident boxes. In other words, for each image, I got the most confident 100 combinations out of 10000 combinations of boxes ( 100 x 100 ). I used this formula to estimate the confidence for each combination C_c.
+            - paragraph [ref=f148e59]: C_c = F_r x sqrt ( C_box1 x C_box2 )
+            - paragraph [ref=f148e60]: Where C_box1 and C_box2 are the confidences for each box given by the box detection model. F_r is the relationship coefficient function for each box1-box2-relation combination. I used GBDT ( LightGBM ) to calculate this coefficient using simple features like box labels, relation label, Euclid distance of boxes, relative distance ( distance divided by sum of total box area ), relative x-y position of box1 to box2, etc.
+            - paragraph [ref=f148e61]: This second model gave me 0.16 on LB.
+            - paragraph [ref=f148e62]:
+              - strong [ref=f148e63]: 3. Ensemble
+            - paragraph [ref=f148e64]: This is just a concatenation of the first and second model outputs. This is simply ok as they detect different types of relations. There shouldn't be any conflict or performance degradation.
+            - paragraph [ref=f148e65]: The result was 0.25 on LB.
+            - paragraph [ref=f148e66]:
+              - strong [ref=f148e67]: Resources
+            - paragraph [ref=f148e68]: I didn't use any external dataset. I used only the given open image v4 dataset and labels. The 500 USD GCP credit was very helpful even though it was quite challenging to manage everything within the GCP credit for this size of dataset. GCP worked great flexibly and it allowed me to do all the work. My local env ( macbook pro ) was just too small for this dataset :) I just feel it’s quite impressive that this quality and size of computer vision dataset is publicly available for ML experiments.
+            - paragraph [ref=f148e69]: Thank you all,
+          - generic [ref=f148e70]:
+            - generic [ref=f148e71]:
+              - text: Author
+              - generic [ref=f148e72]:
+                - link "toshif's profile" [ref=f148e73] [cursor=pointer]:
+                  - /url: /toshif
+                  - generic "toshif" [ref=f148e74]
+                - generic [ref=f148e78]:
+                  - link "toshif" [ref=f148e79] [cursor=pointer]:
+                    - /url: /toshif
+                  - paragraph [ref=f148e80]: toshif
+            - separator [ref=f148e81]
+            - generic [ref=f148e82]:
+              - generic [ref=f148e83]:
+                - button "Upvote" [ref=f148e84] [cursor=pointer]:
+                  - generic [ref=f148e85]: arrow_drop_up
+                - button "22 votes" [ref=f148e86] [cursor=pointer]: "22"
+              - button "Share" [ref=f148e87] [cursor=pointer]
+              - button "Writeup actions" [ref=f148e89] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f148e90]
+        - paragraph [ref=f148e91]: toshif. 4th place solution. https://www.kaggle.com/competitions/google-ai-open-images-visual-relationship-track/writeups/toshif-4th-place-solution. 2018. Kaggle
+        - separator [ref=f148e92]
+        - generic [ref=f148e93]:
+          - generic [ref=f148e95]:
+            - generic [ref=f148e96]:
+              - generic [aria-hidden] [ref=f148e97]: comment
+              - generic [ref=f148e98]:
+                - heading "1 Comment" [level=2] [ref=f148e99]
+                - link "Go To Appreciation Comments (1 total)" [ref=f148e100] [cursor=pointer]:
+                  - /url: /competitions/google-ai-open-images-visual-relationship-track/writeups/toshif-4th-place-solution#appreciation
+                  - text: 1 appreciation comment
+            - generic [ref=f148e103]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f148e104] [cursor=pointer]:
+                - generic [ref=f148e105]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f148e107]:
+            - heading "Appreciation (1)" [level=2] [ref=f148e109]
+            - generic [ref=f148e114]:
+              - link "Eric Vos's profile" [ref=f148e115] [cursor=pointer]:
+                - /url: /a45632
+                - generic "Eric Vos" [ref=f148e116]
+              - generic [ref=f148e122]:
+                - link [ref=f148e124] [cursor=pointer]:
+                  - /url: /a45632
+                  - heading "Eric Vos" [level=3] [ref=f148e125]
+                - generic [ref=f148e126]:
+                  - paragraph [ref=f148e127]: Posted 8 years ago
+                  - paragraph [ref=f148e129]: · 89th in this Competition
+              - generic [ref=f148e131]:
+                - generic [ref=f148e132]:
+                  - button "Upvote" [ref=f148e133] [cursor=pointer]:
+                    - generic [ref=f148e134]: arrow_drop_up
+                  - button "0 votes" [ref=f148e135] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f148e136] [cursor=pointer]: more_vert
+              - paragraph [ref=f148e140]: Great job, Many thanks for sharing
+  - alert [ref=f148e143]

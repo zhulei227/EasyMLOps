@@ -1,0 +1,401 @@
+- generic [ref=f72e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f72e3]:
+    - generic [ref=f72e5]:
+      - button "Navigation menu" [ref=f72e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f72e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f72e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f72e14]:
+      - link [ref=f72e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fwaveform-inversion%2Fwriteups%2Fgreysnow-4th-place-solution-for-the-gwi-competitio
+        - button "Login" [ref=f72e16]
+      - link [ref=f72e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fwaveform-inversion%2Fwriteups%2Fgreysnow-4th-place-solution-for-the-gwi-competitio
+        - button "Sign Up" [ref=f72e19]
+  - main [ref=f72e21]:
+    - generic [ref=f72e23]:
+      - generic [ref=f72e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f72e25]:
+        - link "Learn more" [ref=f72e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f72e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f72e29]:
+      - generic [ref=f72e31]: 4th place solution for the GWI competition — Yale/UNC-CH - Geophysical Waveform Inversion
+      - separator [ref=f72e32]
+      - generic [ref=f72e34]:
+        - generic [ref=f72e35]:
+          - heading "4th place solution for the GWI competition" [level=1] [ref=f72e36]
+          - generic [ref=f72e37]:
+            - link [ref=f72e38] [cursor=pointer]:
+              - /url: /competitions/waveform-inversion
+              - paragraph [ref=f72e40]: Yale/UNC-CH - Geophysical Waveform Inversion
+            - paragraph [ref=f72e41]: Solution Writeup · 4th place · Jul 9, 2025
+        - separator [ref=f72e43]
+        - generic [ref=f72e44]:
+          - generic [ref=f72e46]:
+            - paragraph [ref=f72e47]: It was a great competition. Many thanks to the Kaggle staff, the hosts, and all the active discussion and code section participants.
+            - heading "Context section" [level=2] [ref=f72e48]
+            - paragraph [ref=f72e49]:
+              - link "Business context (opens in a new tab)" [ref=f72e50] [cursor=pointer]:
+                - /url: https://www.kaggle.com/competitions/waveform-inversion
+                - text: Business context
+              - text: .
+              - link "Data context (opens in a new tab)" [ref=f72e51] [cursor=pointer]:
+                - /url: https://www.kaggle.com/competitions/waveform-inversion/data
+                - text: Data context
+              - text: .
+            - heading "1. Overview of the Approach" [level=2] [ref=f72e52]
+            - paragraph [ref=f72e53]: I generated a lot of additional data (probably more than 10M samples- at some point, I stopped counting). Then I trained a ~100M parameters custom ViT+2D conv model for ~3 weeks. Then I added a bit of postprocessing for the final 0.01 bump.
+            - heading "1.1. Data generation" [level=3] [ref=f72e54]
+            - paragraph [ref=f72e55]: I implemented Python vel-to-seis on GPU and could generate ~13k samples per hour on T4. Then I generated for many hours on Kaggle GPU (60 hours in a week is sweet!) and colab. It's really slow compared to other top solutions, tho. At first, I generated very heavily augmented data (cut-mix between all families+scaling+shifting, etc.). I started to train my model with this, then during the training, I refined my data generation by implementing the host method from the paper for generating CurveVel and CurveFault. I could not get the same CurveFault, but I was close. For Style, I just used cutmix between samples from the same style family. I downcast the seis to 5*288*70 and saved as bfloat16.
+            - heading "1.2. model" [level=3] [ref=f72e56]
+            - paragraph [ref=f72e57]: If you are familiar with my LEAP solution, it's very similar- interlaced layers of transformers and 2D conv block (it helps a lot with convergence due to bias!). The input was casted 288*70*5 -> 18*18*384 patches, then passed through 28 blocks of 2Dconv+transformer, then casted back 18*18*384 -> 70*70*1. Optimizar was AdamW with a half-cosine lr scheduler, starting from a max lr of 1e-3.
+            - heading "1.3. Loss" [level=3] [ref=f72e58]
+            - paragraph [ref=f72e59]: "MAE+confidence Loss (confidence Loss : MAE(confidence, MAE(targets, preds)))."
+            - heading "1.4 Post-processing" [level=3] [ref=f72e60]
+            - paragraph [ref=f72e61]: It was a small bump in the last day (only 0.01!), but the difference between 5th and 4th place. But it can be ignored in the big picture.
+            - heading "1.4.1" [level=4] [ref=f72e62]
+            - paragraph [ref=f72e63]: Clipped predictions between 1500 and 4500- very very minor.
+            - heading "1.4.2." [level=4] [ref=f72e64]
+            - paragraph [ref=f72e65]: I trained a classifier on the prediction. It was a very good classifier. Then, for all families except Style A+B, I rounded to int. This, together with clipping, was 0.03 in val.
+            - heading "1.4.3" [level=4] [ref=f72e66]
+            - paragraph [ref=f72e67]: Again, for all families except style, for each sample I found grouped values and changed the values of each group to the most prominent one within the group (basically binned the predictions since those families had only a small number of values in vel maps- I call it 'restoring bias'). This was 0.1 in val.
+            - heading "2. Details of the submission" [level=2] [ref=f72e68]
+            - heading "2.1. Ensembling." [level=3] [ref=f72e69]
+            - paragraph [ref=f72e70]: At first, I started training a large model with horizontal flip augmentation + TTA. Then I realised, I can cheaply generate exact flipped samples by only recalculating the central seis out of 5- the rest are flip-identical. But for the middle, the source has one pixel shift after flipping. Training on exact flipping was better than flip-augmenting, so I continued my training with two versions- one with no flipping and the second with everything flipped (to use the flip-augmentation data the model already learned). I ensembled these two models for 8.7 LB. In the last week, I noticed the models were a bit weaker on Style B- during training, I focused more on Curve families. So I decided to train an additional, third model in the last week, focused on Style- it was a success and achieved a bump of 2 for StyleB. Then I ensembled it with the other two, using the classifier model for calculating different weights for each family based on my validation split (10K samples in total, 1K for each family). This gave me another 0.1 bump to 0.86 (and the final 0.1 was from post processing, as I mentioned). Also, I ensembled several checkpoints for each model (about 10 checkpints give or take).
+            - heading "2.2 Hardware" [level=3] [ref=f72e71]
+            - paragraph [ref=f72e72]: I used Kaggle and Colab T4 for data generation and TPU for training. Spent about 400$ in total on colab credits.
+            - heading "3. Sources" [level=2] [ref=f72e73]
+            - paragraph [ref=f72e74]:
+              - link "MaxViT implementation in tensorflow (opens in a new tab)" [ref=f72e75] [cursor=pointer]:
+                - /url: https://github.com/tensorflow/models/tree/f007603b50b4db38907594a156994a4e983d2d31/official/projects/maxvit
+                - text: MaxViT implementation in tensorflow
+              - text: "- I based my 2D conv block on their implementation with minor modifications."
+            - heading "Code" [level=2] [ref=f72e76]
+            - paragraph [ref=f72e77]:
+              - link "Here (opens in a new tab)" [ref=f72e78] [cursor=pointer]:
+                - /url: https://github.com/shlomoron/GWI-solution
+                - text: Here
+              - text: .
+          - generic [ref=f72e79]:
+            - generic [ref=f72e80]:
+              - text: Author
+              - generic [ref=f72e81]:
+                - link "greySnow's profile" [ref=f72e82] [cursor=pointer]:
+                  - /url: /shlomoron
+                  - generic "greySnow" [ref=f72e83]
+                - generic [ref=f72e87]:
+                  - link "greySnow" [ref=f72e88] [cursor=pointer]:
+                    - /url: /shlomoron
+                  - paragraph [ref=f72e89]: shlomoron
+            - separator [ref=f72e90]
+            - generic [ref=f72e91]:
+              - generic [ref=f72e92]:
+                - button "Upvote" [ref=f72e93] [cursor=pointer]:
+                  - generic [ref=f72e94]: arrow_drop_up
+                - button "42 votes" [ref=f72e95] [cursor=pointer]: "42"
+              - button "Share" [ref=f72e96] [cursor=pointer]
+              - button "Writeup actions" [ref=f72e98] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f72e99]
+        - paragraph [ref=f72e100]: greySnow. 4th place solution for the GWI competition . https://www.kaggle.com/competitions/waveform-inversion/writeups/greysnow-4th-place-solution-for-the-gwi-competitio. 2025. Kaggle
+        - separator [ref=f72e101]
+        - generic [ref=f72e102]:
+          - generic [ref=f72e104]:
+            - generic [ref=f72e105]:
+              - generic [aria-hidden] [ref=f72e106]: comment
+              - heading "7 Comments" [level=2] [ref=f72e108]
+            - generic [ref=f72e111]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f72e112] [cursor=pointer]:
+                - generic [ref=f72e113]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f72e115]:
+            - generic [ref=f72e116]:
+              - generic [ref=f72e120]:
+                - link "hyd's profile" [ref=f72e121] [cursor=pointer]:
+                  - /url: /hydantess
+                  - generic "hyd" [ref=f72e122]
+                - generic [ref=f72e128]:
+                  - link [ref=f72e130] [cursor=pointer]:
+                    - /url: /hydantess
+                    - heading "hyd" [level=3] [ref=f72e131]
+                  - generic [ref=f72e132]:
+                    - paragraph [ref=f72e133]: Posted a year ago
+                    - paragraph [ref=f72e135]: · 6th in this Competition
+                - generic [ref=f72e137]:
+                  - generic [ref=f72e138]:
+                    - button "Upvote" [ref=f72e139] [cursor=pointer]:
+                      - generic [ref=f72e140]: arrow_drop_up
+                    - button "1 votes" [ref=f72e141] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f72e142] [cursor=pointer]: more_vert
+                - paragraph [ref=f72e146]: It only cost $400—such a great deal! A few years ago, I also rented cards on Chinese platforms to compete in Kaggle Back then, I had to rely on sampling and accelerated experiments to save money. For you to make it to the top 4 in this comp with just $400 is truly impressive!
+                - generic [ref=f72e147]:
+                  - button "Reply" [ref=f72e148] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f72e149]: reply
+                  - generic [ref=f72e153]:
+                    - img "thankYou" [ref=f72e155]
+                    - generic [ref=f72e156]: "1"
+                - generic [ref=f72e162]:
+                  - link "greySnow's profile" [ref=f72e163] [cursor=pointer]:
+                    - /url: /shlomoron
+                    - generic "greySnow" [ref=f72e164]
+                  - generic [ref=f72e170]:
+                    - generic [ref=f72e171]:
+                      - link [ref=f72e172] [cursor=pointer]:
+                        - /url: /shlomoron
+                        - heading "greySnow" [level=3] [ref=f72e173]
+                      - paragraph [ref=f72e176]: Topic Author
+                    - generic [ref=f72e177]:
+                      - paragraph [ref=f72e178]: Posted a year ago
+                      - paragraph [ref=f72e180]: · 4th in this Competition
+                  - generic [ref=f72e182]:
+                    - generic [ref=f72e183]:
+                      - button "Upvote" [ref=f72e184] [cursor=pointer]:
+                        - generic [ref=f72e185]: arrow_drop_up
+                      - button "0 votes" [ref=f72e186] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f72e187] [cursor=pointer]: more_vert
+                  - paragraph [ref=f72e191]: Still, the competition I paid most for compute by a very large margin! Also, I was not so cheap compared to the other top 5, maybe a little bit cheaper, but not by order of magnitude.
+                  - button "Reply" [ref=f72e193] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f72e194]: reply
+                  - generic [ref=f72e196]:
+                    - generic [ref=f72e201]:
+                      - link "hyd's profile" [ref=f72e202] [cursor=pointer]:
+                        - /url: /hydantess
+                        - generic "hyd" [ref=f72e203]
+                      - generic [ref=f72e209]:
+                        - link [ref=f72e211] [cursor=pointer]:
+                          - /url: /hydantess
+                          - heading "hyd" [level=3] [ref=f72e212]
+                        - generic [ref=f72e213]:
+                          - paragraph [ref=f72e214]: Posted a year ago
+                          - paragraph [ref=f72e216]: · 6th in this Competition
+                      - generic [ref=f72e218]:
+                        - generic [ref=f72e219]:
+                          - button "Upvote" [ref=f72e220] [cursor=pointer]:
+                            - generic [ref=f72e221]: arrow_drop_up
+                          - button "0 votes" [ref=f72e222] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f72e223] [cursor=pointer]: more_vert
+                      - paragraph [ref=f72e227]: In the end, I trained two models on 8*4090 GPUs for 13-14 days, plus earlier experiments—probably cost me almost $1,000 in total!
+                      - button "Reply" [ref=f72e229] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f72e230]: reply
+                    - generic [ref=f72e236]:
+                      - link "greySnow's profile" [ref=f72e237] [cursor=pointer]:
+                        - /url: /shlomoron
+                        - generic "greySnow" [ref=f72e238]
+                      - generic [ref=f72e244]:
+                        - generic [ref=f72e245]:
+                          - link [ref=f72e246] [cursor=pointer]:
+                            - /url: /shlomoron
+                            - heading "greySnow" [level=3] [ref=f72e247]
+                          - paragraph [ref=f72e250]: Topic Author
+                        - generic [ref=f72e251]:
+                          - paragraph [ref=f72e252]: Posted a year ago
+                          - paragraph [ref=f72e254]: · 4th in this Competition
+                      - generic [ref=f72e256]:
+                        - generic [ref=f72e257]:
+                          - button "Upvote" [ref=f72e258] [cursor=pointer]:
+                            - generic [ref=f72e259]: arrow_drop_up
+                          - button "2 votes" [ref=f72e260] [cursor=pointer]: "2"
+                        - button "More Options for this Comment" [ref=f72e261] [cursor=pointer]: more_vert
+                      - paragraph [ref=f72e265]: Damn you are rich! 😱
+                      - generic [ref=f72e266]:
+                        - button "Reply" [ref=f72e267] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f72e268]: reply
+                        - generic [ref=f72e272]:
+                          - img "funny" [ref=f72e274]
+                          - generic [ref=f72e275]: "3"
+              - separator [ref=f72e276]
+            - generic [ref=f72e277]:
+              - generic [ref=f72e281]:
+                - link "Leon's profile" [ref=f72e282] [cursor=pointer]:
+                  - /url: /zzy990106
+                  - generic "Leon" [ref=f72e283]
+                - generic [ref=f72e289]:
+                  - link [ref=f72e291] [cursor=pointer]:
+                    - /url: /zzy990106
+                    - heading "Leon" [level=3] [ref=f72e292]
+                  - paragraph [ref=f72e294]: Posted a year ago
+                - generic [ref=f72e296]:
+                  - generic [ref=f72e297]:
+                    - button "Upvote" [ref=f72e298] [cursor=pointer]:
+                      - generic [ref=f72e299]: arrow_drop_up
+                    - button "0 votes" [ref=f72e300] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f72e301] [cursor=pointer]: more_vert
+                - paragraph [ref=f72e305]: It’s nice to see confidence loss again. How much it improves your score?
+                - button "Reply" [ref=f72e307] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f72e308]: reply
+                - generic [ref=f72e315]:
+                  - link "greySnow's profile" [ref=f72e316] [cursor=pointer]:
+                    - /url: /shlomoron
+                    - generic "greySnow" [ref=f72e317]
+                  - generic [ref=f72e323]:
+                    - generic [ref=f72e324]:
+                      - link [ref=f72e325] [cursor=pointer]:
+                        - /url: /shlomoron
+                        - heading "greySnow" [level=3] [ref=f72e326]
+                      - paragraph [ref=f72e329]: Topic Author
+                    - generic [ref=f72e330]:
+                      - paragraph [ref=f72e331]: Posted a year ago
+                      - paragraph [ref=f72e333]: · 4th in this Competition
+                  - generic [ref=f72e335]:
+                    - generic [ref=f72e336]:
+                      - button "Upvote" [ref=f72e337] [cursor=pointer]:
+                        - generic [ref=f72e338]: arrow_drop_up
+                      - button "1 votes" [ref=f72e339] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f72e340] [cursor=pointer]: more_vert
+                  - paragraph [ref=f72e344]: It improved my val on full dataset (without additional generated data) 28.37 -> 27.72
+                  - button "Reply" [ref=f72e346] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f72e347]: reply
+              - separator [ref=f72e349]
+            - generic [ref=f72e350]:
+              - generic [ref=f72e354]:
+                - link "Lei Wang's profile" [ref=f72e355] [cursor=pointer]:
+                  - /url: /cherylwang
+                  - generic "Lei Wang" [ref=f72e356]
+                - generic [ref=f72e362]:
+                  - link [ref=f72e364] [cursor=pointer]:
+                    - /url: /cherylwang
+                    - heading "Lei Wang" [level=3] [ref=f72e365]
+                  - generic [ref=f72e366]:
+                    - paragraph [ref=f72e367]: Posted a year ago
+                    - paragraph [ref=f72e369]: · 732nd in this Competition
+                - generic [ref=f72e371]:
+                  - generic [ref=f72e372]:
+                    - button "Upvote" [ref=f72e373] [cursor=pointer]:
+                      - generic [ref=f72e374]: arrow_drop_up
+                    - button "0 votes" [ref=f72e375] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f72e376] [cursor=pointer]: more_vert
+                - paragraph [ref=f72e380]: Thanks for sharing. Can't wait to learn from your code:)
+                - generic [ref=f72e381]:
+                  - button "Reply" [ref=f72e382] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f72e383]: reply
+                  - generic [ref=f72e387]:
+                    - img "thankYou" [ref=f72e389]
+                    - generic [ref=f72e390]: "1"
+              - separator [ref=f72e391]
+            - generic [ref=f72e396]:
+              - link "snehal's profile" [ref=f72e397] [cursor=pointer]:
+                - /url: /snehalverma10
+                - generic "snehal" [ref=f72e398]
+              - generic [ref=f72e404]:
+                - link [ref=f72e406] [cursor=pointer]:
+                  - /url: /snehalverma10
+                  - heading "snehal" [level=3] [ref=f72e407]
+                - generic [ref=f72e408]:
+                  - paragraph [ref=f72e409]: Posted a year ago
+                  - paragraph [ref=f72e411]: · 953rd in this Competition
+              - generic [ref=f72e413]:
+                - generic [ref=f72e414]:
+                  - button "Upvote" [ref=f72e415] [cursor=pointer]:
+                    - generic [ref=f72e416]: arrow_drop_up
+                  - button "0 votes" [ref=f72e417] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f72e418] [cursor=pointer]: more_vert
+              - paragraph [ref=f72e422]: Congrats and thanks for sharing your solution! I thought colab has limits on runtime, how did you train for 3 weeks? Does the pro+ version have unlimited runtime as long as you have compute units?
+              - button "Reply" [ref=f72e424] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f72e425]: reply
+              - generic [ref=f72e432]:
+                - link "greySnow's profile" [ref=f72e433] [cursor=pointer]:
+                  - /url: /shlomoron
+                  - generic "greySnow" [ref=f72e434]
+                - generic [ref=f72e440]:
+                  - generic [ref=f72e441]:
+                    - link [ref=f72e442] [cursor=pointer]:
+                      - /url: /shlomoron
+                      - heading "greySnow" [level=3] [ref=f72e443]
+                    - paragraph [ref=f72e446]: Topic Author
+                  - generic [ref=f72e447]:
+                    - paragraph [ref=f72e448]: Posted a year ago
+                    - paragraph [ref=f72e450]: · 4th in this Competition
+                - generic [ref=f72e452]:
+                  - generic [ref=f72e453]:
+                    - button "Upvote" [ref=f72e454] [cursor=pointer]:
+                      - generic [ref=f72e455]: arrow_drop_up
+                    - button "4 votes" [ref=f72e456] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f72e457] [cursor=pointer]: more_vert
+                - paragraph [ref=f72e461]: I train for 15 hours or so, save Checkpoint, then load it in notebook that continue the train
+                - generic [ref=f72e462]:
+                  - button "Reply" [ref=f72e463] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f72e464]: reply
+                  - generic [ref=f72e468]:
+                    - img "kaggle" [ref=f72e470]
+                    - generic [ref=f72e471]: "1"
+  - alert [ref=f72e474]

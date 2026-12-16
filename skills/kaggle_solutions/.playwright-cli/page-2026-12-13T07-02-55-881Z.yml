@@ -1,0 +1,362 @@
+- generic [ref=f84e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f84e3]:
+    - generic [ref=f84e5]:
+      - button "Navigation menu" [ref=f84e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f84e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f84e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f84e14]:
+      - link [ref=f84e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fequity-post-HCT-survival-predictions%2Fwriteups%2Fherra-huu-4th-place-factorized-modelling-approach
+        - button "Login" [ref=f84e16]
+      - link [ref=f84e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fequity-post-HCT-survival-predictions%2Fwriteups%2Fherra-huu-4th-place-factorized-modelling-approach
+        - button "Sign Up" [ref=f84e19]
+  - main [ref=f84e21]:
+    - generic [ref=f84e23]:
+      - generic [ref=f84e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f84e25]:
+        - link "Learn more" [ref=f84e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f84e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f84e29]:
+      - generic [ref=f84e31]: "4th place: Factorized modelling approach — CIBMTR - Equity in post-HCT Survival Predictions"
+      - separator [ref=f84e32]
+      - generic [ref=f84e34]:
+        - generic [ref=f84e35]:
+          - 'heading "4th place: Factorized modelling approach" [level=1] [ref=f84e36]'
+          - generic [ref=f84e37]:
+            - link [ref=f84e38] [cursor=pointer]:
+              - /url: /competitions/equity-post-HCT-survival-predictions
+              - paragraph [ref=f84e40]: CIBMTR - Equity in post-HCT Survival Predictions
+            - paragraph [ref=f84e41]: Solution Writeup · 4th place · Mar 15, 2025
+        - separator [ref=f84e43]
+        - generic [ref=f84e44]:
+          - generic [ref=f84e46]:
+            - paragraph [ref=f84e47]:
+              - text: "Full model* code:"
+              - link "https://www.kaggle.com/code/herrahuu/4th-place-solution (opens in a new tab)" [ref=f84e48] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/herrahuu/4th-place-solution
+                - text: https://www.kaggle.com/code/herrahuu/4th-place-solution
+              - text: "Private score: 0.69936, Public score: 0.69724, total runtime: 4h *this version also includes LightGBM model not mentioned below, but impact is minimal in ensemble"
+            - paragraph [ref=f84e49]: "For comparison solo model scores (without bagging): CatBoost: 0.69784, 0.69500, 30min XGBoost: 0.69765, 0.69538, 5min TabM: 0.69636, 0.69383, 6min LightGBM: 0.69793, 0.69516, 5min"
+            - paragraph [ref=f84e50]: ~~~~
+            - paragraph [ref=f84e51]: It was fun to make a small comeback to Kaggle after a long break. Especially given this nice "old school" competition, not too big & tabular dataset. Below is a short summary of my solution.
+            - heading "Introduction" [level=2] [ref=f84e52]
+            - paragraph [ref=f84e53]: "The goal of this competition was to rank patients based on their risk scores for allogeneic HCT transplantation events. As a first step it's useful to think what a perfect solution would look like. In this case that would be:"
+            - list [ref=f84e54]:
+              - listitem [ref=f84e55]: all patients with no event (efs=0) should be at the bottom of the list (no order defined between them)
+              - listitem [ref=f84e56]: for efs = 1, patients are ordered by the event times
+            - paragraph [ref=f84e57]: Clearly this ranking problem is non-differentiable, especially as the 1) introduces step function like behavior for the desired ranks. One common way to handle this type of problems is to introduce some sort of soft/smoothed version of the original task. However, in my experience, such approaches tend to make things unstable during training, or just don't really match to the original problem that well if smoothed too much.
+            - paragraph [ref=f84e58]: "So instead, my main idea for the competition was to follow the steps 1-2) directly and divide the problem into two parts:"
+            - list [ref=f84e59]:
+              - listitem [ref=f84e60]: predict the probability of the event
+              - listitem [ref=f84e61]: predict the expected ranking position among patients with events
+            - paragraph [ref=f84e62]: Finally, given these two predictions, we can calculate the expected ranking position as a risk score.
+            - heading "Model formulation:" [level=2] [ref=f84e63]
+            - code [ref=f84e65]: "risk_score = P(event = 0)*(s0_group/2) + P(event = 1)*(s0_group + (1-s0_group)*E[rank% | event = 1]) , where s0_group = sum_{race_group = group} P(event = 0) / N_group"
+            - heading "P(event):" [level=3] [ref=f84e66]
+            - list [ref=f84e67]:
+              - listitem [ref=f84e68]: binary classification for efs events
+              - listitem [ref=f84e69]: censored data points are treated as a partial observations
+              - listitem [ref=f84e70]: weights for those data points are calculated as cumulative densities given by Kaplan-Meier estimator and scaled to (0,1) range.
+            - heading "E[rank% | event = 1]:" [level=3] [ref=f84e71]
+            - list [ref=f84e72]:
+              - listitem [ref=f84e73]: conditional regression model to predict time based rankings for data points where event did happen
+              - listitem [ref=f84e74]: the model is trained using only data points which have efs = 1
+              - listitem [ref=f84e75]: target is rank% = rank(-time)/N.
+              - listitem [ref=f84e76]: so, target values are between 0 and 1, 0 = longest time and 1 = shortest
+              - listitem [ref=f84e77]: "with all algorithms, I'm using target transformation of the form: inverse_normal_cdf(rank%) \"z-score\", and then predictions are transformed back to percentages by normal_cdf(pred)"
+            - heading "Algorithms:" [level=2] [ref=f84e78]
+            - paragraph [ref=f84e79]: "For both of these tasks, three different models are implemented using the following packages/algorithms:"
+            - list [ref=f84e80]:
+              - listitem [ref=f84e81]: TabM
+              - listitem [ref=f84e82]: CatBoost
+              - listitem [ref=f84e83]: XGBoost
+            - paragraph [ref=f84e84]: So, in total six models are trained. First their predictions are merged by just calculating weighted sums (separately for both time and event using different weights), and then finally risk scores are calculated by the the formula given above.
+          - generic [ref=f84e85]:
+            - generic [ref=f84e86]:
+              - text: Author
+              - generic [ref=f84e87]:
+                - link "Herra Huu's profile" [ref=f84e88] [cursor=pointer]:
+                  - /url: /herrahuu
+                  - generic "Herra Huu" [ref=f84e89]
+                - generic [ref=f84e93]:
+                  - link "Herra Huu" [ref=f84e94] [cursor=pointer]:
+                    - /url: /herrahuu
+                  - paragraph [ref=f84e95]: herrahuu
+            - separator [ref=f84e96]
+            - generic [ref=f84e97]:
+              - generic [ref=f84e98]:
+                - button "Upvote" [ref=f84e99] [cursor=pointer]:
+                  - generic [ref=f84e100]: arrow_drop_up
+                - button "52 votes" [ref=f84e101] [cursor=pointer]: "52"
+              - button "Share" [ref=f84e102] [cursor=pointer]
+              - button "Writeup actions" [ref=f84e104] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f84e105]
+        - paragraph [ref=f84e106]: "Herra Huu. 4th place: Factorized modelling approach. https://www.kaggle.com/competitions/equity-post-HCT-survival-predictions/writeups/herra-huu-4th-place-factorized-modelling-approach. 2025. Kaggle"
+        - separator [ref=f84e107]
+        - generic [ref=f84e110]:
+          - img "thankYou" [ref=f84e112]
+          - generic [ref=f84e113]: "1"
+        - separator [ref=f84e114]
+        - generic [ref=f84e115]:
+          - generic [ref=f84e117]:
+            - generic [ref=f84e118]:
+              - generic [aria-hidden] [ref=f84e119]: comment
+              - heading "8 Comments" [level=2] [ref=f84e121]
+            - generic [ref=f84e124]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f84e125] [cursor=pointer]:
+                - generic [ref=f84e126]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f84e128]:
+            - generic [ref=f84e129]:
+              - generic [ref=f84e133]:
+                - link "MJeremy's profile" [ref=f84e134] [cursor=pointer]:
+                  - /url: /zhangyue199
+                  - generic "MJeremy" [ref=f84e135]
+                - generic [ref=f84e141]:
+                  - link [ref=f84e143] [cursor=pointer]:
+                    - /url: /zhangyue199
+                    - heading "MJeremy" [level=3] [ref=f84e144]
+                  - generic [ref=f84e145]:
+                    - paragraph [ref=f84e146]: Posted 2 years ago
+                    - paragraph [ref=f84e148]: · 306th in this Competition
+                - generic [ref=f84e150]:
+                  - generic [ref=f84e151]:
+                    - button "Upvote" [ref=f84e152] [cursor=pointer]:
+                      - generic [ref=f84e153]: arrow_drop_up
+                    - button "1 votes" [ref=f84e154] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f84e155] [cursor=pointer]: more_vert
+                - generic [ref=f84e158]:
+                  - paragraph [ref=f84e159]: hi thanks for sharing. But I got quite confused at the risk score formulae, I feel mathematically the
+                  - code [ref=f84e161]: risk_score = P(event) * P(rank | event)
+                  - paragraph [ref=f84e162]: How did you come up with the s0_group / 2 and also the additions of the formulae?
+                - button "Reply" [ref=f84e164] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f84e165]: reply
+                - generic [ref=f84e172]:
+                  - link "Herra Huu's profile" [ref=f84e173] [cursor=pointer]:
+                    - /url: /herrahuu
+                    - generic "Herra Huu" [ref=f84e174]
+                  - generic [ref=f84e180]:
+                    - generic [ref=f84e181]:
+                      - link [ref=f84e182] [cursor=pointer]:
+                        - /url: /herrahuu
+                        - heading "Herra Huu" [level=3] [ref=f84e183]
+                      - paragraph [ref=f84e186]: Topic Author
+                    - generic [ref=f84e187]:
+                      - paragraph [ref=f84e188]: Posted 2 years ago
+                      - paragraph [ref=f84e190]: · 4th in this Competition
+                  - generic [ref=f84e192]:
+                    - generic [ref=f84e193]:
+                      - button "Upvote" [ref=f84e194] [cursor=pointer]:
+                        - generic [ref=f84e195]: arrow_drop_up
+                      - button "1 votes" [ref=f84e196] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f84e197] [cursor=pointer]: more_vert
+                  - generic [ref=f84e200]:
+                    - paragraph [ref=f84e201]: Your formula would represents the joint probability distribution rather than the expected value.
+                    - paragraph [ref=f84e202]:
+                      - text: To build intuition around the original formulation, consider that we would like to emulate the function scipy.rankdata(data, method='average') (
+                      - link "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rankdata.html (opens in a new tab)" [ref=f84e203] [cursor=pointer]:
+                        - /url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rankdata.html
+                        - text: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rankdata.html
+                      - text: ). In that context, the term s0_group/2 corresponds to the contribution of the parameter method='average'.
+                  - button "Reply" [ref=f84e205] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f84e206]: reply
+              - separator [ref=f84e208]
+            - generic [ref=f84e209]:
+              - generic [ref=f84e213]:
+                - link "Aleksandr Larko's profile" [ref=f84e214] [cursor=pointer]:
+                  - /url: /alexxanderlarko
+                  - generic "Aleksandr Larko" [ref=f84e215]
+                - generic [ref=f84e221]:
+                  - link [ref=f84e223] [cursor=pointer]:
+                    - /url: /alexxanderlarko
+                    - heading "Aleksandr Larko" [level=3] [ref=f84e224]
+                  - generic [ref=f84e225]:
+                    - paragraph [ref=f84e226]: Posted 2 years ago
+                    - paragraph [ref=f84e228]: · 19th in this Competition
+                - generic [ref=f84e230]:
+                  - generic [ref=f84e231]:
+                    - button "Upvote" [ref=f84e232] [cursor=pointer]:
+                      - generic [ref=f84e233]: arrow_drop_up
+                    - button "1 votes" [ref=f84e234] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f84e235] [cursor=pointer]: more_vert
+                - paragraph [ref=f84e239]: This is awesome , good job! Congratulations！
+                - button "Reply" [ref=f84e241] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f84e242]: reply
+              - separator [ref=f84e244]
+            - generic [ref=f84e245]:
+              - generic [ref=f84e249]:
+                - link "Robert Hatch's profile" [ref=f84e250] [cursor=pointer]:
+                  - /url: /roberthatch
+                  - generic "Robert Hatch" [ref=f84e251]
+                  - generic [aria-hidden] [ref=f84e256]: emoji_people
+                - generic [ref=f84e259]:
+                  - link [ref=f84e261] [cursor=pointer]:
+                    - /url: /roberthatch
+                    - heading "Robert Hatch" [level=3] [ref=f84e262]
+                  - generic [ref=f84e263]:
+                    - paragraph [ref=f84e264]: Posted 2 years ago
+                    - paragraph [ref=f84e266]: · 5th in this Competition
+                - generic [ref=f84e268]:
+                  - generic [ref=f84e269]:
+                    - button "Upvote" [ref=f84e270] [cursor=pointer]:
+                      - generic [ref=f84e271]: arrow_drop_up
+                    - button "0 votes" [ref=f84e272] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f84e273] [cursor=pointer]: more_vert
+                - paragraph [ref=f84e277]: I notice you did training on full train data. How did you tune hyperparameters for each model and ensemble weights for the final predictions? Using normal CV methods and later retrain on full with tuned params and weights?
+                - button "Reply" [ref=f84e279] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f84e280]: reply
+                - generic [ref=f84e287]:
+                  - link "Herra Huu's profile" [ref=f84e288] [cursor=pointer]:
+                    - /url: /herrahuu
+                    - generic "Herra Huu" [ref=f84e289]
+                  - generic [ref=f84e295]:
+                    - generic [ref=f84e296]:
+                      - link [ref=f84e297] [cursor=pointer]:
+                        - /url: /herrahuu
+                        - heading "Herra Huu" [level=3] [ref=f84e298]
+                      - paragraph [ref=f84e301]: Topic Author
+                    - generic [ref=f84e302]:
+                      - paragraph [ref=f84e303]: Posted 2 years ago
+                      - paragraph [ref=f84e305]: · 4th in this Competition
+                  - generic [ref=f84e307]:
+                    - generic [ref=f84e308]:
+                      - button "Upvote" [ref=f84e309] [cursor=pointer]:
+                        - generic [ref=f84e310]: arrow_drop_up
+                      - button "1 votes" [ref=f84e311] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f84e312] [cursor=pointer]: more_vert
+                  - paragraph [ref=f84e316]: Yeah, exactly that for both hyperparameters&ensemble weights.
+                  - button "Reply" [ref=f84e318] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f84e319]: reply
+              - separator [ref=f84e321]
+            - generic [ref=f84e322]:
+              - generic [ref=f84e326]:
+                - link "Robert Hatch's profile" [ref=f84e327] [cursor=pointer]:
+                  - /url: /roberthatch
+                  - generic "Robert Hatch" [ref=f84e328]
+                  - generic [aria-hidden] [ref=f84e333]: emoji_people
+                - generic [ref=f84e336]:
+                  - link [ref=f84e338] [cursor=pointer]:
+                    - /url: /roberthatch
+                    - heading "Robert Hatch" [level=3] [ref=f84e339]
+                  - generic [ref=f84e340]:
+                    - paragraph [ref=f84e341]: Posted 2 years ago
+                    - paragraph [ref=f84e343]: · 5th in this Competition
+                - generic [ref=f84e345]:
+                  - generic [ref=f84e346]:
+                    - button "Upvote" [ref=f84e347] [cursor=pointer]:
+                      - generic [ref=f84e348]: arrow_drop_up
+                    - button "0 votes" [ref=f84e349] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f84e350] [cursor=pointer]: more_vert
+                - generic [ref=f84e353]:
+                  - paragraph [ref=f84e354]: Nice, that's basically exactly what I did as well for 5th! Congrats!
+                  - paragraph [ref=f84e355]: I did go ahead and use a million models, and blend in predictions from an ensemble of 'normal' risk score predictions. And I post-processed for a really nice boost… but the core was the same formula basis.
+                - button "Reply" [ref=f84e357] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f84e358]: reply
+              - separator [ref=f84e360]
+            - generic [ref=f84e361]:
+              - generic [ref=f84e365]:
+                - link "SCRIPTCHEF's profile" [ref=f84e366] [cursor=pointer]:
+                  - /url: /noodl35
+                  - generic "SCRIPTCHEF" [ref=f84e367]
+                - generic [ref=f84e373]:
+                  - link [ref=f84e375] [cursor=pointer]:
+                    - /url: /noodl35
+                    - heading "SCRIPTCHEF" [level=3] [ref=f84e376]
+                  - generic [ref=f84e377]:
+                    - paragraph [ref=f84e378]: Posted 2 years ago
+                    - paragraph [ref=f84e380]: · 150th in this Competition
+                - generic [ref=f84e382]:
+                  - generic [ref=f84e383]:
+                    - button "Upvote" [ref=f84e384] [cursor=pointer]:
+                      - generic [ref=f84e385]: arrow_drop_up
+                    - button "0 votes" [ref=f84e386] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f84e387] [cursor=pointer]: more_vert
+                - paragraph [ref=f84e391]: This is awesome, thanks for sharing! Congrats!
+                - button "Reply" [ref=f84e393] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f84e394]: reply
+              - separator [ref=f84e396]
+            - paragraph [ref=f84e403]: This comment has been deleted.
+  - alert [ref=f84e406]

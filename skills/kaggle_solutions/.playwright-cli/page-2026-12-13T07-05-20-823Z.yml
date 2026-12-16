@@ -1,0 +1,645 @@
+- generic [ref=f96e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f96e3]:
+    - generic [ref=f96e5]:
+      - button "Navigation menu" [ref=f96e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f96e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f96e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f96e14]:
+      - link [ref=f96e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Frsna-2024-lumbar-spine-degenerative-classification%2Fwriteups%2Fspine-chart-4th-place-solution
+        - button "Login" [ref=f96e16]
+      - link [ref=f96e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Frsna-2024-lumbar-spine-degenerative-classification%2Fwriteups%2Fspine-chart-4th-place-solution
+        - button "Sign Up" [ref=f96e19]
+  - main [ref=f96e21]:
+    - generic [ref=f96e23]:
+      - generic [ref=f96e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f96e25]:
+        - link "Learn more" [ref=f96e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f96e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f96e29]:
+      - generic [ref=f96e31]: 4th place solution — RSNA 2024 Lumbar Spine Degenerative Classification
+      - separator [ref=f96e32]
+      - generic [ref=f96e34]:
+        - generic [ref=f96e35]:
+          - heading "4th place solution" [level=1] [ref=f96e36]
+          - generic [ref=f96e37]:
+            - link [ref=f96e38] [cursor=pointer]:
+              - /url: /competitions/rsna-2024-lumbar-spine-degenerative-classification
+              - paragraph [ref=f96e40]: RSNA 2024 Lumbar Spine Degenerative Classification
+            - paragraph [ref=f96e41]: Solution Writeup · 4th place · Oct 13, 2024
+        - separator [ref=f96e43]
+        - generic [ref=f96e44]:
+          - generic [ref=f96e46]:
+            - paragraph [ref=f96e47]: Congrats to all prize and medal winners! This year's RSNA competition required us to carefully handle data and build a pipeline, which was a lot of fun. We share our solution.
+            - heading "Summary" [level=2] [ref=f96e48]
+            - paragraph [ref=f96e49]: Our solution detects the keypoint, which is the region of interest in the symptom, and builds a classification model using the surrounding crops as input. The results of each model are refined by the stacking model and submitted as the final result.
+            - heading "Keypoint detection Model" [level=2] [ref=f96e50]
+            - heading "Disk Level detection model and Keypoint detection for Axial, Sagittal T1/T2 (@yu4u)" [level=3] [ref=f96e51]
+            - paragraph [ref=f96e52]: Resize each axial slice to 128×128 and use a 2.5DCNN + LSTM model to estimate which level (L1, L2, …, S1) each slice belongs to. Subsequently, detect the boundary slices between each level. From these slices (up to five), use a UNet model to detect the left and right keypoints. Similarly, resize the sagittal T1 slices to 128×128 and use a 2.5D CNN model to identify the left and right slices belonging to the foraminal zone where keypoints should be detected. Then, individually detect keypoints for five levels from these left and right slices. For sagittal T2/STIR, simply extract the middle slice of the series and detect keypoints for the five levels.
+            - heading "Keypoint detection model for Sagittal (@tattaka)" [level=3] [ref=f96e53]
+            - paragraph [ref=f96e54]:
+              - text: We resized each of the Sagittal T1, T2/STIR images to 20x256x256 and predicted the xy coordinates of the keypoints. The xy coordinates of the keypoints were taken from the shared
+              - link "Lumbar Coordinate Dataset (opens in a new tab)" [ref=f96e55] [cursor=pointer]:
+                - /url: https://www.kaggle.com/datasets/brendanartley/lumbar-coordinate-pretraining-dataset
+                - text: Lumbar Coordinate Dataset
+              - text: . For the backbone, we used caformer_s18, convnext_tiny, resnetrs50, and swinv2_tiny, and applied SCSE attention to the UNet Decoder. As for the loss function, we used BCELoss * 0.2 + DICELoss * 0.8.
+            - heading "Classification model" [level=2] [ref=f96e56]
+            - heading "Multi-view input, multi-condition output model (@tattaka)" [level=3] [ref=f96e57]
+            - paragraph [ref=f96e58]
+            - paragraph [ref=f96e59]: We crop the areas around the keypoints inferred from the volumes of Sagittal T1, Sagittal T2/STIR, and Axial T2, and use them as inputs to classify the conditions at each level. Each image is cropped to a size that is twice the distance between the neighboring keypoints. For sagittal images, padding is applied if all slices are fewer than 30, and linear interpolation is used if there are more. (There is also a model variation that simply uses linear interpolation to resize to 20.) For axial images, slices are taken from the range of ±2 around the predicted gaps between the discs. After the images are input into a 2D model backbone, features are extracted from each slice, and the final output is obtained using a transformer encoder and attention pooling on the extracted features.
+            - paragraph [ref=f96e60]: "The model used for the final submission includes variations such as:"
+            - list [ref=f96e61]:
+              - listitem [ref=f96e62]: A model that processes cropped slices with one or two backbones,
+              - listitem [ref=f96e63]: Multiple augmentation patterns,
+              - listitem [ref=f96e64]: Various preprocessing patterns for multiple slices.
+            - paragraph [ref=f96e65]:
+              - text: The backbones used were caformer_s18, resnetrs50,
+              - link "rdnet_tiny (opens in a new tab)" [ref=f96e66] [cursor=pointer]:
+                - /url: https://github.com/naver-ai/rdnet
+                - text: rdnet_tiny
+              - text: ", and maxxvitv2_nano. A key technique to successfully train this model is to apply attention pooling to the features before inputting them into the transformer and calculate the auxiliary loss."
+            - heading "Single-view input, single-condition output model (@yu4u)" [level=3] [ref=f96e67]
+            - paragraph [ref=f96e68]
+            - paragraph [ref=f96e69]: In this part, severity score is estimated via cropped images.
+            - paragraph [ref=f96e70]: For Sagittal T1 and Sagittal T2/STIR images, the cropping scale is determined based on the average distance between the keypoints of the five levels, and patches are cropped centered on the keypoints. For Axial T2 images, an affine transformation is applied to position the left and right keypoints at specific locations within the patch before cropping. Subsequently, the cropped images are input into a 2.5D CNN model to calculate the severity score. For Axial T2 images, the model is used not only to predict subarticular stenosis but also spinal canal stenosis. Other combinations did not yield significant results.
+            - heading "Ensemble and stacking" [level=2] [ref=f96e71]
+            - heading "Nelder-Mead guided stacking MLP" [level=3] [ref=f96e72]
+            - paragraph [ref=f96e73]: We constructed a stacking model using an MLP. The key feature of this model is that, in addition to the standard skip connection, the output optimized by the Nelder-Mead method is added to the model output. (In other words, the model learns the difference between the ground truth and the Nelder-Mead results.) The inputs for ss, scs, and any consist only of the results from their respective classification models, while nfn is fed the concatenated outputs of scs, ss, and nfn.
+            - heading "Stacking LightGBM and XGBoost" [level=3] [ref=f96e74]
+            - paragraph [ref=f96e75]: The outputs of the individual models are stacked using LightGBM and XGBoost. In this stacking approach, the same model is used separately for each level, and only inputs of the same type as the output target are utilized. As a result, the input dimensions are equal to the number of models multiplied by three. Using predictions for different targets was not effective.
+            - heading "Source code and notebooks" [level=2] [ref=f96e76]
+            - heading "source code" [level=3] [ref=f96e77]
+            - list [ref=f96e78]:
+              - listitem [ref=f96e79]:
+                - text: "tattaka's part:"
+                - link "https://github.com/tattaka/rsna-2024-lumbar-spine-degenerative-classification-public (opens in a new tab)" [ref=f96e80] [cursor=pointer]:
+                  - /url: https://github.com/tattaka/rsna-2024-lumbar-spine-degenerative-classification-public
+                  - text: https://github.com/tattaka/rsna-2024-lumbar-spine-degenerative-classification-public
+              - listitem [ref=f96e81]:
+                - text: "yu4u's part:"
+                - link "https://github.com/yu4u/kaggle-rsna2024-4th (opens in a new tab)" [ref=f96e82] [cursor=pointer]:
+                  - /url: https://github.com/yu4u/kaggle-rsna2024-4th
+                  - text: https://github.com/yu4u/kaggle-rsna2024-4th
+            - heading "notebook" [level=3] [ref=f96e83]
+            - list [ref=f96e84]:
+              - listitem [ref=f96e85]:
+                - text: "best submission notebook:"
+                - link "https://www.kaggle.com/code/ren4yu/rsna2024-ensemble-submission-stacking-tattakav2/notebook?scriptVersionId=200046802 (opens in a new tab)" [ref=f96e86] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/ren4yu/rsna2024-ensemble-submission-stacking-tattakav2/notebook?scriptVersionId=200046802
+                  - text: https://www.kaggle.com/code/ren4yu/rsna2024-ensemble-submission-stacking-tattakav2/notebook?scriptVersionId=200046802
+              - listitem [ref=f96e87]:
+                - text: "MLP stacking for scs:"
+                - link "https://www.kaggle.com/code/tattaka/rsna2024-stacking (opens in a new tab)" [ref=f96e88] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/tattaka/rsna2024-stacking
+                  - text: https://www.kaggle.com/code/tattaka/rsna2024-stacking
+              - listitem [ref=f96e89]:
+                - text: "MLP stacking for nfn:"
+                - link "https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn (opens in a new tab)" [ref=f96e90] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn
+                  - text: https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn
+              - listitem [ref=f96e91]:
+                - text: "MLP stacking for ss:"
+                - link "https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn (opens in a new tab)" [ref=f96e92] [cursor=pointer]:
+                  - /url: https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn
+                  - text: https://www.kaggle.com/code/tattaka/rsna2024-stacking-nfn
+          - generic [ref=f96e93]:
+            - generic [ref=f96e94]:
+              - text: Authors
+              - generic [ref=f96e95]:
+                - link "tattaka's profile" [ref=f96e96] [cursor=pointer]:
+                  - /url: /tattaka
+                  - generic "tattaka" [ref=f96e97]
+                - generic [ref=f96e101]:
+                  - link "tattaka" [ref=f96e102] [cursor=pointer]:
+                    - /url: /tattaka
+                  - paragraph [ref=f96e103]: tattaka
+              - generic [ref=f96e104]:
+                - link "yu4u's profile" [ref=f96e105] [cursor=pointer]:
+                  - /url: /ren4yu
+                  - generic "yu4u" [ref=f96e106]
+                - generic [ref=f96e110]:
+                  - link "yu4u" [ref=f96e111] [cursor=pointer]:
+                    - /url: /ren4yu
+                  - paragraph [ref=f96e112]: ren4yu
+            - separator [ref=f96e113]
+            - generic [ref=f96e114]:
+              - generic [ref=f96e115]:
+                - button "Upvote" [ref=f96e116] [cursor=pointer]:
+                  - generic [ref=f96e117]: arrow_drop_up
+                - button "76 votes" [ref=f96e118] [cursor=pointer]: "76"
+              - button "Share" [ref=f96e119] [cursor=pointer]
+              - button "Writeup actions" [ref=f96e121] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f96e122]
+        - paragraph [ref=f96e123]: tattaka, yu4u. 4th place solution. https://www.kaggle.com/competitions/rsna-2024-lumbar-spine-degenerative-classification/writeups/spine-chart-4th-place-solution. 2024. Kaggle
+        - separator [ref=f96e124]
+        - generic [ref=f96e127]:
+          - img "thankYou" [ref=f96e129]
+          - generic [ref=f96e130]: "3"
+        - separator [ref=f96e131]
+        - generic [ref=f96e132]:
+          - generic [ref=f96e134]:
+            - generic [ref=f96e135]:
+              - generic [aria-hidden] [ref=f96e136]: comment
+              - generic [ref=f96e137]:
+                - heading "18 Comments" [level=2] [ref=f96e138]
+                - link "Go To Appreciation Comments (2 total)" [ref=f96e139] [cursor=pointer]:
+                  - /url: /competitions/rsna-2024-lumbar-spine-degenerative-classification/writeups/spine-chart-4th-place-solution#appreciation
+                  - text: 2 appreciation comments
+            - generic [ref=f96e142]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f96e143] [cursor=pointer]:
+                - generic [ref=f96e144]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f96e146]:
+            - generic [ref=f96e147]:
+              - generic [ref=f96e151]:
+                - link "Ivan Vybornov's profile" [ref=f96e152] [cursor=pointer]:
+                  - /url: /ivanvybornov
+                  - generic "Ivan Vybornov" [ref=f96e153]
+                - generic [ref=f96e159]:
+                  - link [ref=f96e161] [cursor=pointer]:
+                    - /url: /ivanvybornov
+                    - heading "Ivan Vybornov" [level=3] [ref=f96e162]
+                  - generic [ref=f96e163]:
+                    - paragraph [ref=f96e164]: Posted 2 years ago
+                    - paragraph [ref=f96e166]: · 59th in this Competition
+                - generic [ref=f96e168]:
+                  - generic [ref=f96e169]:
+                    - button "Upvote" [ref=f96e170] [cursor=pointer]:
+                      - generic [ref=f96e171]: arrow_drop_up
+                    - button "2 votes" [ref=f96e172] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f96e173] [cursor=pointer]: more_vert
+                - generic [ref=f96e176]:
+                  - paragraph [ref=f96e177]:
+                    - link "@tattaka (opens in a new tab)" [ref=f96e178] [cursor=pointer]:
+                      - /url: /tattaka
+                      - text: "@tattaka"
+                    - text: Thanks for sharing! Your Multi-view input, multi-condition output is truly inspiring 🧠🧠🧠
+                  - paragraph [ref=f96e179]: How hard is it to make your multi-view, multi-condition architecture up and running? How many iterations on the architecture/experiments worth of time does it take? And do you recommend less experienced kagglers to try and construct something similar or do you think it requires much more intuiton about the cv domain and thorough knowledge of valid computer vision achitectures and it would be better to focus on careful data processing and other basic things rather than assembling such "monsters"?
+                - button "Reply" [ref=f96e181] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e182]: reply
+                - generic [ref=f96e189]:
+                  - link "tattaka's profile" [ref=f96e190] [cursor=pointer]:
+                    - /url: /tattaka
+                    - generic "tattaka" [ref=f96e191]
+                  - generic [ref=f96e197]:
+                    - generic [ref=f96e198]:
+                      - link [ref=f96e199] [cursor=pointer]:
+                        - /url: /tattaka
+                        - heading "tattaka" [level=3] [ref=f96e200]
+                      - paragraph [ref=f96e203]: Topic Author
+                    - generic [ref=f96e204]:
+                      - paragraph [ref=f96e205]: Posted 2 years ago
+                      - paragraph [ref=f96e207]: · 4th in this Competition
+                  - generic [ref=f96e209]:
+                    - generic [ref=f96e210]:
+                      - button "Upvote" [ref=f96e211] [cursor=pointer]:
+                        - generic [ref=f96e212]: arrow_drop_up
+                      - button "3 votes" [ref=f96e213] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f96e214] [cursor=pointer]: more_vert
+                  - generic [ref=f96e217]:
+                    - blockquote [ref=f96e218]:
+                      - paragraph [ref=f96e219]: How hard is it to make your multi-view, multi-condition architecture up and running?
+                    - paragraph [ref=f96e220]: In my setup, the model was sensitive to hyperparameters and did not work with all backbones.
+                    - blockquote [ref=f96e221]:
+                      - paragraph [ref=f96e222]: How many iterations on the architecture/experiments worth of time does it take?
+                    - paragraph [ref=f96e223]: Experiments with multi-view architectures took at least 6 hours to complete a 5-fold experiment. Most of the time, I validated the effectiveness using only 1 fold.
+                    - blockquote [ref=f96e224]:
+                      - paragraph [ref=f96e225]: And do you recommend less experienced kagglers to try and construct something similar or do you think it requires much more intuiton about the cv domain and thorough knowledge of valid computer vision achitectures and it would be better to focus on careful data processing and other basic things rather than assembling such "monsters"?
+                    - paragraph [ref=f96e226]: This is just my personal opinion, but I recommend starting by building a simple model or pipeline and checking if it works. You can then use this pipeline as a starting point for experiments. By testing hypotheses and exploring things that go against your intuition, you can improve the pipeline.
+                  - generic [ref=f96e227]:
+                    - button "Reply" [ref=f96e228] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f96e229]: reply
+                    - generic [ref=f96e233]:
+                      - img "thankYou" [ref=f96e235]
+                      - generic [ref=f96e236]: "1"
+              - separator [ref=f96e237]
+            - generic [ref=f96e238]:
+              - generic [ref=f96e242]:
+                - link "Harshit Sheoran's profile" [ref=f96e243] [cursor=pointer]:
+                  - /url: /harshitsheoran
+                  - generic "Harshit Sheoran" [ref=f96e244]
+                - generic [ref=f96e250]:
+                  - link [ref=f96e252] [cursor=pointer]:
+                    - /url: /harshitsheoran
+                    - heading "Harshit Sheoran" [level=3] [ref=f96e253]
+                  - generic [ref=f96e254]:
+                    - paragraph [ref=f96e255]: Posted 2 years ago
+                    - paragraph [ref=f96e257]: · 30th in this Competition
+                - generic [ref=f96e259]:
+                  - generic [ref=f96e260]:
+                    - button "Upvote" [ref=f96e261] [cursor=pointer]:
+                      - generic [ref=f96e262]: arrow_drop_up
+                    - button "2 votes" [ref=f96e263] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f96e264] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e268]:
+                  - text: Congratulations
+                  - link "@tattaka (opens in a new tab)" [ref=f96e269] [cursor=pointer]:
+                    - /url: /tattaka
+                    - text: "@tattaka"
+                  - link "@ren4yu (opens in a new tab)" [ref=f96e270] [cursor=pointer]:
+                    - /url: /ren4yu
+                    - text: "@ren4yu"
+                  - text: ", the solution is very elegant, I liked your use of so many heads for study-level predictions to ensemble the approaches, what was your OOF CV and did it follow the LB well?"
+                - button "Reply" [ref=f96e272] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e273]: reply
+                - generic [ref=f96e280]:
+                  - link "tattaka's profile" [ref=f96e281] [cursor=pointer]:
+                    - /url: /tattaka
+                    - generic "tattaka" [ref=f96e282]
+                  - generic [ref=f96e288]:
+                    - generic [ref=f96e289]:
+                      - link [ref=f96e290] [cursor=pointer]:
+                        - /url: /tattaka
+                        - heading "tattaka" [level=3] [ref=f96e291]
+                      - paragraph [ref=f96e294]: Topic Author
+                    - generic [ref=f96e295]:
+                      - paragraph [ref=f96e296]: Posted 2 years ago
+                      - paragraph [ref=f96e298]: · 4th in this Competition
+                  - generic [ref=f96e300]:
+                    - generic [ref=f96e301]:
+                      - button "Upvote" [ref=f96e302] [cursor=pointer]:
+                        - generic [ref=f96e303]: arrow_drop_up
+                      - button "3 votes" [ref=f96e304] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f96e305] [cursor=pointer]: more_vert
+                  - generic [ref=f96e308]:
+                    - paragraph [ref=f96e309]: "The final CV scores were:"
+                    - code [ref=f96e311]: "ss score: 0.53005 foraminal score: 0.47115 scs score: 0.24895 any score: 0.24815"
+                    - paragraph [ref=f96e312]: In our solution, the correlation between CV and LB was good.
+                  - button "Reply" [ref=f96e314] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f96e315]: reply
+                  - generic [ref=f96e317]:
+                    - generic [ref=f96e322]:
+                      - link "Harshit Sheoran's profile" [ref=f96e323] [cursor=pointer]:
+                        - /url: /harshitsheoran
+                        - generic "Harshit Sheoran" [ref=f96e324]
+                      - generic [ref=f96e330]:
+                        - link [ref=f96e332] [cursor=pointer]:
+                          - /url: /harshitsheoran
+                          - heading "Harshit Sheoran" [level=3] [ref=f96e333]
+                        - generic [ref=f96e334]:
+                          - paragraph [ref=f96e335]: Posted 2 years ago
+                          - paragraph [ref=f96e337]: · 30th in this Competition
+                      - generic [ref=f96e339]:
+                        - generic [ref=f96e340]:
+                          - button "Upvote" [ref=f96e341] [cursor=pointer]:
+                            - generic [ref=f96e342]: arrow_drop_up
+                          - button "0 votes" [ref=f96e343] [cursor=pointer]: "0"
+                        - button "More Options for this Comment" [ref=f96e344] [cursor=pointer]: more_vert
+                      - generic [ref=f96e347]:
+                        - paragraph [ref=f96e348]: "My CV is like this (mine alone, ensembled is 0.380):"
+                        - code [ref=f96e350]: "(0.3866988309688447, {'spinal': 0.25158152964121944, 'foraminal': 0.5008341775129096, 'subarticular': 0.5491287326102894, 'spinal_severe': 0.24525088411096035})"
+                        - paragraph [ref=f96e351]: Could you double check my OOF submission file by calculating the score on your function, thank you!
+                        - paragraph [ref=f96e352]: For us 0.446 CV was 0.39 LB and 0.380 CV was 0.4 LB
+                        - paragraph [ref=f96e353]:
+                          - link "https://www.kaggle.com/datasets/harshitsheoran/rsna-2024-oof (opens in a new tab)" [ref=f96e354] [cursor=pointer]:
+                            - /url: https://www.kaggle.com/datasets/harshitsheoran/rsna-2024-oof
+                            - text: https://www.kaggle.com/datasets/harshitsheoran/rsna-2024-oof
+                      - button "Reply" [ref=f96e356] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f96e357]: reply
+                    - generic [ref=f96e359]:
+                      - button "3 more replies" [ref=f96e360] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f96e362]: arrow_drop_down
+                      - generic [ref=f96e363]:
+                        - img "Profile picture for tattaka" [ref=f96e365]
+                        - img "Profile picture for Harshit Sheoran" [ref=f96e367]
+                        - img "Profile picture for Quan Vu" [ref=f96e369]
+              - separator [ref=f96e370]
+            - generic [ref=f96e371]:
+              - generic [ref=f96e375]:
+                - link "kaerururu's profile" [ref=f96e376] [cursor=pointer]:
+                  - /url: /kaerunantoka
+                  - generic "kaerururu" [ref=f96e377]
+                - generic [ref=f96e383]:
+                  - link [ref=f96e385] [cursor=pointer]:
+                    - /url: /kaerunantoka
+                    - heading "kaerururu" [level=3] [ref=f96e386]
+                  - generic [ref=f96e387]:
+                    - paragraph [ref=f96e388]: Posted 2 years ago
+                    - paragraph [ref=f96e390]: · 621st in this Competition
+                - generic [ref=f96e392]:
+                  - generic [ref=f96e393]:
+                    - button "Upvote" [ref=f96e394] [cursor=pointer]:
+                      - generic [ref=f96e395]: arrow_drop_up
+                    - button "1 votes" [ref=f96e396] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f96e397] [cursor=pointer]: more_vert
+                - generic [ref=f96e400]:
+                  - paragraph [ref=f96e401]:
+                    - link "@tattaka (opens in a new tab)" [ref=f96e402] [cursor=pointer]:
+                      - /url: /tattaka
+                      - text: "@tattaka"
+                    - link "@ren4yu (opens in a new tab)" [ref=f96e403] [cursor=pointer]:
+                      - /url: /ren4yu
+                      - text: "@ren4yu"
+                    - text: Congrats for prize and Share your solution ! 🎉
+                  - paragraph [ref=f96e404]: We can't have access to your MLP stacking codes. Please check access setting 🙏
+                - button "Reply" [ref=f96e406] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e407]: reply
+                - generic [ref=f96e414]:
+                  - link "tattaka's profile" [ref=f96e415] [cursor=pointer]:
+                    - /url: /tattaka
+                    - generic "tattaka" [ref=f96e416]
+                  - generic [ref=f96e422]:
+                    - generic [ref=f96e423]:
+                      - link [ref=f96e424] [cursor=pointer]:
+                        - /url: /tattaka
+                        - heading "tattaka" [level=3] [ref=f96e425]
+                      - paragraph [ref=f96e428]: Topic Author
+                    - generic [ref=f96e429]:
+                      - paragraph [ref=f96e430]: Posted 2 years ago
+                      - paragraph [ref=f96e432]: · 4th in this Competition
+                  - generic [ref=f96e434]:
+                    - generic [ref=f96e435]:
+                      - button "Upvote" [ref=f96e436] [cursor=pointer]:
+                        - generic [ref=f96e437]: arrow_drop_up
+                      - button "0 votes" [ref=f96e438] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f96e439] [cursor=pointer]: more_vert
+                  - paragraph [ref=f96e443]: Thank you, I have changed the permissions of the notebook for MLP stacking to public.
+                  - button "Reply" [ref=f96e445] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f96e446]: reply
+              - separator [ref=f96e448]
+            - generic [ref=f96e449]:
+              - generic [ref=f96e453]:
+                - link "homiecal's profile" [ref=f96e454] [cursor=pointer]:
+                  - /url: /homiecal
+                  - generic "homiecal" [ref=f96e455]
+                - generic [ref=f96e461]:
+                  - link [ref=f96e463] [cursor=pointer]:
+                    - /url: /homiecal
+                    - heading "homiecal" [level=3] [ref=f96e464]
+                  - paragraph [ref=f96e466]: Posted 2 years ago
+                - generic [ref=f96e468]:
+                  - generic [ref=f96e469]:
+                    - button "Upvote" [ref=f96e470] [cursor=pointer]:
+                      - generic [ref=f96e471]: arrow_drop_up
+                    - button "0 votes" [ref=f96e472] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e473] [cursor=pointer]: more_vert
+                - generic [ref=f96e476]:
+                  - paragraph [ref=f96e477]:
+                    - link "@tattaka (opens in a new tab)" [ref=f96e478] [cursor=pointer]:
+                      - /url: /tattaka
+                      - text: "@tattaka"
+                    - link "@ren4yu (opens in a new tab)" [ref=f96e479] [cursor=pointer]:
+                      - /url: /ren4yu
+                      - text: "@ren4yu"
+                    - text: may I ask with the classification and keypoint detection models, do you use pre-trained weights in the backbones? or do you train from scratch?
+                  - paragraph [ref=f96e480]: What is the typical approach when training models in a different domain, i.e. medical data MRIs, when the weights were trained on ImageNet?
+                - button "Reply" [ref=f96e482] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e483]: reply
+              - separator [ref=f96e485]
+            - generic [ref=f96e486]:
+              - generic [ref=f96e490]:
+                - link "Darwin Berrio's profile" [ref=f96e491] [cursor=pointer]:
+                  - /url: /darwinberrio
+                  - generic "Darwin Berrio" [ref=f96e492]
+                - generic [ref=f96e498]:
+                  - link [ref=f96e500] [cursor=pointer]:
+                    - /url: /darwinberrio
+                    - heading "Darwin Berrio" [level=3] [ref=f96e501]
+                  - paragraph [ref=f96e503]: Posted 2 years ago
+                - generic [ref=f96e505]:
+                  - generic [ref=f96e506]:
+                    - button "Upvote" [ref=f96e507] [cursor=pointer]:
+                      - generic [ref=f96e508]: arrow_drop_up
+                    - button "0 votes" [ref=f96e509] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e510] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e514]: Congratulations on this impressive development! I would like to know if you think that using a classic machine learning model could have achieved similar performance to your solution, and in which cases you consider it better to use traditional machine learning models versus deep learning models.
+                - button "Reply" [ref=f96e516] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e517]: reply
+              - separator [ref=f96e519]
+            - generic [ref=f96e520]:
+              - generic [ref=f96e524]:
+                - link "Humayra Khanom Rime's profile" [ref=f96e525] [cursor=pointer]:
+                  - /url: /humayrakhanomrime
+                  - generic "Humayra Khanom Rime" [ref=f96e526]
+                - generic [ref=f96e532]:
+                  - link [ref=f96e534] [cursor=pointer]:
+                    - /url: /humayrakhanomrime
+                    - heading "Humayra Khanom Rime" [level=3] [ref=f96e535]
+                  - paragraph [ref=f96e537]: Posted 2 years ago
+                - generic [ref=f96e539]:
+                  - generic [ref=f96e540]:
+                    - button "Upvote" [ref=f96e541] [cursor=pointer]:
+                      - generic [ref=f96e542]: arrow_drop_up
+                    - button "0 votes" [ref=f96e543] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e544] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e548]: Great! Congratulations. I haven't participated in any competition yet. Can you please share some tips so that I can do well?
+                - button "Reply" [ref=f96e550] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e551]: reply
+              - separator [ref=f96e553]
+            - generic [ref=f96e554]:
+              - generic [ref=f96e558]:
+                - link "Bartley's profile" [ref=f96e559] [cursor=pointer]:
+                  - /url: /brendanartley
+                  - generic "Bartley" [ref=f96e560]
+                - generic [ref=f96e566]:
+                  - link [ref=f96e568] [cursor=pointer]:
+                    - /url: /brendanartley
+                    - heading "Bartley" [level=3] [ref=f96e569]
+                  - generic [ref=f96e570]:
+                    - paragraph [ref=f96e571]: Posted 2 years ago
+                    - paragraph [ref=f96e573]: · 2nd in this Competition
+                - generic [ref=f96e575]:
+                  - generic [ref=f96e576]:
+                    - button "Upvote" [ref=f96e577] [cursor=pointer]:
+                      - generic [ref=f96e578]: arrow_drop_up
+                    - button "0 votes" [ref=f96e579] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e580] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e584]: Interesting use of "Nelder-Mead guided stacking". Did you compare the performance between this method and a single MLP head?
+                - button "Reply" [ref=f96e586] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e587]: reply
+                - generic [ref=f96e594]:
+                  - link "tattaka's profile" [ref=f96e595] [cursor=pointer]:
+                    - /url: /tattaka
+                    - generic "tattaka" [ref=f96e596]
+                  - generic [ref=f96e602]:
+                    - generic [ref=f96e603]:
+                      - link [ref=f96e604] [cursor=pointer]:
+                        - /url: /tattaka
+                        - heading "tattaka" [level=3] [ref=f96e605]
+                      - paragraph [ref=f96e608]: Topic Author
+                    - generic [ref=f96e609]:
+                      - paragraph [ref=f96e610]: Posted 2 years ago
+                      - paragraph [ref=f96e612]: · 4th in this Competition
+                  - generic [ref=f96e614]:
+                    - generic [ref=f96e615]:
+                      - button "Upvote" [ref=f96e616] [cursor=pointer]:
+                        - generic [ref=f96e617]: arrow_drop_up
+                      - button "1 votes" [ref=f96e618] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f96e619] [cursor=pointer]: more_vert
+                  - paragraph [ref=f96e623]: It deteriorates by 0.01 compared to a single MLP head (worse than the simple Nelder-Mead).
+                  - button "Reply" [ref=f96e625] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f96e626]: reply
+              - separator [ref=f96e628]
+            - generic [ref=f96e629]:
+              - generic [ref=f96e633]:
+                - link "MrSimple's profile" [ref=f96e634] [cursor=pointer]:
+                  - /url: /mrsimple07
+                  - generic "MrSimple" [ref=f96e635]
+                - generic [ref=f96e641]:
+                  - link [ref=f96e643] [cursor=pointer]:
+                    - /url: /mrsimple07
+                    - heading "MrSimple" [level=3] [ref=f96e644]
+                  - generic [ref=f96e645]:
+                    - paragraph [ref=f96e646]: Posted 2 years ago
+                    - paragraph [ref=f96e648]: · 1058th in this Competition
+                - generic [ref=f96e650]:
+                  - generic [ref=f96e651]:
+                    - button "Upvote" [ref=f96e652] [cursor=pointer]:
+                      - generic [ref=f96e653]: arrow_drop_up
+                    - button "0 votes" [ref=f96e654] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e655] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e659]: Thanks for sharing! Your Multi-view input, multi-condition output is truly inspiring !!!!
+                - button "Reply" [ref=f96e661] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e662]: reply
+              - separator [ref=f96e664]
+            - generic [ref=f96e665]:
+              - generic [ref=f96e669]:
+                - link "C R Suthikshn Kumar's profile" [ref=f96e670] [cursor=pointer]:
+                  - /url: /crsuthikshnkumar
+                  - generic "C R Suthikshn Kumar" [ref=f96e671]
+                - generic [ref=f96e677]:
+                  - link [ref=f96e679] [cursor=pointer]:
+                    - /url: /crsuthikshnkumar
+                    - heading "C R Suthikshn Kumar" [level=3] [ref=f96e680]
+                  - generic [ref=f96e681]:
+                    - paragraph [ref=f96e682]: Posted 2 years ago
+                    - paragraph [ref=f96e684]: · 176th in this Competition
+                - generic [ref=f96e686]:
+                  - generic [ref=f96e687]:
+                    - button "Upvote" [ref=f96e688] [cursor=pointer]:
+                      - generic [ref=f96e689]: arrow_drop_up
+                    - button "0 votes" [ref=f96e690] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e691] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e695]: Congratulations on winning the 4th prize in this competition. Thanks for sharing the explanation about your approach with good diagrams.
+                - button "Reply" [ref=f96e697] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f96e698]: reply
+              - separator [ref=f96e700]
+            - generic [ref=f96e701]:
+              - paragraph [ref=f96e707]: This comment has been deleted.
+              - separator [ref=f96e708]
+            - generic [ref=f96e709]:
+              - paragraph [ref=f96e715]: This comment has been deleted.
+              - separator [ref=f96e716]
+            - generic [ref=f96e717]:
+              - paragraph [ref=f96e723]: This comment has been deleted.
+              - separator [ref=f96e724]
+          - generic [ref=f96e725]:
+            - heading "Appreciation (2)" [level=2] [ref=f96e727]
+            - generic [ref=f96e728]:
+              - generic [ref=f96e732]:
+                - link "Abdullah Al-Shami's profile" [ref=f96e733] [cursor=pointer]:
+                  - /url: /abdullahalyemeni
+                  - generic "Abdullah Al-Shami" [ref=f96e734]
+                - generic [ref=f96e740]:
+                  - link [ref=f96e742] [cursor=pointer]:
+                    - /url: /abdullahalyemeni
+                    - heading "Abdullah Al-Shami" [level=3] [ref=f96e743]
+                  - paragraph [ref=f96e745]: Posted 2 years ago
+                - generic [ref=f96e747]:
+                  - generic [ref=f96e748]:
+                    - button "Upvote" [ref=f96e749] [cursor=pointer]:
+                      - generic [ref=f96e750]: arrow_drop_up
+                    - button "0 votes" [ref=f96e751] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f96e752] [cursor=pointer]: more_vert
+                - paragraph [ref=f96e756]: thank you so much for sharing
+              - separator [ref=f96e757]
+            - generic [ref=f96e762]:
+              - link "Deepak's profile" [ref=f96e763] [cursor=pointer]:
+                - /url: /nihislumio
+                - generic "Deepak" [ref=f96e764]
+              - generic [ref=f96e770]:
+                - link [ref=f96e772] [cursor=pointer]:
+                  - /url: /nihislumio
+                  - heading "Deepak" [level=3] [ref=f96e773]
+                - paragraph [ref=f96e775]: Posted 2 years ago
+              - generic [ref=f96e777]:
+                - generic [ref=f96e778]:
+                  - button "Upvote" [ref=f96e779] [cursor=pointer]:
+                    - generic [ref=f96e780]: arrow_drop_up
+                  - button "0 votes" [ref=f96e781] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f96e782] [cursor=pointer]: more_vert
+              - paragraph [ref=f96e786]: Thank you for sharing.Helpful
+  - alert [ref=f96e789]

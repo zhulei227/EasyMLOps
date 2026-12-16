@@ -1,0 +1,318 @@
+- generic [ref=f108e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f108e3]:
+    - generic [ref=f108e5]:
+      - button "Navigation menu" [ref=f108e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f108e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f108e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f108e14]:
+      - link [ref=f108e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fliverpool-ion-switching%2Fwriteups%2Fhelgi-4th-place-solution
+        - button "Login" [ref=f108e16]
+      - link [ref=f108e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fliverpool-ion-switching%2Fwriteups%2Fhelgi-4th-place-solution
+        - button "Sign Up" [ref=f108e19]
+  - main [ref=f108e21]:
+    - generic [ref=f108e23]:
+      - generic [ref=f108e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f108e25]:
+        - link "Learn more" [ref=f108e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f108e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f108e29]:
+      - generic [ref=f108e31]: 4th place solution — University of Liverpool - Ion Switching
+      - separator [ref=f108e32]
+      - generic [ref=f108e34]:
+        - generic [ref=f108e35]:
+          - heading "4th place solution" [level=1] [ref=f108e36]
+          - generic [ref=f108e37]:
+            - link [ref=f108e38] [cursor=pointer]:
+              - /url: /competitions/liverpool-ion-switching
+              - paragraph [ref=f108e40]: University of Liverpool - Ion Switching
+            - paragraph [ref=f108e41]: Solution Writeup · 4th place
+        - separator [ref=f108e43]
+        - generic [ref=f108e44]:
+          - generic [ref=f108e46]:
+            - paragraph [ref=f108e47]:
+              - text: First, I would like to thank Kaggle and the host
+              - link "@richardbj (opens in a new tab)" [ref=f108e48] [cursor=pointer]:
+                - /url: /richardbj
+                - text: "@richardbj"
+              - text: for organizing this competition. I find the competitions with scientific and mathematical background the most interesting. Of course a leak is always bitter. The solution I created is the average of 4 very similar Keras models. They are based on encoding the signals based on the results of Gaussian Mixture Models, initial processing (head) using Dense and BiGRU layers for feature creation, a Wavenet Model for main processing and final steps creating the classification using Dense layers. Additionally two tree models based on Random Forest Classifier (RFC) and Histogram-based Gradient Boosting Classification (HGB) are used as stacked input. Following is a description of the individual parts
+            - heading "Data Preparation and Preprocessing" [level=2] [ref=f108e49]
+            - paragraph [ref=f108e50]: The data is separated into batches of 500000 records each. This is done with the dataset df (for train and test) through df.batch = df.index // 500000. In the same manner a split into segments of 100000 records and windows of 10000 records are created.
+            - paragraph [ref=f108e51]: Initially the segments can be classified into segment types 1,…5 based on the values of mean standard deviation over the segments.
+            - paragraph [ref=f108e52]:
+              - text: As identifed by
+              - link "@cdeotte (opens in a new tab)" [ref=f108e53] [cursor=pointer]:
+                - /url: /cdeotte
+                - text: "@cdeotte"
+              - text: the signals contain a sinusoidal drift. This drift is removed automatically for train and test data using a python script. This is done by fitting and subtracting a sinusoidal curve from the signal over a complete batch and then a segment if not possible for the batch.
+            - paragraph [ref=f108e54]: The important part here as well as for the definition of segment types is to do this automatically without any visual inspection and being able to execute the scripts on new test data. Otherwise the solution would be invalid.
+            - paragraph [ref=f108e55]: The resulting signals are visualized below as discussed in the forum already. For the train data with batch number and the test data with segment id.
+            - paragraph [ref=f108e56]: The training data contains outliers in batch 8. I did not see any way of correcting this and therefore cut this out of the training data. When taking the signal values for each open channel and building the mean for each window one gets an interesting plot This shows that the signal strengths for an open channels value are approximately equal for segment types 1, 2, 3 and 4, but shifted for segment type 5. I evaluated the possibility to use the segment type for models and even split models. I came to the conclusion that this would be an error and could overfit badly. Instead I grouped segment type 1, 2, 3 and 4 into a segment group 0 and segment type 5 into segment group 1 and used the segment group as a feature in modeling.
+            - heading "Gaussian Mixture Models" [level=2] [ref=f108e57]
+            - paragraph [ref=f108e58]: The target variable Y = number of open channels is based on a HMM. The signal X is a function of Y, but including a Gaussian Noise. Evaluating the conditional distribution P(X|Y=k, Segment) gives Normal distributions with mean mu_k = mu_0 + k*delta, but with standard deviation that differ slightly between segment types and are larger for segment group 1. The image below show an approximation of the signal through GMM for one sample segment The red curve shows the weighted sum of normal distributions with center corresponding to the discrete mean values (vertical lines) associated to the open channels value and the weight corresponding to the fraction of target values equal to that open channels value.
+            - heading "Signal Encoding" [level=2] [ref=f108e59]
+            - paragraph [ref=f108e60]: The modeling of the signals as GMM enable encoding the signal X as a vector (f_k), k =0,…,10 using the normal distribution density function N(mu, sigma)(X), with mean mu_k and sigma depending on the segment type. This encoding of the signals is one key input into the models.
+            - heading "Models" [level=2] [ref=f108e61]
+            - paragraph [ref=f108e62]: "The main models are based on Keras Wavenet models with specific head and tail processing. Initially I focused on sequence processing using BiGRU, but they are much slower and therefore did not allow as much experimentation. I did not manage to get a better score that 0.942 on the public LB. When changing to Wavenet I initially used RFC and HGB models as additional input, but also the already created Keras models with BiGRU as stack input. This reached 0.946 on the public LB, but I had the impression it would overfit. I therefore dropped the BiGRU models as stack input and included BiGRU as a processing step together with the Wavenet model. The local CV results actually dropped, but the LB results increased and inspecting the predictions gave me seemingly better results. This gave me the final models. For the Keras models I did not use early stopping. I saved 3 models: With best f1 score, with lowest categorical cross entropy and latest (for stacking purposes). When initially testing on the LB the one stored based on “best f1 score” always had better LB score than the “lowest loss”. I therefore sticked to that. The Keras models were trained using Adam optimizer and SWA as well as a One Cycle Scheduler with max learning rate of 1.0e-3 and 300 – 350 epochs."
+            - heading "Cross Validation" [level=2] [ref=f108e63]
+            - paragraph [ref=f108e64]: For validation I used 5 fold CV. Prior to splitting the train data into train and validation data I split it into sequences of 4000 records and used StratifiedKFold on the batch as group. This makes certain that the batches are distributed equally among the folds. But what about the target variable? For this I looked at the distribution of the target variable for different random state values. The distribution depends strongly on that value and I looked for a value giving similar distribution of each class for both train and validation folds. So which one to choose? The answer is not 42, but one good answer was 43 (also 53 or 132). For the tree models for stacked input it is important not to use the validation folds for early stopping, but only for storing the out of fold predictions. Both RFC and HGB support this directly. I also tried Catboost with cross validation for determining the number of iteration, but did not use this in the final models. I was not able to get anything sensible out of LightGBM and (my version of) xgboost hat errors that did not allow me to use it.
+            - heading "Analysing Predictions on Test Data" [level=2] [ref=f108e65]
+            - paragraph [ref=f108e66]: The CV results turned out to correlate very well with the LB score, but there were potential issues in particular with the different test data for segment type 1. For train data these only had open channels values 0 or 1, but for test data it turned out to have higher values 2, 3, or even 4.
+            - paragraph [ref=f108e67]: For validating this I created scatter plots of the signals with predicted open channels values for each window (every 10000 records) showing horizontal lines for the relevant mean values from the GMM models. The plot below shows two windows
+            - paragraph [ref=f108e68]: Looking at these different windows one can validate if there are “obvious” errors and try to enhance the models. When using Wavenet model alone I saw such errors that were then corrected when adding a BiGRU layer.
+            - heading "Some Final Words" [level=2] [ref=f108e69]
+            - paragraph [ref=f108e70]: "I see the models as a good basis for further work. I had limited hardware resources (single GTX 1080Ti) and could not analyze variants as wished. It can definitely be improved. Finally: It is unfortunate that a leak occurred and partly spoiled the results."
+          - generic [ref=f108e71]:
+            - generic [ref=f108e72]:
+              - text: Author
+              - generic [ref=f108e73]:
+                - link "Helgi's profile" [ref=f108e74] [cursor=pointer]:
+                  - /url: /helgith
+                  - generic "Helgi" [ref=f108e75]
+                - generic [ref=f108e79]:
+                  - link "Helgi" [ref=f108e80] [cursor=pointer]:
+                    - /url: /helgith
+                  - paragraph [ref=f108e81]: helgith
+            - separator [ref=f108e82]
+            - generic [ref=f108e83]:
+              - generic [ref=f108e84]:
+                - button "Upvote" [ref=f108e85] [cursor=pointer]:
+                  - generic [ref=f108e86]: arrow_drop_up
+                - button "35 votes" [ref=f108e87] [cursor=pointer]: "35"
+              - button "Share" [ref=f108e88] [cursor=pointer]
+              - button "Writeup actions" [ref=f108e90] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f108e91]
+        - paragraph [ref=f108e92]: Helgi. 4th place solution. https://www.kaggle.com/competitions/liverpool-ion-switching/writeups/helgi-4th-place-solution. 2020. Kaggle
+        - separator [ref=f108e93]
+        - generic [ref=f108e94]:
+          - generic [ref=f108e96]:
+            - generic [ref=f108e97]:
+              - generic [aria-hidden] [ref=f108e98]: comment
+              - generic [ref=f108e99]:
+                - heading "6 Comments" [level=2] [ref=f108e100]
+                - link "Go To Appreciation Comments (1 total)" [ref=f108e101] [cursor=pointer]:
+                  - /url: /competitions/liverpool-ion-switching/writeups/helgi-4th-place-solution#appreciation
+                  - text: 1 appreciation comment
+            - generic [ref=f108e104]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f108e105] [cursor=pointer]:
+                - generic [ref=f108e106]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f108e108]:
+            - generic [ref=f108e109]:
+              - generic [ref=f108e113]:
+                - link "CPMP's profile" [ref=f108e114] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f108e115]
+                - generic [ref=f108e121]:
+                  - link [ref=f108e123] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f108e124]
+                  - paragraph [ref=f108e126]: Posted 7 years ago
+                - generic [ref=f108e128]:
+                  - generic [ref=f108e129]:
+                    - button "Upvote" [ref=f108e130] [cursor=pointer]:
+                      - generic [ref=f108e131]: arrow_drop_up
+                    - button "1 votes" [ref=f108e132] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f108e133] [cursor=pointer]: more_vert
+                - paragraph [ref=f108e137]: Congrats on the solution and the result!
+                - button "Reply" [ref=f108e139] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f108e140]: reply
+              - separator [ref=f108e142]
+            - generic [ref=f108e143]:
+              - generic [ref=f108e147]:
+                - link "Marco Gorelli's profile" [ref=f108e148] [cursor=pointer]:
+                  - /url: /marcogorelli
+                  - generic "Marco Gorelli" [ref=f108e149]
+                - generic [ref=f108e155]:
+                  - link [ref=f108e157] [cursor=pointer]:
+                    - /url: /marcogorelli
+                    - heading "Marco Gorelli" [level=3] [ref=f108e158]
+                  - generic [ref=f108e159]:
+                    - paragraph [ref=f108e160]: Posted 7 years ago
+                    - paragraph [ref=f108e162]: · 385th in this Competition
+                - generic [ref=f108e164]:
+                  - generic [ref=f108e165]:
+                    - button "Upvote" [ref=f108e166] [cursor=pointer]:
+                      - generic [ref=f108e167]: arrow_drop_up
+                    - button "1 votes" [ref=f108e168] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f108e169] [cursor=pointer]: more_vert
+                - generic [ref=f108e172]:
+                  - paragraph [ref=f108e173]: "Excellent write-up, thank you, and congratulations on your placement! I just have some questions:"
+                  - blockquote [ref=f108e174]:
+                    - paragraph [ref=f108e175]: When changing to Wavenet I initially used RFC and HGB models as additional input, but also the already created Keras models with BiGRU as stack input. This reached 0.946 on the public LB, but I had the impression it would overfit.
+                  - paragraph [ref=f108e176]: What gave you the impression it would overfit? Just the high public LB score?
+                  - blockquote [ref=f108e177]:
+                    - paragraph [ref=f108e178]: Prior to splitting the train data into train and validation data I split it into sequences of 4000 records and used StratifiedKFold on the batch as group.
+                  - paragraph [ref=f108e179]: Sorry, this is unclear to me. The famous wavenet kernels split the data into batches of 4_000 records, and then did GroupKFold on the batch number. When you did StratifiedKFold, what did you stratify by? If it's the batch number, then wouldn't you end up with adjacent records in different folds?
+                - button "Reply" [ref=f108e181] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f108e182]: reply
+                - generic [ref=f108e184]:
+                  - generic [ref=f108e189]:
+                    - link "Helgi's profile" [ref=f108e190] [cursor=pointer]:
+                      - /url: /helgith
+                      - generic "Helgi" [ref=f108e191]
+                    - generic [ref=f108e197]:
+                      - generic [ref=f108e198]:
+                        - link [ref=f108e199] [cursor=pointer]:
+                          - /url: /helgith
+                          - heading "Helgi" [level=3] [ref=f108e200]
+                        - paragraph [ref=f108e203]: Topic Author
+                      - generic [ref=f108e204]:
+                        - paragraph [ref=f108e205]: Posted 7 years ago
+                        - paragraph [ref=f108e207]: · 4th in this Competition
+                    - generic [ref=f108e209]:
+                      - generic [ref=f108e210]:
+                        - button "Upvote" [ref=f108e211] [cursor=pointer]:
+                          - generic [ref=f108e212]: arrow_drop_up
+                        - button "1 votes" [ref=f108e213] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f108e214] [cursor=pointer]: more_vert
+                    - paragraph [ref=f108e218]: Thanks for your comments. I saw the use of GroupKFold, but I found the implementations clumsy and used a different way to achieve similar results. With X = df_train.signal.reshape(-1, segment_length) y = df_train.open_channels.reshape(-1, segment_length) I get sequences of adjacent records of length "segment_length". (Here I also ended up with segment_length 4000 - after testing also 1000, 500 and later even 10000). With group = df_train.batch.values.reshape(-1, segment_length) group = group[:,0].reshape(-1,) I have assigned a batch number to each sequence (using that 4000 is a divisor of the length of each batch). I can now use StratifiedKFold on the group and splitting using the first index of X by X_train, y_train = X[train_idx], y[train_idx] Now X_train has shape (-1, segment_length) and includes sequences of adjacent 4000 records. This is (almost) trivial coding that can also be used for storing oof and test predictions.
+                    - button "Reply" [ref=f108e220] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f108e221]: reply
+                  - generic [ref=f108e227]:
+                    - link "Helgi's profile" [ref=f108e228] [cursor=pointer]:
+                      - /url: /helgith
+                      - generic "Helgi" [ref=f108e229]
+                    - generic [ref=f108e235]:
+                      - generic [ref=f108e236]:
+                        - link [ref=f108e237] [cursor=pointer]:
+                          - /url: /helgith
+                          - heading "Helgi" [level=3] [ref=f108e238]
+                        - paragraph [ref=f108e241]: Topic Author
+                      - generic [ref=f108e242]:
+                        - paragraph [ref=f108e243]: Posted 7 years ago
+                        - paragraph [ref=f108e245]: · 4th in this Competition
+                    - generic [ref=f108e247]:
+                      - generic [ref=f108e248]:
+                        - button "Upvote" [ref=f108e249] [cursor=pointer]:
+                          - generic [ref=f108e250]: arrow_drop_up
+                        - button "1 votes" [ref=f108e251] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f108e252] [cursor=pointer]: more_vert
+                    - paragraph [ref=f108e256]: I was not afraid of overfitting due to the high score of 0.946. I had inspected the results and they seemed not to include major errors. When using stacking it is better to use different models on different levels. I was using Keras models as input to another Keras model. This seemed to me to be a risk, even if they have different architecture. I then created first models without the Keras stack, but with BiGRU for feature extraction. The new models had lower CV results than models similar to my best results, but higher LB results. They seemed to generalize better. Therefore I focused on eliminating the stacking of Keras models.
+                    - button "Reply" [ref=f108e258] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f108e259]: reply
+              - separator [ref=f108e261]
+            - generic [ref=f108e262]:
+              - generic [ref=f108e266]:
+                - link "Marília Prata's profile" [ref=f108e267] [cursor=pointer]:
+                  - /url: /mpwolke
+                  - generic "Marília Prata" [ref=f108e268]
+                - generic [ref=f108e274]:
+                  - link [ref=f108e276] [cursor=pointer]:
+                    - /url: /mpwolke
+                    - heading "Marília Prata" [level=3] [ref=f108e277]
+                  - paragraph [ref=f108e279]: Posted 7 years ago
+                - generic [ref=f108e281]:
+                  - generic [ref=f108e282]:
+                    - button "Upvote" [ref=f108e283] [cursor=pointer]:
+                      - generic [ref=f108e284]: arrow_drop_up
+                    - button "1 votes" [ref=f108e285] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f108e286] [cursor=pointer]: more_vert
+                - paragraph [ref=f108e290]: "Congrats Helgi and thanks for sharing your solution. Competitors: say smth please."
+                - button "Reply" [ref=f108e292] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f108e293]: reply
+              - separator [ref=f108e295]
+          - generic [ref=f108e296]:
+            - heading "Appreciation (1)" [level=2] [ref=f108e298]
+            - generic [ref=f108e303]:
+              - link "corochann's profile" [ref=f108e304] [cursor=pointer]:
+                - /url: /corochann
+                - generic "corochann" [ref=f108e305]
+              - generic [ref=f108e311]:
+                - link [ref=f108e313] [cursor=pointer]:
+                  - /url: /corochann
+                  - heading "corochann" [level=3] [ref=f108e314]
+                - generic [ref=f108e315]:
+                  - paragraph [ref=f108e316]: Posted 7 years ago
+                  - paragraph [ref=f108e318]: · 1842nd in this Competition
+              - generic [ref=f108e320]:
+                - generic [ref=f108e321]:
+                  - button "Upvote" [ref=f108e322] [cursor=pointer]:
+                    - generic [ref=f108e323]: arrow_drop_up
+                  - button "0 votes" [ref=f108e324] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f108e325] [cursor=pointer]: more_vert
+              - paragraph [ref=f108e329]: Conglats and thank you for sharing
+  - alert [ref=f108e332]

@@ -1,0 +1,849 @@
+- generic [ref=f159e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f159e3]:
+    - generic [ref=f159e5]:
+      - button "Navigation menu" [ref=f159e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f159e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f159e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f159e14]:
+      - link [ref=f159e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Ffavorita-grocery-sales-forecasting%2Fwriteups%2Fspp-4th-place-solution-overview
+        - button "Login" [ref=f159e16]
+      - link [ref=f159e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Ffavorita-grocery-sales-forecasting%2Fwriteups%2Fspp-4th-place-solution-overview
+        - button "Sign Up" [ref=f159e19]
+  - main [ref=f159e21]:
+    - generic [ref=f159e23]:
+      - generic [ref=f159e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f159e25]:
+        - link "Learn more" [ref=f159e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f159e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f159e29]:
+      - generic [ref=f159e31]: 4th-Place Solution Overview — Corporación Favorita Grocery Sales Forecasting
+      - separator [ref=f159e32]
+      - generic [ref=f159e34]:
+        - generic [ref=f159e35]:
+          - heading "4th-Place Solution Overview" [level=1] [ref=f159e36]
+          - generic [ref=f159e37]:
+            - link [ref=f159e38] [cursor=pointer]:
+              - /url: /competitions/favorita-grocery-sales-forecasting
+              - paragraph [ref=f159e40]: Corporación Favorita Grocery Sales Forecasting
+            - paragraph [ref=f159e41]: Solution Writeup · 4th place · Jan 16, 2018
+        - separator [ref=f159e43]
+        - generic [ref=f159e44]:
+          - generic [ref=f159e46]:
+            - paragraph [ref=f159e47]: First off, congrats to the winners and thanks to all those who contributed to the forum discussions. I'm definitely disappointed with the result, but I might as well share my solution anyways. I'll only discuss my contribution to my team's solution, which is a single model which scores .499 on the public leaderboard.
+            - heading "Model Architecture" [level=2] [ref=f159e48]
+            - paragraph [ref=f159e49]: We framed forecasting as a sequence to sequence modeling problem, where the encoder reads in a portion of a time series and the decoder sequentially emits estimates of the subsequent 16 values. The encoder and decoder do not share parameters, but they are both similarly parameterized as a stack of ~30 dilated, causal convolutions. Dilated convolutions allowed the receptive field to span the entirety of the 4+ year train period, while still maintaining a small number of parameters (~1 million). To allow the decoder to use future onpromotion values, it was also augmented with a bidirectional LSTM which encoded information from prior and future onpromotion data. The model struggled to accurately predict zero, so we modified the architecture to additionally emit a bernoulli parameter at each timestep (corresponding to the probability that the output was zero) and the final predictions were adjusted accordingly. Weighted RMSE of the log-transformed data was directly minimized.
+            - heading "Input Representation" [level=2] [ref=f159e50]
+            - paragraph [ref=f159e51]: The input to the network consisted of the raw time series values, embeddings of the categorical variables, and some manually engineered features. The manual features included lags, diffs, rolling statistics, date features, and conditioning time series (i.e. average sales for a given product/store/etc.). Promotion data required some special handling, which I'll describe later.
+            - heading "Validation" [level=2] [ref=f159e52]
+            - paragraph [ref=f159e53]: 5% of the time series were held out, and the model was evaluated on random periods from the last 365 training days of these held out series. The purpose of this was to prevent the model from overfitting a validation set which was biased toward any sort of weekly or monthly trends.
+            - heading "Promotion Data" [level=2] [ref=f159e54]
+            - paragraph [ref=f159e55]: "As discussed in the forums, if you naively impute missing onpromotion values with 0, the sales distribution conditioned on onpromotion values will differ in the train and test sets. I didn't find a way to remedy this, but thankfully my teammates were able to come up with a clever solution which improved my score by about .004. The missing values were imputed randomly: 1 with probability p and 0 otherwise. Determining p was a rather tedious task, since we had no data to model it and we had to resort to trial and error leaderboard submissions. We ended up setting p separately for each day, and it was computed as the mean onpromotion rate for each day, scaled by a learnable factor estimated by stochastic leaderboard descent (leaderboard probing…). All credit goes to my teammates for this, and they can probably explain it better than I can."
+            - heading "Source Code" [level=2] [ref=f159e56]
+            - paragraph [ref=f159e57]:
+              - text: "I normally share my source code, but since the core model is nearly identical to one I've already shared, I'll just refer you to that instead:"
+              - link "https://github.com/sjvasquez/web-traffic-forecasting (opens in a new tab)" [ref=f159e58] [cursor=pointer]:
+                - /url: https://github.com/sjvasquez/web-traffic-forecasting
+                - text: https://github.com/sjvasquez/web-traffic-forecasting
+            - paragraph [ref=f159e59]: Finally, I'll admit I'm mostly disappointed with Kaggle. I raised concerns about the unseen items in the test set and also about the onpromotion issue earlier in the competition. Ultimately, the competition was a lottery. For the sake of others, I hope Kaggle will begin to demonstrate a moderate level of care in data preparation and show that they understand that whenever they deviate from the assumption that train set is an unbiased sampling of the test distribution, they induce randomness which turns competitions into lotteries. This will be my last Kaggle competition, as my time will be better spent focusing on research from now on. Best of luck to everyone.
+          - generic [ref=f159e60]:
+            - generic [ref=f159e61]:
+              - text: Authors
+              - generic [ref=f159e62]:
+                - link "sjv's profile" [ref=f159e63] [cursor=pointer]:
+                  - /url: /seanjv
+                  - generic "sjv" [ref=f159e64]
+                - generic [ref=f159e68]:
+                  - link "sjv" [ref=f159e69] [cursor=pointer]:
+                    - /url: /seanjv
+                  - paragraph [ref=f159e70]: seanjv
+              - generic [ref=f159e71]:
+                - link "piupiu's profile" [ref=f159e72] [cursor=pointer]:
+                  - /url: /pureheart
+                  - generic "piupiu" [ref=f159e73]
+                - generic [ref=f159e77]:
+                  - link "piupiu" [ref=f159e78] [cursor=pointer]:
+                    - /url: /pureheart
+                  - paragraph [ref=f159e79]: pureheart
+              - generic [ref=f159e80]:
+                - link "plantsgo's profile" [ref=f159e81] [cursor=pointer]:
+                  - /url: /plantsgo
+                  - generic "plantsgo" [ref=f159e82]
+                - generic [ref=f159e86]:
+                  - link "plantsgo" [ref=f159e87] [cursor=pointer]:
+                    - /url: /plantsgo
+                  - paragraph [ref=f159e88]: plantsgo
+            - separator [ref=f159e89]
+            - generic [ref=f159e90]:
+              - generic [ref=f159e91]:
+                - button "Upvote" [ref=f159e92] [cursor=pointer]:
+                  - generic [ref=f159e93]: arrow_drop_up
+                - button "112 votes" [ref=f159e94] [cursor=pointer]: "112"
+              - button "Share" [ref=f159e95] [cursor=pointer]
+              - button "Writeup actions" [ref=f159e97] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f159e98]
+        - paragraph [ref=f159e99]: plantsgo, piupiu, sjv. 4th-Place Solution Overview. https://www.kaggle.com/competitions/favorita-grocery-sales-forecasting/writeups/spp-4th-place-solution-overview. 2018. Kaggle
+        - separator [ref=f159e100]
+        - generic [ref=f159e101]:
+          - generic [ref=f159e103]:
+            - generic [ref=f159e104]:
+              - generic [aria-hidden] [ref=f159e105]: comment
+              - generic [ref=f159e106]:
+                - heading "45 Comments" [level=2] [ref=f159e107]
+                - link "Go To Appreciation Comments (6 total)" [ref=f159e108] [cursor=pointer]:
+                  - /url: /competitions/favorita-grocery-sales-forecasting/writeups/spp-4th-place-solution-overview#appreciation
+                  - text: 6 appreciation comments
+            - generic [ref=f159e111]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f159e112] [cursor=pointer]:
+                - generic [ref=f159e113]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f159e115]:
+            - generic [ref=f159e116]:
+              - generic [ref=f159e120]:
+                - link "Giba's profile" [ref=f159e121] [cursor=pointer]:
+                  - /url: /titericz
+                  - generic "Giba" [ref=f159e122]
+                - generic [ref=f159e128]:
+                  - link [ref=f159e130] [cursor=pointer]:
+                    - /url: /titericz
+                    - heading "Giba" [level=3] [ref=f159e131]
+                  - generic [ref=f159e132]:
+                    - paragraph [ref=f159e133]: Posted 9 years ago
+                    - paragraph [ref=f159e135]: · 8th in this Competition
+                - generic [ref=f159e137]:
+                  - generic [ref=f159e138]:
+                    - button "Upvote" [ref=f159e139] [cursor=pointer]:
+                      - generic [ref=f159e140]: arrow_drop_up
+                    - button "8 votes" [ref=f159e141] [cursor=pointer]: "8"
+                  - button "More Options for this Comment" [ref=f159e142] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e146]: I agree about bad data preparation in this competition, but unfortunately it's not the first nor the second time it happens. Kaggle really need to do an octopus review of the datasets before launching competitions.
+                - button "Reply" [ref=f159e148] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e149]: reply
+              - separator [ref=f159e151]
+            - generic [ref=f159e152]:
+              - generic [ref=f159e156]:
+                - link "Rand Xie's profile" [ref=f159e157] [cursor=pointer]:
+                  - /url: /randxie
+                  - generic "Rand Xie" [ref=f159e158]
+                - generic [ref=f159e164]:
+                  - link [ref=f159e166] [cursor=pointer]:
+                    - /url: /randxie
+                    - heading "Rand Xie" [level=3] [ref=f159e167]
+                  - generic [ref=f159e168]:
+                    - paragraph [ref=f159e169]: Posted 9 years ago
+                    - paragraph [ref=f159e171]: · 1019th in this Competition
+                - generic [ref=f159e173]:
+                  - generic [ref=f159e174]:
+                    - button "Upvote" [ref=f159e175] [cursor=pointer]:
+                      - generic [ref=f159e176]: arrow_drop_up
+                    - button "6 votes" [ref=f159e177] [cursor=pointer]: "6"
+                  - button "More Options for this Comment" [ref=f159e178] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e182]:
+                  - link "@sjv (opens in a new tab)" [ref=f159e183] [cursor=pointer]:
+                    - /url: /sjv
+                    - text: "@sjv"
+                  - text: ", so sad that you are leaving Kaggle. I am always impressed by your solutions that apply DL to time series problems. It gives me a lot of inspiration. All the best to your research."
+                - button "Reply" [ref=f159e185] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e186]: reply
+              - separator [ref=f159e188]
+            - generic [ref=f159e189]:
+              - generic [ref=f159e193]:
+                - link "Bcottman's profile" [ref=f159e194] [cursor=pointer]:
+                  - /url: /bcottman
+                  - generic "Bcottman" [ref=f159e195]
+                - generic [ref=f159e201]:
+                  - link [ref=f159e203] [cursor=pointer]:
+                    - /url: /bcottman
+                    - heading "Bcottman" [level=3] [ref=f159e204]
+                  - generic [ref=f159e205]:
+                    - paragraph [ref=f159e206]: Posted 9 years ago
+                    - paragraph [ref=f159e208]: · 406th in this Competition
+                - generic [ref=f159e210]:
+                  - generic [ref=f159e211]:
+                    - button "Upvote" [ref=f159e212] [cursor=pointer]:
+                      - generic [ref=f159e213]: arrow_drop_up
+                    - button "5 votes" [ref=f159e214] [cursor=pointer]: "5"
+                  - button "More Options for this Comment" [ref=f159e215] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e219]: I agree with CPMP and would add that real-world data starts out very dirty and wrong! I spend most of my time detecting and throwing out mis-labeled data. One of my side research areas is to use unsupervised learning to detect such data. Knn works best so far. ( that is how bad my world is.) I like Kaggle completions as data is so clean. kaggle to me is a game and data leaks and such just add spice. However, SJV I understand your outrage. Also, thank for your WTF code. Before this Categoical embedding was SOA.
+                - button "Reply" [ref=f159e221] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e222]: reply
+              - separator [ref=f159e224]
+            - generic [ref=f159e225]:
+              - generic [ref=f159e229]:
+                - link "Eric Perbos-Brinck's profile" [ref=f159e230] [cursor=pointer]:
+                  - /url: /ericperbos
+                  - generic "Eric Perbos-Brinck" [ref=f159e231]
+                - generic [ref=f159e237]:
+                  - link [ref=f159e239] [cursor=pointer]:
+                    - /url: /ericperbos
+                    - heading "Eric Perbos-Brinck" [level=3] [ref=f159e240]
+                  - generic [ref=f159e241]:
+                    - paragraph [ref=f159e242]: Posted 9 years ago
+                    - paragraph [ref=f159e244]: · 1242nd in this Competition
+                - generic [ref=f159e246]:
+                  - generic [ref=f159e247]:
+                    - button "Upvote" [ref=f159e248] [cursor=pointer]:
+                      - generic [ref=f159e249]: arrow_drop_up
+                    - button "4 votes" [ref=f159e250] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f159e251] [cursor=pointer]: more_vert
+                - generic [ref=f159e254]:
+                  - paragraph [ref=f159e255]: Your works on Time Series was referred to me by another Gold medalist here :-D
+                  - paragraph [ref=f159e256]: And congrats on the GM title.
+                  - paragraph [ref=f159e257]: TBH, on the unseen data, I think it's more a case of Favorita DS team being lazy than Kaggle's fault.
+                  - paragraph [ref=f159e258]: "They dumped into the Test set all the potential combinations of 'Item_nbr * Store_nbr', while in Real-Life there is no such thing: retailers worldwide use Store Types, Clusters and Assortment Classes to control which 'Item_nbr' will be present in which 'Store_nbr', and not."
+                  - paragraph [ref=f159e259]: Shelf space is a store's most precious asset and is monetized to major Brands (ie. they often pay for guaranteed space in number of "facings", including eye or hand level for max exposure, then send sales reps to control it in stores and take pictures if not enforced and ask for refunds=messy).
+                  - paragraph [ref=f159e260]:
+                    - text: "Ex: a size 5 store (max size +10,000sqm) has room for 10,000 different SKUs (Stock Keeping Units) on shelves, like 10 types of Coca-Cola formats (from 4"
+                    - emphasis [ref=f159e261]: 33cl cans to 6
+                    - text: 2L PET bottles),
+                  - paragraph [ref=f159e262]: while a size 1 (min size 2000sqm) has room for 2,000 SKUS only, like 4 types of Coke (nothing larger than a single 1.5L PET bottle).
+                  - paragraph [ref=f159e263]: "It's carefully decided at HQ level by Marketing/Merchandising/Purchasing and it triggers down the chain via centralized IT to the store floors:"
+                  - list [ref=f159e264]:
+                    - listitem [ref=f159e265]: a size 1 store can NOT order Coke in 6*2L PET Bottles
+                    - listitem [ref=f159e266]: it's NOT listed in his purchasing software client
+                    - listitem [ref=f159e267]: its logistic platform/warehouse can NOT deliver it
+                    - listitem [ref=f159e268]: its employees can NOT print its shelves' labels, btw there's no room for it as shelves facings are full already
+                    - listitem [ref=f159e269]: its cashier checkout can NOT scan it.
+                  - paragraph [ref=f159e270]: Even if that store stole a truck of Coke 6*2L Bottles, it could not sell it via the company's centralized IT system.
+                  - paragraph [ref=f159e271]: That 'Item_nbr * Store_nbr', plus probably 1.5M other rows in the Test set could never happen, and Favorita's people at HQ know it very well.
+                  - paragraph [ref=f159e272]: It's Retail 101 ^!^
+                - button "Reply" [ref=f159e274] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e275]: reply
+              - separator [ref=f159e277]
+            - generic [ref=f159e278]:
+              - generic [ref=f159e282]:
+                - link "Bcottman's profile" [ref=f159e283] [cursor=pointer]:
+                  - /url: /bcottman
+                  - generic "Bcottman" [ref=f159e284]
+                - generic [ref=f159e290]:
+                  - link [ref=f159e292] [cursor=pointer]:
+                    - /url: /bcottman
+                    - heading "Bcottman" [level=3] [ref=f159e293]
+                  - generic [ref=f159e294]:
+                    - paragraph [ref=f159e295]: Posted 9 years ago
+                    - paragraph [ref=f159e297]: · 406th in this Competition
+                - generic [ref=f159e299]:
+                  - generic [ref=f159e300]:
+                    - button "Upvote" [ref=f159e301] [cursor=pointer]:
+                      - generic [ref=f159e302]: arrow_drop_up
+                    - button "3 votes" [ref=f159e303] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f159e304] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e308]: I have to add I agree with cpmp on his first post and don’t necessarily agree in the sense that some academics don,t handle very well the dirty real world and some handle it very well.
+                - button "Reply" [ref=f159e310] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e311]: reply
+              - separator [ref=f159e313]
+            - generic [ref=f159e314]:
+              - generic [ref=f159e318]:
+                - link "Laurent Oscard's profile" [ref=f159e319] [cursor=pointer]:
+                  - /url: /kiki034
+                  - generic "Laurent Oscard" [ref=f159e320]
+                - generic [ref=f159e326]:
+                  - link [ref=f159e328] [cursor=pointer]:
+                    - /url: /kiki034
+                    - heading "Laurent Oscard" [level=3] [ref=f159e329]
+                  - paragraph [ref=f159e331]: Posted 9 years ago
+                - generic [ref=f159e333]:
+                  - generic [ref=f159e334]:
+                    - button "Upvote" [ref=f159e335] [cursor=pointer]:
+                      - generic [ref=f159e336]: arrow_drop_up
+                    - button "3 votes" [ref=f159e337] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f159e338] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e342]: Thank you for this sharing, and congratulations for your results
+                - button "Reply" [ref=f159e344] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e345]: reply
+              - separator [ref=f159e347]
+            - generic [ref=f159e348]:
+              - generic [ref=f159e352]:
+                - link "Lingzhi's profile" [ref=f159e353] [cursor=pointer]:
+                  - /url: /vrtjso
+                  - generic "Lingzhi" [ref=f159e354]
+                - generic [ref=f159e360]:
+                  - link [ref=f159e362] [cursor=pointer]:
+                    - /url: /vrtjso
+                    - heading "Lingzhi" [level=3] [ref=f159e363]
+                  - generic [ref=f159e364]:
+                    - paragraph [ref=f159e365]: Posted 9 years ago
+                    - paragraph [ref=f159e367]: · 5th in this Competition
+                - generic [ref=f159e369]:
+                  - generic [ref=f159e370]:
+                    - button "Upvote" [ref=f159e371] [cursor=pointer]:
+                      - generic [ref=f159e372]: arrow_drop_up
+                    - button "3 votes" [ref=f159e373] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f159e374] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e378]: Thank you so much and good luck with you. I've learned so much from your previous codes.
+                - button "Reply" [ref=f159e380] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e381]: reply
+              - separator [ref=f159e383]
+            - generic [ref=f159e384]:
+              - generic [ref=f159e388]:
+                - link "Louis T.'s profile" [ref=f159e389] [cursor=pointer]:
+                  - /url: /louistian
+                  - generic "Louis T." [ref=f159e390]
+                - generic [ref=f159e396]:
+                  - link [ref=f159e398] [cursor=pointer]:
+                    - /url: /louistian
+                    - heading "Louis T." [level=3] [ref=f159e399]
+                  - generic [ref=f159e400]:
+                    - paragraph [ref=f159e401]: Posted 9 years ago
+                    - paragraph [ref=f159e403]: · 13th in this Competition
+                - generic [ref=f159e405]:
+                  - generic [ref=f159e406]:
+                    - button "Upvote" [ref=f159e407] [cursor=pointer]:
+                      - generic [ref=f159e408]: arrow_drop_up
+                    - button "3 votes" [ref=f159e409] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f159e410] [cursor=pointer]: more_vert
+                - generic [ref=f159e413]:
+                  - paragraph [ref=f159e414]: Among many other things, I am most impressed with your clean code. My code always ends up a mess after doing n different kind of experiment. It would be nice if you can share some tips on your workflow, version control and keeping track of experiences.
+                  - paragraph [ref=f159e415]: Sad to see you go, all the best with your research.
+                - button "Reply" [ref=f159e417] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e418]: reply
+              - separator [ref=f159e420]
+            - generic [ref=f159e421]:
+              - generic [ref=f159e425]:
+                - link "Louis T.'s profile" [ref=f159e426] [cursor=pointer]:
+                  - /url: /louistian
+                  - generic "Louis T." [ref=f159e427]
+                - generic [ref=f159e433]:
+                  - link [ref=f159e435] [cursor=pointer]:
+                    - /url: /louistian
+                    - heading "Louis T." [level=3] [ref=f159e436]
+                  - generic [ref=f159e437]:
+                    - paragraph [ref=f159e438]: Posted 9 years ago
+                    - paragraph [ref=f159e440]: · 13th in this Competition
+                - generic [ref=f159e442]:
+                  - generic [ref=f159e443]:
+                    - button "Upvote" [ref=f159e444] [cursor=pointer]:
+                      - generic [ref=f159e445]: arrow_drop_up
+                    - button "2 votes" [ref=f159e446] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f159e447] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e451]: It is ingenious how you and your team tried to impute the missing promotion value. But did you validated this approach in your local CV as well? I have a feeling this is where you overfitted the public LB.
+                - button "Reply" [ref=f159e453] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e454]: reply
+              - separator [ref=f159e456]
+            - generic [ref=f159e457]:
+              - generic [ref=f159e461]:
+                - link "Lucius Yu's profile" [ref=f159e462] [cursor=pointer]:
+                  - /url: /luciusyu
+                  - generic "Lucius Yu" [ref=f159e463]
+                - generic [ref=f159e469]:
+                  - link [ref=f159e471] [cursor=pointer]:
+                    - /url: /luciusyu
+                    - heading "Lucius Yu" [level=3] [ref=f159e472]
+                  - generic [ref=f159e473]:
+                    - paragraph [ref=f159e474]: Posted 9 years ago
+                    - paragraph [ref=f159e476]: · 2nd in this Competition
+                - generic [ref=f159e478]:
+                  - generic [ref=f159e479]:
+                    - button "Upvote" [ref=f159e480] [cursor=pointer]:
+                      - generic [ref=f159e481]: arrow_drop_up
+                    - button "2 votes" [ref=f159e482] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f159e483] [cursor=pointer]: more_vert
+                - generic [ref=f159e486]:
+                  - paragraph [ref=f159e487]: Hi sjv, big thanks to you. I adapted your model from WTF to this competition. I think your code is organized well. Solution is clean. I suggest everybody to look at your WTF solution.
+                  - paragraph [ref=f159e488]: Same as you, I was bothered by onpromotion data for very long time. My approach is when decoding, not only use the onpromotion on that day. I added more onpromotion information as feature by shifting. i.e. when decoding, not only depends on the onpromotion on predicted day. also depends on onpromotion data on previous days and future day. So, the question transferred to if yesterday, today, tomorrow, day after tomorrow etc is onpromotion or not onpromotion, what about today's unit sales. This idea is triggered by WTF top solution which shifted the history yearly, quarterly data to feed into its RNN. I did also, meanwhile, I thought the onpromotion for past and future could also shifted to give more information.
+                  - paragraph [ref=f159e489]: Thanks again for your sharing code on WTF.
+                - button "Reply" [ref=f159e491] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e492]: reply
+                - generic [ref=f159e499]:
+                  - link "sjv's profile" [ref=f159e500] [cursor=pointer]:
+                    - /url: /seanjv
+                    - generic "sjv" [ref=f159e501]
+                  - generic [ref=f159e507]:
+                    - generic [ref=f159e508]:
+                      - link [ref=f159e509] [cursor=pointer]:
+                        - /url: /seanjv
+                        - heading "sjv" [level=3] [ref=f159e510]
+                      - paragraph [ref=f159e513]: Topic Author
+                    - generic [ref=f159e514]:
+                      - paragraph [ref=f159e515]: Posted 9 years ago
+                      - paragraph [ref=f159e517]: · 4th in this Competition
+                  - generic [ref=f159e519]:
+                    - generic [ref=f159e520]:
+                      - button "Upvote" [ref=f159e521] [cursor=pointer]:
+                        - generic [ref=f159e522]: arrow_drop_up
+                      - button "0 votes" [ref=f159e523] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f159e524] [cursor=pointer]: more_vert
+                  - paragraph [ref=f159e528]: Glad to hear my code was useful. I used a bidirectional LSTM on the 16 future onpromotion values and fed the output states to the decoder. I think this has the same effect as what you are describing. Unfortunately, I think it makes the model more sensitive to onpromotion values, making the effect of the train bias more noticeable.
+                  - button "Reply" [ref=f159e530] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f159e531]: reply
+              - separator [ref=f159e533]
+            - generic [ref=f159e534]:
+              - generic [ref=f159e538]:
+                - link "ZavodRobotov's profile" [ref=f159e539] [cursor=pointer]:
+                  - /url: /zavodrobotov
+                  - generic "ZavodRobotov" [ref=f159e540]
+                - generic [ref=f159e546]:
+                  - link [ref=f159e548] [cursor=pointer]:
+                    - /url: /zavodrobotov
+                    - heading "ZavodRobotov" [level=3] [ref=f159e549]
+                  - generic [ref=f159e550]:
+                    - paragraph [ref=f159e551]: Posted 9 years ago
+                    - paragraph [ref=f159e553]: · 45th in this Competition
+                - generic [ref=f159e555]:
+                  - generic [ref=f159e556]:
+                    - button "Upvote" [ref=f159e557] [cursor=pointer]:
+                      - generic [ref=f159e558]: arrow_drop_up
+                    - button "2 votes" [ref=f159e559] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f159e560] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e564]: Similar semi-random shake-ups happens very oftenly last time on Kaggle. +-100 places, and some times +-700 places in average…
+                - button "Reply" [ref=f159e566] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e567]: reply
+                - generic [ref=f159e569]:
+                  - generic [ref=f159e574]:
+                    - link "sjv's profile" [ref=f159e575] [cursor=pointer]:
+                      - /url: /seanjv
+                      - generic "sjv" [ref=f159e576]
+                    - generic [ref=f159e582]:
+                      - generic [ref=f159e583]:
+                        - link [ref=f159e584] [cursor=pointer]:
+                          - /url: /seanjv
+                          - heading "sjv" [level=3] [ref=f159e585]
+                        - paragraph [ref=f159e588]: Topic Author
+                      - generic [ref=f159e589]:
+                        - paragraph [ref=f159e590]: Posted 9 years ago
+                        - paragraph [ref=f159e592]: · 4th in this Competition
+                    - generic [ref=f159e594]:
+                      - generic [ref=f159e595]:
+                        - button "Upvote" [ref=f159e596] [cursor=pointer]:
+                          - generic [ref=f159e597]: arrow_drop_up
+                        - button "12 votes" [ref=f159e598] [cursor=pointer]: "12"
+                      - button "More Options for this Comment" [ref=f159e599] [cursor=pointer]: more_vert
+                    - paragraph [ref=f159e603]: Shakeups are expected in certain competitions, and it's generally possible to identify these before entering the competition. If the data was prepared responsibly and the train/test mismatch was handled more carefully, this competition would have had a much more reasonable shakeup. You should not dismiss the shakeup in this competition as an intrinsic part of machine learning competitions -- it was the result of negligence on Kaggle's behalf (though this is not always the case). I don't like to be this critical, but I haven't seen any evidence that Kaggle takes this issue seriously. Frankly, respected academics and AI/ML researchers don't hold my Kaggle performances in high regard at all, particularly because Kaggle results are extremely noisy signals of actual ML competence. Competitions like this one only further this poor reputation.
+                    - button "Reply" [ref=f159e605] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f159e606]: reply
+                  - generic [ref=f159e608]:
+                    - button "3 more replies" [ref=f159e609] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f159e611]: arrow_drop_down
+                    - generic [ref=f159e612]:
+                      - img "Profile picture for CPMP" [ref=f159e614]
+                      - img "Profile picture for Ravi Teja Gutta" [ref=f159e616]
+              - separator [ref=f159e617]
+            - generic [ref=f159e618]:
+              - generic [ref=f159e622]:
+                - link "plantsgo's profile" [ref=f159e623] [cursor=pointer]:
+                  - /url: /plantsgo
+                  - generic "plantsgo" [ref=f159e624]
+                - generic [ref=f159e630]:
+                  - link [ref=f159e632] [cursor=pointer]:
+                    - /url: /plantsgo
+                    - heading "plantsgo" [level=3] [ref=f159e633]
+                  - generic [ref=f159e634]:
+                    - paragraph [ref=f159e635]: Posted 9 years ago
+                    - paragraph [ref=f159e637]: · 4th in this Competition
+                - generic [ref=f159e639]:
+                  - generic [ref=f159e640]:
+                    - button "Upvote" [ref=f159e641] [cursor=pointer]:
+                      - generic [ref=f159e642]: arrow_drop_up
+                    - button "2 votes" [ref=f159e643] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f159e644] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e648]: Although there is a little regret,congratulate to be a grandmaster.Good luck with your research!
+                - button "Reply" [ref=f159e650] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e651]: reply
+              - separator [ref=f159e653]
+            - generic [ref=f159e654]:
+              - generic [ref=f159e658]:
+                - link "CPMP's profile" [ref=f159e659] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f159e660]
+                - generic [ref=f159e666]:
+                  - link [ref=f159e668] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f159e669]
+                  - generic [ref=f159e670]:
+                    - paragraph [ref=f159e671]: Posted 9 years ago
+                    - paragraph [ref=f159e673]: · 8th in this Competition
+                - generic [ref=f159e675]:
+                  - generic [ref=f159e676]:
+                    - button "Upvote" [ref=f159e677] [cursor=pointer]:
+                      - generic [ref=f159e678]: arrow_drop_up
+                    - button "0 votes" [ref=f159e679] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e680] [cursor=pointer]: more_vert
+                - generic [ref=f159e683]:
+                  - paragraph [ref=f159e684]: Thanks for sharing. I had the intent to run your WTF model here, but could not find the energy (because of the flu). Congrats for your GM title, and hope you'll be back some time here.
+                  - paragraph [ref=f159e685]: I'm not sure I agree with your negative feelings about how this was prepared. In many real life situations I deal with, the data we have now is different from history, for many reasons, mostly because more data is collected now than before. This competition wad a similar flavor, and it does not turn it into a lottery IMHO. It turns it into something more realistic.
+                - button "Reply" [ref=f159e687] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e688]: reply
+              - separator [ref=f159e690]
+            - generic [ref=f159e691]:
+              - generic [ref=f159e695]:
+                - link "Bcottman's profile" [ref=f159e696] [cursor=pointer]:
+                  - /url: /bcottman
+                  - generic "Bcottman" [ref=f159e697]
+                - generic [ref=f159e703]:
+                  - link [ref=f159e705] [cursor=pointer]:
+                    - /url: /bcottman
+                    - heading "Bcottman" [level=3] [ref=f159e706]
+                  - generic [ref=f159e707]:
+                    - paragraph [ref=f159e708]: Posted 9 years ago
+                    - paragraph [ref=f159e710]: · 406th in this Competition
+                - generic [ref=f159e712]:
+                  - generic [ref=f159e713]:
+                    - button "Upvote" [ref=f159e714] [cursor=pointer]:
+                      - generic [ref=f159e715]: arrow_drop_up
+                    - button "1 votes" [ref=f159e716] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e717] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e721]: Sjv May have meant that he (they) could not build a predictive valid set for private but only for public .however I am not sure because I think they gave you private LB so I assume I you could build a linear predictive validation set by probing the private LB. a I did not try myself.
+                - button "Reply" [ref=f159e723] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e724]: reply
+              - separator [ref=f159e726]
+            - generic [ref=f159e727]:
+              - generic [ref=f159e731]:
+                - link "ZavodRobotov's profile" [ref=f159e732] [cursor=pointer]:
+                  - /url: /zavodrobotov
+                  - generic "ZavodRobotov" [ref=f159e733]
+                - generic [ref=f159e739]:
+                  - link [ref=f159e741] [cursor=pointer]:
+                    - /url: /zavodrobotov
+                    - heading "ZavodRobotov" [level=3] [ref=f159e742]
+                  - generic [ref=f159e743]:
+                    - paragraph [ref=f159e744]: Posted 9 years ago
+                    - paragraph [ref=f159e746]: · 45th in this Competition
+                - generic [ref=f159e748]:
+                  - generic [ref=f159e749]:
+                    - button "Upvote" [ref=f159e750] [cursor=pointer]:
+                      - generic [ref=f159e751]: arrow_drop_up
+                    - button "1 votes" [ref=f159e752] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e753] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e757]: Hope that Kaggle will fix this issue
+                - button "Reply" [ref=f159e759] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e760]: reply
+              - separator [ref=f159e762]
+            - generic [ref=f159e763]:
+              - generic [ref=f159e767]:
+                - link "FengLi's profile" [ref=f159e768] [cursor=pointer]:
+                  - /url: /beedata
+                  - generic "FengLi" [ref=f159e769]
+                - generic [ref=f159e775]:
+                  - link [ref=f159e777] [cursor=pointer]:
+                    - /url: /beedata
+                    - heading "FengLi" [level=3] [ref=f159e778]
+                  - generic [ref=f159e779]:
+                    - paragraph [ref=f159e780]: Posted 9 years ago
+                    - paragraph [ref=f159e782]: · 15th in this Competition
+                - generic [ref=f159e784]:
+                  - generic [ref=f159e785]:
+                    - button "Upvote" [ref=f159e786] [cursor=pointer]:
+                      - generic [ref=f159e787]: arrow_drop_up
+                    - button "1 votes" [ref=f159e788] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e789] [cursor=pointer]: more_vert
+                - generic [ref=f159e792]:
+                  - blockquote [ref=f159e793]:
+                    - paragraph [ref=f159e794]: "As discussed in the forums, if you naively impute missing onpromotion values with 0, the sales distribution conditioned on onpromotion values will differ in the train and test sets. I didn't find a way to remedy this, but thankfully my teammates were able to come up with a clever solution which improved my score by about .004. The missing values were imputed randomly: 1 with probability p and 0 otherwise. Determining p was a rather tedious task, since we had no data to model it and we had to resort to trial and error leaderboard submissions. We ended up setting p separately for each day, and it was computed as the mean onpromotion rate for each day, scaled by a learnable factor estimated by stochastic leaderboard descent (leaderboard probing…). All credit goes to my teammates for this, and they can probably explain it better than I can."
+                  - paragraph [ref=f159e795]: So smart… Does this way also help you improve the private LB score? I'm always impressive with your work and all best with your future research.
+                - button "Reply" [ref=f159e797] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e798]: reply
+                - generic [ref=f159e805]:
+                  - link "sjv's profile" [ref=f159e806] [cursor=pointer]:
+                    - /url: /seanjv
+                    - generic "sjv" [ref=f159e807]
+                  - generic [ref=f159e813]:
+                    - generic [ref=f159e814]:
+                      - link [ref=f159e815] [cursor=pointer]:
+                        - /url: /seanjv
+                        - heading "sjv" [level=3] [ref=f159e816]
+                      - paragraph [ref=f159e819]: Topic Author
+                    - generic [ref=f159e820]:
+                      - paragraph [ref=f159e821]: Posted 9 years ago
+                      - paragraph [ref=f159e823]: · 4th in this Competition
+                  - generic [ref=f159e825]:
+                    - generic [ref=f159e826]:
+                      - button "Upvote" [ref=f159e827] [cursor=pointer]:
+                        - generic [ref=f159e828]: arrow_drop_up
+                      - button "3 votes" [ref=f159e829] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f159e830] [cursor=pointer]: more_vert
+                  - paragraph [ref=f159e834]: For some models it helped and for some it did not. Our private leaderboard scores varied drastically between runs, even when the public leaderboard score stayed the same. While in the end it did not work out very well, I'm confident that the approach of using the leaderboard as validation was the optimal strategy from a statistical viewpoint. We have no choice but to fit our models to the public leaderboard when the organizers don't provide any training data that resembles the test set…
+                  - button "Reply" [ref=f159e836] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f159e837]: reply
+              - separator [ref=f159e839]
+            - generic [ref=f159e840]:
+              - generic [ref=f159e844]:
+                - link "Arjun Blum's profile" [ref=f159e845] [cursor=pointer]:
+                  - /url: /arjunb98
+                  - generic "Arjun Blum" [ref=f159e846]
+                - generic [ref=f159e852]:
+                  - link [ref=f159e854] [cursor=pointer]:
+                    - /url: /arjunb98
+                    - heading "Arjun Blum" [level=3] [ref=f159e855]
+                  - generic [ref=f159e856]:
+                    - paragraph [ref=f159e857]: Posted 9 years ago
+                    - paragraph [ref=f159e859]: · 57th in this Competition
+                - generic [ref=f159e861]:
+                  - generic [ref=f159e862]:
+                    - button "Upvote" [ref=f159e863] [cursor=pointer]:
+                      - generic [ref=f159e864]: arrow_drop_up
+                    - button "1 votes" [ref=f159e865] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e866] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e870]: Thanks for sharing. Really clever approach with the promotion data.
+                - button "Reply" [ref=f159e872] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e873]: reply
+              - separator [ref=f159e875]
+            - generic [ref=f159e876]:
+              - generic [ref=f159e880]:
+                - link "Gerryl's profile" [ref=f159e881] [cursor=pointer]:
+                  - /url: /gerryl
+                  - generic "Gerryl" [ref=f159e882]
+                - generic [ref=f159e888]:
+                  - link [ref=f159e890] [cursor=pointer]:
+                    - /url: /gerryl
+                    - heading "Gerryl" [level=3] [ref=f159e891]
+                  - generic [ref=f159e892]:
+                    - paragraph [ref=f159e893]: Posted 9 years ago
+                    - paragraph [ref=f159e895]: · 107th in this Competition
+                - generic [ref=f159e897]:
+                  - generic [ref=f159e898]:
+                    - button "Upvote" [ref=f159e899] [cursor=pointer]:
+                      - generic [ref=f159e900]: arrow_drop_up
+                    - button "1 votes" [ref=f159e901] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e902] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e906]: Thanks for sharing your excellent solution once again and wish you the best of luck in your future research/study/work and definitely we will miss you ! And one problem I encountered during using your WaveNet framework is that my model can not even converge( I brutely force the model to consume the raw sequence with 210k*1684 and combine it with some embedded features), I guess the problem might be 2/3 of the series are zero and the distribution of the data is not well handled(my dilated rate might not big enough), could you please give me some more advice on how to tackle with your models since handling problems with DL is really exciting.
+                - button "Reply" [ref=f159e908] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e909]: reply
+              - separator [ref=f159e911]
+            - generic [ref=f159e912]:
+              - generic [ref=f159e916]:
+                - link "akiyama's profile" [ref=f159e917] [cursor=pointer]:
+                  - /url: /mtfall
+                  - generic "akiyama" [ref=f159e918]
+                - generic [ref=f159e924]:
+                  - link [ref=f159e926] [cursor=pointer]:
+                    - /url: /mtfall
+                    - heading "akiyama" [level=3] [ref=f159e927]
+                  - generic [ref=f159e928]:
+                    - paragraph [ref=f159e929]: Posted 9 years ago
+                    - paragraph [ref=f159e931]: · 17th in this Competition
+                - generic [ref=f159e933]:
+                  - generic [ref=f159e934]:
+                    - button "Upvote" [ref=f159e935] [cursor=pointer]:
+                      - generic [ref=f159e936]: arrow_drop_up
+                    - button "1 votes" [ref=f159e937] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f159e938] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e942]: Your solutions always excite me. Good luck with your research!
+                - button "Reply" [ref=f159e944] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e945]: reply
+              - separator [ref=f159e947]
+            - generic [ref=f159e948]:
+              - generic [ref=f159e952]:
+                - link "'s profile" [ref=f159e953] [cursor=pointer]:
+                  - /url: /
+                - generic [ref=f159e960]:
+                  - generic:
+                    - link:
+                      - /url: /
+                      - heading [level=3]
+                  - paragraph [ref=f159e962]: Posted 9 years ago
+                - generic [ref=f159e964]:
+                  - generic [ref=f159e965]:
+                    - button "Upvote" [ref=f159e966] [cursor=pointer]:
+                      - generic [ref=f159e967]: arrow_drop_up
+                    - button "0 votes" [ref=f159e968] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e969] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e973]: Thanks for sharing and Good luck on research
+                - button "Reply" [ref=f159e975] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e976]: reply
+              - separator [ref=f159e978]
+            - generic [ref=f159e979]:
+              - generic [ref=f159e983]:
+                - link "Sebastian wanlong's profile" [ref=f159e984] [cursor=pointer]:
+                  - /url: /yuwanlong
+                  - generic "Sebastian wanlong" [ref=f159e985]
+                - generic [ref=f159e991]:
+                  - link [ref=f159e993] [cursor=pointer]:
+                    - /url: /yuwanlong
+                    - heading "Sebastian wanlong" [level=3] [ref=f159e994]
+                  - generic [ref=f159e995]:
+                    - paragraph [ref=f159e996]: Posted 9 years ago
+                    - paragraph [ref=f159e998]: · 486th in this Competition
+                - generic [ref=f159e1000]:
+                  - generic [ref=f159e1001]:
+                    - button "Upvote" [ref=f159e1002] [cursor=pointer]:
+                      - generic [ref=f159e1003]: arrow_drop_up
+                    - button "0 votes" [ref=f159e1004] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e1005] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e1009]: Thank you for this sharing and good luck with you
+                - button "Reply" [ref=f159e1011] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e1012]: reply
+              - separator [ref=f159e1014]
+            - generic [ref=f159e1015]:
+              - generic [ref=f159e1019]:
+                - link "Samet Marasli's profile" [ref=f159e1020] [cursor=pointer]:
+                  - /url: /sametmarasli
+                  - generic "Samet Marasli" [ref=f159e1021]
+                - generic [ref=f159e1027]:
+                  - link [ref=f159e1029] [cursor=pointer]:
+                    - /url: /sametmarasli
+                    - heading "Samet Marasli" [level=3] [ref=f159e1030]
+                  - generic [ref=f159e1031]:
+                    - paragraph [ref=f159e1032]: Posted 9 years ago
+                    - paragraph [ref=f159e1034]: · 156th in this Competition
+                - generic [ref=f159e1036]:
+                  - generic [ref=f159e1037]:
+                    - button "Upvote" [ref=f159e1038] [cursor=pointer]:
+                      - generic [ref=f159e1039]: arrow_drop_up
+                    - button "0 votes" [ref=f159e1040] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e1041] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e1045]: Thanks a lot for the detailed explanation. Your repo is golden for the Kaggle community.
+                - button "Reply" [ref=f159e1047] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e1048]: reply
+              - separator [ref=f159e1050]
+            - generic [ref=f159e1051]:
+              - generic [ref=f159e1055]:
+                - link "Ricko's profile" [ref=f159e1056] [cursor=pointer]:
+                  - /url: /rickoclausen
+                  - generic "Ricko" [ref=f159e1057]
+                - generic [ref=f159e1063]:
+                  - link [ref=f159e1065] [cursor=pointer]:
+                    - /url: /rickoclausen
+                    - heading "Ricko" [level=3] [ref=f159e1066]
+                  - generic [ref=f159e1067]:
+                    - paragraph [ref=f159e1068]: Posted 9 years ago
+                    - paragraph [ref=f159e1070]: · 114th in this Competition
+                - generic [ref=f159e1072]:
+                  - generic [ref=f159e1073]:
+                    - button "Upvote" [ref=f159e1074] [cursor=pointer]:
+                      - generic [ref=f159e1075]: arrow_drop_up
+                    - button "0 votes" [ref=f159e1076] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e1077] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e1081]:
+                  - text: Thank you so much,
+                  - link "@sjv (opens in a new tab)" [ref=f159e1082] [cursor=pointer]:
+                    - /url: /sjv
+                    - text: "@sjv"
+                  - text: "! I will learn a lot from your approach. I would"
+                  - strong [ref=f159e1083]: love
+                  - text: to study your source code for this competition though! Any chance of sharing this? :) Please :D
+                - button "Reply" [ref=f159e1085] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e1086]: reply
+              - separator [ref=f159e1088]
+            - generic [ref=f159e1089]:
+              - generic [ref=f159e1093]:
+                - link "Frank Pan's profile" [ref=f159e1094] [cursor=pointer]:
+                  - /url: /frankpanxj
+                  - generic "Frank Pan" [ref=f159e1095]
+                - generic [ref=f159e1101]:
+                  - link [ref=f159e1103] [cursor=pointer]:
+                    - /url: /frankpanxj
+                    - heading "Frank Pan" [level=3] [ref=f159e1104]
+                  - generic [ref=f159e1105]:
+                    - paragraph [ref=f159e1106]: Posted 9 years ago
+                    - paragraph [ref=f159e1108]: · 1502nd in this Competition
+                - generic [ref=f159e1110]:
+                  - generic [ref=f159e1111]:
+                    - button "Upvote" [ref=f159e1112] [cursor=pointer]:
+                      - generic [ref=f159e1113]: arrow_drop_up
+                    - button "0 votes" [ref=f159e1114] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f159e1115] [cursor=pointer]: more_vert
+                - paragraph [ref=f159e1119]:
+                  - text: Would the method described in the following document a potential solution for missing feature data?
+                  - link "http://kennethmarino.weebly.com/uploads/3/7/2/5/37255427/kenneth_marino_goldwater_essay.pdf (opens in a new tab)" [ref=f159e1120] [cursor=pointer]:
+                    - /url: http://kennethmarino.weebly.com/uploads/3/7/2/5/37255427/kenneth_marino_goldwater_essay.pdf
+                    - text: http://kennethmarino.weebly.com/uploads/3/7/2/5/37255427/kenneth_marino_goldwater_essay.pdf
+                  - text: That is, to add an additional binary input node corresponding to every feature to indicate if it is missing
+                - button "Reply" [ref=f159e1122] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f159e1123]: reply
+              - separator [ref=f159e1125]
+            - generic [ref=f159e1130]:
+              - link "steelrose's profile" [ref=f159e1131] [cursor=pointer]:
+                - /url: /steelrose
+                - generic "steelrose" [ref=f159e1132]
+              - generic [ref=f159e1138]:
+                - link [ref=f159e1140] [cursor=pointer]:
+                  - /url: /steelrose
+                  - heading "steelrose" [level=3] [ref=f159e1141]
+                - generic [ref=f159e1142]:
+                  - paragraph [ref=f159e1143]: Posted 9 years ago
+                  - paragraph [ref=f159e1145]: · 36th in this Competition
+              - generic [ref=f159e1147]:
+                - generic [ref=f159e1148]:
+                  - button "Upvote" [ref=f159e1149] [cursor=pointer]:
+                    - generic [ref=f159e1150]: arrow_drop_up
+                  - button "0 votes" [ref=f159e1151] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f159e1152] [cursor=pointer]: more_vert
+              - generic [ref=f159e1155]:
+                - paragraph [ref=f159e1156]: thanks for sharing
+                - paragraph [ref=f159e1157]: btw. I totally agree on the "unseen items" issue - I tried a few things but neither worked realy well, the biggest challenge is that you have no chance to know which items are even planned to be sold at a store - I tried item class + store type approach, item class + store cluster, considering only items which are "onpromotion" in the test assuming that that's the planned start of the new items etc. but neither really worked; would love to know if some of the top teams managed this challenge better than the rets of us :)
+              - button "Reply" [ref=f159e1159] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f159e1160]: reply
+  - alert [ref=f159e1164]

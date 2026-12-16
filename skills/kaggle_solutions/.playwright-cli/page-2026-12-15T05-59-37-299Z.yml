@@ -1,0 +1,675 @@
+- generic [ref=f77e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f77e3]:
+    - generic [ref=f77e5]:
+      - button "Navigation menu" [ref=f77e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f77e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f77e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f77e14]:
+      - link [ref=f77e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fshopee-product-matching%2Fwriteups%2Fwatercooled-4th-place-solution
+        - button "Login" [ref=f77e16]
+      - link [ref=f77e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fshopee-product-matching%2Fwriteups%2Fwatercooled-4th-place-solution
+        - button "Sign Up" [ref=f77e19]
+  - main [ref=f77e21]:
+    - generic [ref=f77e23]:
+      - generic [ref=f77e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f77e25]:
+        - link "Learn more" [ref=f77e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f77e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f77e29]:
+      - generic [ref=f77e31]: 4th Place Solution — Shopee - Price Match Guarantee
+      - separator [ref=f77e32]
+      - generic [ref=f77e34]:
+        - generic [ref=f77e35]:
+          - heading "4th Place Solution" [level=1] [ref=f77e36]
+          - generic [ref=f77e37]:
+            - link [ref=f77e38] [cursor=pointer]:
+              - /url: /competitions/shopee-product-matching
+              - paragraph [ref=f77e40]: Shopee - Price Match Guarantee
+            - paragraph [ref=f77e41]: Solution Writeup · 4th place
+        - separator [ref=f77e43]
+        - generic [ref=f77e44]:
+          - generic [ref=f77e46]:
+            - heading "Introduction" [level=2] [ref=f77e47]
+            - paragraph [ref=f77e48]:
+              - text: Thanks to Kaggle and hosts for this very interesting competition with a tricky setup and lots of room for experimenting and tuning. As always, this has been a great collaborative effort and please also give your upvotes to
+              - link "@christofhenkel (opens in a new tab)" [ref=f77e49] [cursor=pointer]:
+                - /url: /christofhenkel
+                - text: "@christofhenkel"
+              - text: and
+              - link "@philippsinger (opens in a new tab)" [ref=f77e50] [cursor=pointer]:
+                - /url: /philippsinger
+                - text: "@philippsinger"
+              - text: . In the following, we want to give a rough overview of our solution.
+            - heading "Setup and CV" [level=2] [ref=f77e51]
+            - paragraph [ref=f77e52]: "While initially a split by label_group was doing quite well w.r.t. to LB/CV agreement, later on in the competition with better models and especially with ensembling and post-processing, it was getting harder and harder to find a good CV. Consequently, we were looking at three different KPIs:"
+            - list [ref=f77e53]:
+              - listitem [ref=f77e54]: F1 score evaluated on oof,
+              - listitem [ref=f77e55]: F1 score evaluated on oof but also using infold embeddings as noise
+              - listitem [ref=f77e56]: F1 score evaluated on oof but also using infold embeddings as noise and weighting False Positives with a factor of 2
+            - paragraph [ref=f77e57]: 2 and 3 are known to be leaky, as we are mixing in infold embeddings, which may be easier to differentiate from oof embeddings. Also, they will have better cross linking which adds additional leakage for specific post-processing methods. 1 is not leaky, but with a 5Fold validation, we are only evaluating on less than 7k rows (around 10% of test). Rational parameter tuning is not possible that way and some post-processing methods excel on small sets but fail on larger sets (think about e.g. always picking rank2 prediction). Hence, we generally looked at all those validation methods simultaneously and tuned threshold parameters mostly on method 3.
+            - heading "Models" [level=2] [ref=f77e58]
+            - paragraph [ref=f77e59]: In our final submissions, we used Bert based Text Encoder and Image Encoders with different backbones (mainly nfnet, effnet). As many other teams, we did see some improvement in single models when tuning the training and the backbone, but in the blend this effect was almost vanishingly small and we were kind of reaching a plateau there. After the backbone, GeM and Avg pooling was used. The neck is comprised of a linear layer that is used for dimension tuning, followed by batch normalization and PReLu activation. Our embeddings usually had a length around 1024 with larger embeddings yielding a slightly better score on CV/LB. We also added Tfidf (char and word) to the mix of embeddings and even though CV didn't change much it seemed to help a few points on LB. As Tfidf generates very large embeddings and we are constraint by RAM and VRAM in the kernel, we used Random Sparse Projection to reduce the dimensions.
+            - paragraph [ref=f77e60]:
+              - img "single_models"
+            - paragraph [ref=f77e61]: We trained our image and text models with an ArcFaceLoss. ArcFace margin needed quite some tuning depending on the model and we also saw batch size to matter during training. Some models seemed to be very sensitive to the learning rate and as others reported, gradient clipping may have also helped to stabilize the training.
+            - heading "Ensemble" [level=2] [ref=f77e62]
+            - paragraph [ref=f77e63]: In our ensemble, we concatenated and normalized image embeddings, text embeddings (bert based) and tfdif embeddings. On each of those vectors, we calculated pair wise cosine similarity and received three matrices (cossim image, cossim bert, cossim tfidf). We combined those three matrices by first squareing them and then taking a weighted average.
+            - paragraph [ref=f77e64]:
+              - img "ensemble"
+            - heading "Post Processing" [level=2] [ref=f77e65]
+            - paragraph [ref=f77e66]: "While the averaged cossim matrix already gave us a very competitive score in the gold region when using a proper threshold, we still applied several post processing steps to squeeze out a few more points. The biggest contributors were:"
+            - list [ref=f77e67]:
+              - listitem [ref=f77e68]: Thresholding
+              - listitem [ref=f77e69]: Rank2 matching (if A has B on rank2 and B has A on rank2, add them to each other)
+              - listitem [ref=f77e70]: Rank2 and rank3 difference is large -> add rank2 id
+              - listitem [ref=f77e71]: If there is a group of X members, and we have another row with the X preds on rank 1-X, make one large group.
+              - listitem [ref=f77e72]: At least one other match (except the cosine similarity of rank2 is extremly low)
+              - listitem [ref=f77e73]: Query Expansion
+              - listitem [ref=f77e74]: Rematching unmatched rows
+          - generic [ref=f77e75]:
+            - generic [ref=f77e76]:
+              - text: Authors
+              - generic [ref=f77e77]:
+                - link "Psi's profile" [ref=f77e78] [cursor=pointer]:
+                  - /url: /philippsinger
+                  - generic "Psi" [ref=f77e79]
+                - generic [ref=f77e83]:
+                  - link "Psi" [ref=f77e84] [cursor=pointer]:
+                    - /url: /philippsinger
+                  - paragraph [ref=f77e85]: philippsinger
+              - generic [ref=f77e86]:
+                - link "Dieter's profile" [ref=f77e87] [cursor=pointer]:
+                  - /url: /christofhenkel
+                  - generic "Dieter" [ref=f77e88]
+                - generic [ref=f77e92]:
+                  - link "Dieter" [ref=f77e93] [cursor=pointer]:
+                    - /url: /christofhenkel
+                  - paragraph [ref=f77e94]: christofhenkel
+              - generic [ref=f77e95]:
+                - link "Pascal Pfeiffer's profile" [ref=f77e96] [cursor=pointer]:
+                  - /url: /ilu000
+                  - generic "Pascal Pfeiffer" [ref=f77e97]
+                - generic [ref=f77e101]:
+                  - link "Pascal Pfeiffer" [ref=f77e102] [cursor=pointer]:
+                    - /url: /ilu000
+                  - paragraph [ref=f77e103]: ilu000
+            - separator [ref=f77e104]
+            - generic [ref=f77e105]:
+              - generic [ref=f77e106]:
+                - button "Upvote" [ref=f77e107] [cursor=pointer]:
+                  - generic [ref=f77e108]: arrow_drop_up
+                - button "51 votes" [ref=f77e109] [cursor=pointer]: "51"
+              - button "Share" [ref=f77e110] [cursor=pointer]
+              - button "Writeup actions" [ref=f77e112] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f77e113]
+        - paragraph [ref=f77e114]: Psi, Pascal Pfeiffer, Dieter. 4th Place Solution. https://www.kaggle.com/competitions/shopee-product-matching/writeups/watercooled-4th-place-solution. 2021. Kaggle
+        - separator [ref=f77e115]
+        - generic [ref=f77e116]:
+          - generic [ref=f77e118]:
+            - generic [ref=f77e119]:
+              - generic [aria-hidden] [ref=f77e120]: comment
+              - heading "19 Comments" [level=2] [ref=f77e122]
+            - generic [ref=f77e125]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f77e126] [cursor=pointer]:
+                - generic [ref=f77e127]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f77e129]:
+            - generic [ref=f77e130]:
+              - generic [ref=f77e134]:
+                - link "Alvor's profile" [ref=f77e135] [cursor=pointer]:
+                  - /url: /allvor
+                  - generic "Alvor" [ref=f77e136]
+                - generic [ref=f77e142]:
+                  - link [ref=f77e144] [cursor=pointer]:
+                    - /url: /allvor
+                    - heading "Alvor" [level=3] [ref=f77e145]
+                  - generic [ref=f77e146]:
+                    - paragraph [ref=f77e147]: Posted 6 years ago
+                    - paragraph [ref=f77e149]: · 5th in this Competition
+                - generic [ref=f77e151]:
+                  - generic [ref=f77e152]:
+                    - button "Upvote" [ref=f77e153] [cursor=pointer]:
+                      - generic [ref=f77e154]: arrow_drop_up
+                    - button "4 votes" [ref=f77e155] [cursor=pointer]: "4"
+                  - button "More Options for this Comment" [ref=f77e156] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e160]: Congrats on 4th place and thanks for sharing your solution!
+                - button "Reply" [ref=f77e162] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e163]: reply
+              - separator [ref=f77e165]
+            - generic [ref=f77e166]:
+              - generic [ref=f77e170]:
+                - link "Tensor Girl's profile" [ref=f77e171] [cursor=pointer]:
+                  - /url: /usharengaraju
+                  - generic "Tensor Girl" [ref=f77e172]
+                - generic [ref=f77e178]:
+                  - link [ref=f77e180] [cursor=pointer]:
+                    - /url: /usharengaraju
+                    - heading "Tensor Girl" [level=3] [ref=f77e181]
+                  - generic [ref=f77e182]:
+                    - paragraph [ref=f77e183]: Posted 6 years ago
+                    - paragraph [ref=f77e185]: · 298th in this Competition
+                - generic [ref=f77e187]:
+                  - generic [ref=f77e188]:
+                    - button "Upvote" [ref=f77e189] [cursor=pointer]:
+                      - generic [ref=f77e190]: arrow_drop_up
+                    - button "1 votes" [ref=f77e191] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f77e192] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e196]:
+                  - link "@ilu000 (opens in a new tab)" [ref=f77e197] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: Congratulations on Gold and thanks for sharing the approach
+                - button "Reply" [ref=f77e199] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e200]: reply
+              - separator [ref=f77e202]
+            - generic [ref=f77e203]:
+              - generic [ref=f77e207]:
+                - link "Man of the year's profile" [ref=f77e208] [cursor=pointer]:
+                  - /url: /manwithaflower
+                  - generic "Man of the year" [ref=f77e209]
+                - generic [ref=f77e215]:
+                  - link [ref=f77e217] [cursor=pointer]:
+                    - /url: /manwithaflower
+                    - heading "Man of the year" [level=3] [ref=f77e218]
+                  - generic [ref=f77e219]:
+                    - paragraph [ref=f77e220]: Posted 6 years ago
+                    - paragraph [ref=f77e222]: · 194th in this Competition
+                - generic [ref=f77e224]:
+                  - generic [ref=f77e225]:
+                    - button "Upvote" [ref=f77e226] [cursor=pointer]:
+                      - generic [ref=f77e227]: arrow_drop_up
+                    - button "1 votes" [ref=f77e228] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f77e229] [cursor=pointer]: more_vert
+                - generic [ref=f77e232]:
+                  - paragraph [ref=f77e233]: "Thank you for posting this. I have some questions:"
+                  - blockquote [ref=f77e234]:
+                    - paragraph [ref=f77e235]: We combined those three matrices by first squareing them and then taking a weighted average
+                  - paragraph [ref=f77e236]: 1 - How do you choose weights?
+                  - blockquote [ref=f77e237]:
+                    - paragraph [ref=f77e238]: Query Expansion
+                  - paragraph [ref=f77e239]: 2 - In short, what do you mean by this?
+                  - paragraph [ref=f77e240]: 3 - How many models did you use in your final blending for images and texts?
+                  - blockquote [ref=f77e241]:
+                    - paragraph [ref=f77e242]: Rank2 matching (if A has B on rank2 and B has A on rank2, add them to each other)
+                  - paragraph [ref=f77e243]: 4 - What do you mean by rank2?
+                - button "Reply" [ref=f77e245] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e246]: reply
+                - generic [ref=f77e248]:
+                  - generic [ref=f77e253]:
+                    - link "Pascal Pfeiffer's profile" [ref=f77e254] [cursor=pointer]:
+                      - /url: /ilu000
+                      - generic "Pascal Pfeiffer" [ref=f77e255]
+                    - generic [ref=f77e261]:
+                      - generic [ref=f77e262]:
+                        - link [ref=f77e263] [cursor=pointer]:
+                          - /url: /ilu000
+                          - heading "Pascal Pfeiffer" [level=3] [ref=f77e264]
+                        - paragraph [ref=f77e267]: Topic Author
+                      - generic [ref=f77e268]:
+                        - paragraph [ref=f77e269]: Posted 6 years ago
+                        - paragraph [ref=f77e271]: · 4th in this Competition
+                    - generic [ref=f77e273]:
+                      - generic [ref=f77e274]:
+                        - button "Upvote" [ref=f77e275] [cursor=pointer]:
+                          - generic [ref=f77e276]: arrow_drop_up
+                        - button "1 votes" [ref=f77e277] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f77e278] [cursor=pointer]: more_vert
+                    - generic [ref=f77e281]:
+                      - paragraph [ref=f77e282]: "Thank you for your questions, I'll try to answer them here:"
+                      - blockquote [ref=f77e283]:
+                        - paragraph [ref=f77e284]: 1 - How do you choose weights?
+                      - paragraph [ref=f77e285]: First by our validation methods 1-3 and then we usually got good agreement with LB score. Final weights were [0.3 0.2 0.5] for bert, tfidf, img
+                      - blockquote [ref=f77e286]:
+                        - paragraph [ref=f77e287]: 2 - In short, what do you mean by this?
+                      - paragraph [ref=f77e288]: "We implemented a custom search function that looks for neighbors of neighbors and adds them to the original anchor node (thresholded by the edge weights). Example: A has B and C as neighbors B has A, C and D -> Add D to A if the connection from A -> B and B -> D is strong enough. We also experimented with deeper searches and iterative methods, but they scored worse on CV."
+                      - blockquote [ref=f77e289]:
+                        - paragraph [ref=f77e290]: 3 - How many models did you use in your final blending for images and texts?
+                      - paragraph [ref=f77e291]: 6 Bert 2 Tfidf (char and word) 4 Image We would have used more, but were limited by kernel runtime
+                      - blockquote [ref=f77e292]:
+                        - paragraph [ref=f77e293]: 4 - What do you mean by rank2?
+                      - paragraph [ref=f77e294]: "Rank2 refers to the highest ranked prediction after the selfmatch (note: that rank2 prediction may be below the threshold)"
+                    - button "Reply" [ref=f77e296] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e297]: reply
+                  - generic [ref=f77e303]:
+                    - link "Psi's profile" [ref=f77e304] [cursor=pointer]:
+                      - /url: /philippsinger
+                      - generic "Psi" [ref=f77e305]
+                    - generic [ref=f77e311]:
+                      - link [ref=f77e313] [cursor=pointer]:
+                        - /url: /philippsinger
+                        - heading "Psi" [level=3] [ref=f77e314]
+                      - generic [ref=f77e315]:
+                        - paragraph [ref=f77e316]: Posted 6 years ago
+                        - paragraph [ref=f77e318]: · 4th in this Competition
+                    - generic [ref=f77e320]:
+                      - generic [ref=f77e321]:
+                        - button "Upvote" [ref=f77e322] [cursor=pointer]:
+                          - generic [ref=f77e323]: arrow_drop_up
+                        - button "1 votes" [ref=f77e324] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f77e325] [cursor=pointer]: more_vert
+                    - paragraph [ref=f77e329]: "Small correction: 6 image models"
+                    - button "Reply" [ref=f77e331] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e332]: reply
+              - separator [ref=f77e334]
+            - generic [ref=f77e335]:
+              - generic [ref=f77e339]:
+                - link "The Nam Nguyen's profile" [ref=f77e340] [cursor=pointer]:
+                  - /url: /namgalielei
+                  - generic "The Nam Nguyen" [ref=f77e341]
+                - generic [ref=f77e347]:
+                  - link [ref=f77e349] [cursor=pointer]:
+                    - /url: /namgalielei
+                    - heading "The Nam Nguyen" [level=3] [ref=f77e350]
+                  - generic [ref=f77e351]:
+                    - paragraph [ref=f77e352]: Posted 6 years ago
+                    - paragraph [ref=f77e354]: · 33rd in this Competition
+                - generic [ref=f77e356]:
+                  - generic [ref=f77e357]:
+                    - button "Upvote" [ref=f77e358] [cursor=pointer]:
+                      - generic [ref=f77e359]: arrow_drop_up
+                    - button "1 votes" [ref=f77e360] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f77e361] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e365]: May I ask in case the training data and testing data ratio are higher than 10% (assumably 50%), you wouldn't have to cope with such a leaky validation scheme, wouldn't you?
+                - button "Reply" [ref=f77e367] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e368]: reply
+                - generic [ref=f77e370]:
+                  - generic [ref=f77e375]:
+                    - link "Pascal Pfeiffer's profile" [ref=f77e376] [cursor=pointer]:
+                      - /url: /ilu000
+                      - generic "Pascal Pfeiffer" [ref=f77e377]
+                    - generic [ref=f77e383]:
+                      - generic [ref=f77e384]:
+                        - link [ref=f77e385] [cursor=pointer]:
+                          - /url: /ilu000
+                          - heading "Pascal Pfeiffer" [level=3] [ref=f77e386]
+                        - paragraph [ref=f77e389]: Topic Author
+                      - generic [ref=f77e390]:
+                        - paragraph [ref=f77e391]: Posted 6 years ago
+                        - paragraph [ref=f77e393]: · 4th in this Competition
+                    - generic [ref=f77e395]:
+                      - generic [ref=f77e396]:
+                        - button "Upvote" [ref=f77e397] [cursor=pointer]:
+                          - generic [ref=f77e398]: arrow_drop_up
+                        - button "1 votes" [ref=f77e399] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f77e400] [cursor=pointer]: more_vert
+                    - paragraph [ref=f77e404]: Exactly. It was one of the challenges in this competition to set up a proper validation scheme for tuning. Leaderboard has limited feedback (5 submissions per day).
+                    - button "Reply" [ref=f77e406] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e407]: reply
+                  - generic [ref=f77e413]:
+                    - link "DeepUnderstanding's profile" [ref=f77e414] [cursor=pointer]:
+                      - /url: /mrinath
+                      - generic "DeepUnderstanding" [ref=f77e415]
+                    - generic [ref=f77e421]:
+                      - link [ref=f77e423] [cursor=pointer]:
+                        - /url: /mrinath
+                        - heading "DeepUnderstanding" [level=3] [ref=f77e424]
+                      - generic [ref=f77e425]:
+                        - paragraph [ref=f77e426]: Posted 5 years ago
+                        - paragraph [ref=f77e428]: · 928th in this Competition
+                    - generic [ref=f77e430]:
+                      - generic [ref=f77e431]:
+                        - button "Upvote" [ref=f77e432] [cursor=pointer]:
+                          - generic [ref=f77e433]: arrow_drop_up
+                        - button "0 votes" [ref=f77e434] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f77e435] [cursor=pointer]: more_vert
+                    - generic [ref=f77e438]:
+                      - paragraph [ref=f77e439]:
+                        - code [ref=f77e440]: F1 score evaluated on oof but also using infold embeddings as noise and weighting False Positives with a factor of 2
+                        - text: could you explain this? didn't get what exactly are you doing.
+                      - paragraph [ref=f77e441]: Since its one of my favourite solutions, I keep coming back, sorry for the nag,
+                    - button "Reply" [ref=f77e443] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e444]: reply
+              - separator [ref=f77e446]
+            - generic [ref=f77e447]:
+              - generic [ref=f77e451]:
+                - link "Gerwyn's profile" [ref=f77e452] [cursor=pointer]:
+                  - /url: /gerwynng
+                  - generic "Gerwyn" [ref=f77e453]
+                - generic [ref=f77e459]:
+                  - link [ref=f77e461] [cursor=pointer]:
+                    - /url: /gerwynng
+                    - heading "Gerwyn" [level=3] [ref=f77e462]
+                  - generic [ref=f77e463]:
+                    - paragraph [ref=f77e464]: Posted 6 years ago
+                    - paragraph [ref=f77e466]: · 48th in this Competition
+                - generic [ref=f77e468]:
+                  - generic [ref=f77e469]:
+                    - button "Upvote" [ref=f77e470] [cursor=pointer]:
+                      - generic [ref=f77e471]: arrow_drop_up
+                    - button "1 votes" [ref=f77e472] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f77e473] [cursor=pointer]: more_vert
+                - generic [ref=f77e476]:
+                  - paragraph [ref=f77e477]:
+                    - text: hi
+                    - link "@ilu000 (opens in a new tab)" [ref=f77e478] [cursor=pointer]:
+                      - /url: /ilu000
+                      - text: "@ilu000"
+                    - text: ", congrats on your results!"
+                  - paragraph [ref=f77e479]: "May i ask:"
+                  - list [ref=f77e480]:
+                    - listitem [ref=f77e481]: which variants of bert, nfet, effnet did you end up using?
+                    - listitem [ref=f77e482]: are there any parameters/preprocessing that made your tfidf competitive? (i did not have any luck with tfidf)
+                  - paragraph [ref=f77e483]: Thanks :)
+                - button "Reply" [ref=f77e485] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e486]: reply
+                - generic [ref=f77e488]:
+                  - generic [ref=f77e493]:
+                    - link "Psi's profile" [ref=f77e494] [cursor=pointer]:
+                      - /url: /philippsinger
+                      - generic "Psi" [ref=f77e495]
+                    - generic [ref=f77e501]:
+                      - link [ref=f77e503] [cursor=pointer]:
+                        - /url: /philippsinger
+                        - heading "Psi" [level=3] [ref=f77e504]
+                      - generic [ref=f77e505]:
+                        - paragraph [ref=f77e506]: Posted 6 years ago
+                        - paragraph [ref=f77e508]: · 4th in this Competition
+                    - generic [ref=f77e510]:
+                      - generic [ref=f77e511]:
+                        - button "Upvote" [ref=f77e512] [cursor=pointer]:
+                          - generic [ref=f77e513]: arrow_drop_up
+                        - button "3 votes" [ref=f77e514] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f77e515] [cursor=pointer]: more_vert
+                    - generic [ref=f77e518]:
+                      - paragraph [ref=f77e519]: For bert we used a variety of different backbones, the reason for that were specifically the benfit of using different vocabularies rather than the different backbones. So some indo tokenizers, bert-base-multi, xlm-roberta, overall six.
+                      - paragraph [ref=f77e520]: For nfnet we only used eca-nfnet-f0, nothing else as we did not get a boost out of it.
+                      - paragraph [ref=f77e521]: Tfidf definitely helps our solution a bit, maybe 2-3 points I would assume. We combine word and character tfidf, and we also employ a rough spelling correction.
+                    - button "Reply" [ref=f77e523] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e524]: reply
+                  - generic [ref=f77e530]:
+                    - link "Gerwyn's profile" [ref=f77e531] [cursor=pointer]:
+                      - /url: /gerwynng
+                      - generic "Gerwyn" [ref=f77e532]
+                    - generic [ref=f77e538]:
+                      - link [ref=f77e540] [cursor=pointer]:
+                        - /url: /gerwynng
+                        - heading "Gerwyn" [level=3] [ref=f77e541]
+                      - generic [ref=f77e542]:
+                        - paragraph [ref=f77e543]: Posted 6 years ago
+                        - paragraph [ref=f77e545]: · 48th in this Competition
+                    - generic [ref=f77e547]:
+                      - generic [ref=f77e548]:
+                        - button "Upvote" [ref=f77e549] [cursor=pointer]:
+                          - generic [ref=f77e550]: arrow_drop_up
+                        - button "0 votes" [ref=f77e551] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f77e552] [cursor=pointer]: more_vert
+                    - generic [ref=f77e555]:
+                      - paragraph [ref=f77e556]: Thanks for the reply!! :)
+                      - paragraph [ref=f77e557]: Well done on the elegant solution
+                    - button "Reply" [ref=f77e559] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e560]: reply
+              - separator [ref=f77e562]
+            - generic [ref=f77e563]:
+              - generic [ref=f77e567]:
+                - link "DeepUnderstanding's profile" [ref=f77e568] [cursor=pointer]:
+                  - /url: /mrinath
+                  - generic "DeepUnderstanding" [ref=f77e569]
+                - generic [ref=f77e575]:
+                  - link [ref=f77e577] [cursor=pointer]:
+                    - /url: /mrinath
+                    - heading "DeepUnderstanding" [level=3] [ref=f77e578]
+                  - generic [ref=f77e579]:
+                    - paragraph [ref=f77e580]: Posted 5 years ago
+                    - paragraph [ref=f77e582]: · 928th in this Competition
+                - generic [ref=f77e584]:
+                  - generic [ref=f77e585]:
+                    - button "Upvote" [ref=f77e586] [cursor=pointer]:
+                      - generic [ref=f77e587]: arrow_drop_up
+                    - button "0 votes" [ref=f77e588] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f77e589] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e593]:
+                  - link "@ilu000 (opens in a new tab)" [ref=f77e594] [cursor=pointer]:
+                    - /url: /ilu000
+                    - text: "@ilu000"
+                  - text: "We combined those three matrices by first squaring them and then taking a weighted average.` since cossimilarity is between -1 and 1 , squaring will make the negative numbers positive, which will make the very dissimilar objects to very similar ones, then how did you squared the values of cossim matrix before weighted average."
+                - button "Reply" [ref=f77e596] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e597]: reply
+                - generic [ref=f77e599]:
+                  - generic [ref=f77e604]:
+                    - link "Pascal Pfeiffer's profile" [ref=f77e605] [cursor=pointer]:
+                      - /url: /ilu000
+                      - generic "Pascal Pfeiffer" [ref=f77e606]
+                    - generic [ref=f77e612]:
+                      - generic [ref=f77e613]:
+                        - link [ref=f77e614] [cursor=pointer]:
+                          - /url: /ilu000
+                          - heading "Pascal Pfeiffer" [level=3] [ref=f77e615]
+                        - paragraph [ref=f77e618]: Topic Author
+                      - generic [ref=f77e619]:
+                        - paragraph [ref=f77e620]: Posted 5 years ago
+                        - paragraph [ref=f77e622]: · 4th in this Competition
+                    - generic [ref=f77e624]:
+                      - generic [ref=f77e625]:
+                        - button "Upvote" [ref=f77e626] [cursor=pointer]:
+                          - generic [ref=f77e627]: arrow_drop_up
+                        - button "1 votes" [ref=f77e628] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f77e629] [cursor=pointer]: more_vert
+                    - paragraph [ref=f77e633]:
+                      - text: Good point
+                      - link "@mrinath (opens in a new tab)" [ref=f77e634] [cursor=pointer]:
+                        - /url: /mrinath
+                        - text: "@mrinath"
+                      - text: . Actually, the sentence was missing an information. We didn't square the ensembled cossim matrix but rather calculated the distances first on each model, yielding 3 cossim matrices, which we then normalized to [0, 1] finally squared the results and took a weighted average of the three cossim matrices.
+                    - button "Reply" [ref=f77e636] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e637]: reply
+                  - generic [ref=f77e643]:
+                    - link "DeepUnderstanding's profile" [ref=f77e644] [cursor=pointer]:
+                      - /url: /mrinath
+                      - generic "DeepUnderstanding" [ref=f77e645]
+                    - generic [ref=f77e651]:
+                      - link [ref=f77e653] [cursor=pointer]:
+                        - /url: /mrinath
+                        - heading "DeepUnderstanding" [level=3] [ref=f77e654]
+                      - generic [ref=f77e655]:
+                        - paragraph [ref=f77e656]: Posted 5 years ago
+                        - paragraph [ref=f77e658]: · 928th in this Competition
+                    - generic [ref=f77e660]:
+                      - generic [ref=f77e661]:
+                        - button "Upvote" [ref=f77e662] [cursor=pointer]:
+                          - generic [ref=f77e663]: arrow_drop_up
+                        - button "0 votes" [ref=f77e664] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f77e665] [cursor=pointer]: more_vert
+                    - paragraph [ref=f77e669]:
+                      - text: Thanks
+                      - link "@ilu000 (opens in a new tab)" [ref=f77e670] [cursor=pointer]:
+                        - /url: /ilu000
+                        - text: "@ilu000"
+                      - text: for replying, one last query, how did you normalize the cossim matrix? if its value in -1 to 1, did you just added 1 and divide by 2? I mean
+                      - code [ref=f77e671]: cossim = (cossim + 1 )/2
+                      - text: "?"
+                    - button "Reply" [ref=f77e673] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e674]: reply
+                  - generic [ref=f77e680]:
+                    - link "Pascal Pfeiffer's profile" [ref=f77e681] [cursor=pointer]:
+                      - /url: /ilu000
+                      - generic "Pascal Pfeiffer" [ref=f77e682]
+                    - generic [ref=f77e688]:
+                      - generic [ref=f77e689]:
+                        - link [ref=f77e690] [cursor=pointer]:
+                          - /url: /ilu000
+                          - heading "Pascal Pfeiffer" [level=3] [ref=f77e691]
+                        - paragraph [ref=f77e694]: Topic Author
+                      - generic [ref=f77e695]:
+                        - paragraph [ref=f77e696]: Posted 5 years ago
+                        - paragraph [ref=f77e698]: · 4th in this Competition
+                    - generic [ref=f77e700]:
+                      - generic [ref=f77e701]:
+                        - button "Upvote" [ref=f77e702] [cursor=pointer]:
+                          - generic [ref=f77e703]: arrow_drop_up
+                        - button "1 votes" [ref=f77e704] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f77e705] [cursor=pointer]: more_vert
+                    - paragraph [ref=f77e709]: simple MinMax norm
+                    - button "Reply" [ref=f77e711] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f77e712]: reply
+              - separator [ref=f77e714]
+            - generic [ref=f77e715]:
+              - generic [ref=f77e719]:
+                - link "DeepUnderstanding's profile" [ref=f77e720] [cursor=pointer]:
+                  - /url: /mrinath
+                  - generic "DeepUnderstanding" [ref=f77e721]
+                - generic [ref=f77e727]:
+                  - link [ref=f77e729] [cursor=pointer]:
+                    - /url: /mrinath
+                    - heading "DeepUnderstanding" [level=3] [ref=f77e730]
+                  - generic [ref=f77e731]:
+                    - paragraph [ref=f77e732]: Posted 5 years ago
+                    - paragraph [ref=f77e734]: · 928th in this Competition
+                - generic [ref=f77e736]:
+                  - generic [ref=f77e737]:
+                    - button "Upvote" [ref=f77e738] [cursor=pointer]:
+                      - generic [ref=f77e739]: arrow_drop_up
+                    - button "0 votes" [ref=f77e740] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f77e741] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e745]: The cossime matrix for each image and texts are huge, on test its 70k x 70k , how are you handling that, I am getting OOM error every time
+                - button "Reply" [ref=f77e747] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e748]: reply
+                - generic [ref=f77e755]:
+                  - link "Pascal Pfeiffer's profile" [ref=f77e756] [cursor=pointer]:
+                    - /url: /ilu000
+                    - generic "Pascal Pfeiffer" [ref=f77e757]
+                  - generic [ref=f77e763]:
+                    - generic [ref=f77e764]:
+                      - link [ref=f77e765] [cursor=pointer]:
+                        - /url: /ilu000
+                        - heading "Pascal Pfeiffer" [level=3] [ref=f77e766]
+                      - paragraph [ref=f77e769]: Topic Author
+                    - generic [ref=f77e770]:
+                      - paragraph [ref=f77e771]: Posted 5 years ago
+                      - paragraph [ref=f77e773]: · 4th in this Competition
+                  - generic [ref=f77e775]:
+                    - generic [ref=f77e776]:
+                      - button "Upvote" [ref=f77e777] [cursor=pointer]:
+                        - generic [ref=f77e778]: arrow_drop_up
+                      - button "1 votes" [ref=f77e779] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f77e780] [cursor=pointer]: more_vert
+                  - paragraph [ref=f77e784]: you can split the matrix, and make multiple SMALL_NUMBER x 70k cossim calculations.
+                  - button "Reply" [ref=f77e786] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f77e787]: reply
+              - separator [ref=f77e789]
+            - generic [ref=f77e794]:
+              - link "DeepUnderstanding's profile" [ref=f77e795] [cursor=pointer]:
+                - /url: /mrinath
+                - generic "DeepUnderstanding" [ref=f77e796]
+              - generic [ref=f77e802]:
+                - link [ref=f77e804] [cursor=pointer]:
+                  - /url: /mrinath
+                  - heading "DeepUnderstanding" [level=3] [ref=f77e805]
+                - generic [ref=f77e806]:
+                  - paragraph [ref=f77e807]: Posted 6 years ago
+                  - paragraph [ref=f77e809]: · 928th in this Competition
+              - generic [ref=f77e811]:
+                - generic [ref=f77e812]:
+                  - button "Upvote" [ref=f77e813] [cursor=pointer]:
+                    - generic [ref=f77e814]: arrow_drop_up
+                  - button "0 votes" [ref=f77e815] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f77e816] [cursor=pointer]: more_vert
+              - paragraph [ref=f77e820]: Did you guys use any text preprocessing steps before the tf_idf and Bert models?
+              - button "Reply" [ref=f77e822] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f77e823]: reply
+              - generic [ref=f77e830]:
+                - link "Pascal Pfeiffer's profile" [ref=f77e831] [cursor=pointer]:
+                  - /url: /ilu000
+                  - generic "Pascal Pfeiffer" [ref=f77e832]
+                - generic [ref=f77e838]:
+                  - generic [ref=f77e839]:
+                    - link [ref=f77e840] [cursor=pointer]:
+                      - /url: /ilu000
+                      - heading "Pascal Pfeiffer" [level=3] [ref=f77e841]
+                    - paragraph [ref=f77e844]: Topic Author
+                  - generic [ref=f77e845]:
+                    - paragraph [ref=f77e846]: Posted 6 years ago
+                    - paragraph [ref=f77e848]: · 4th in this Competition
+                - generic [ref=f77e850]:
+                  - generic [ref=f77e851]:
+                    - button "Upvote" [ref=f77e852] [cursor=pointer]:
+                      - generic [ref=f77e853]: arrow_drop_up
+                    - button "0 votes" [ref=f77e854] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f77e855] [cursor=pointer]: more_vert
+                - paragraph [ref=f77e859]: We used a bit of spelling correction and html tag removal for bert and tfidf. Additionally, for tfidf, we merged quantity together with the unit. This improved CV a bit (really just one or two points), for LB we didn't alway check the influence but it wasn't more than 0.001 last time I checked.
+                - button "Reply" [ref=f77e861] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f77e862]: reply
+  - alert [ref=f77e866]

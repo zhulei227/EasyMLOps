@@ -1,0 +1,386 @@
+- generic [ref=f130e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f130e3]:
+    - generic [ref=f130e5]:
+      - button "Navigation menu" [ref=f130e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f130e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f130e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f130e14]:
+      - link [ref=f130e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fsiim-acr-pneumothorax-segmentation%2Fwriteups%2Fods-ai-amirassov-4th-place-solution
+        - button "Login" [ref=f130e16]
+      - link [ref=f130e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fsiim-acr-pneumothorax-segmentation%2Fwriteups%2Fods-ai-amirassov-4th-place-solution
+        - button "Sign Up" [ref=f130e19]
+  - main [ref=f130e21]:
+    - generic [ref=f130e23]:
+      - generic [ref=f130e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f130e25]:
+        - link "Learn more" [ref=f130e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f130e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f130e29]:
+      - generic [ref=f130e31]: 4th place solution — SIIM-ACR Pneumothorax Segmentation
+      - separator [ref=f130e32]
+      - generic [ref=f130e34]:
+        - generic [ref=f130e35]:
+          - heading "4th place solution" [level=1] [ref=f130e36]
+          - generic [ref=f130e37]:
+            - link [ref=f130e38] [cursor=pointer]:
+              - /url: /competitions/siim-acr-pneumothorax-segmentation
+              - paragraph [ref=f130e40]: SIIM-ACR Pneumothorax Segmentation
+            - paragraph [ref=f130e41]: Solution Writeup · 4th place · Sep 13, 2019
+        - separator [ref=f130e43]
+        - generic [ref=f130e44]:
+          - generic [ref=f130e46]:
+            - paragraph [ref=f130e47]: Hi, kagglers.
+            - paragraph [ref=f130e48]: My solution is based on UNet with a deep supervision branch for empty mask classification.
+            - paragraph [ref=f130e49]:
+              - img "model"
+            - list [ref=f130e50]:
+              - listitem [ref=f130e51]: "Model: UNet."
+              - listitem [ref=f130e52]: "Backbone: ResNet34 backbone with frozen batch-normalization."
+              - listitem [ref=f130e53]:
+                - text: "Preprocessing: training on random crops with"
+                - code [ref=f130e54]: (512, 512)
+                - text: size, inference on
+                - code [ref=f130e55]: (768, 768)
+                - text: size.
+              - listitem [ref=f130e56]: "Augmentations: ShiftScaleRotate, RandomBrightnessContrast, ElasticTransform, HorizontalFlip from albumentations."
+              - listitem [ref=f130e57]: "Optimizer: Adam, batch_size=8"
+              - listitem [ref=f130e58]: "Scheduler: CosineAnnealingLR"
+              - listitem [ref=f130e59]: "Additional feature: the proportion of non-empty samples linearly decreased from 0.8 to 0.22 (as in train dataset) depending on the epoch. It helped to converge faster."
+              - listitem [ref=f130e60]:
+                - text: "Loss:"
+                - code [ref=f130e61]: 2.7 * BCE(pred_mask, gt_mask) + 0.9 * DICE(pred_mask, gt_mask) + 0.1 * BCE(pred_empty, gt_empty)
+                - text: . Here
+                - code [ref=f130e62]: pred_mask
+                - text: is the prediction of the UNet, pred_empty is the prediction of the branch for empty mask classification.
+              - listitem [ref=f130e63]:
+                - text: "Postprocessing:"
+                - code [ref=f130e64]: "if pred_empty > 0.4 or area(pred_mask) < 800: pred_mask = empty."
+                - text: Parameters are selected on the validation set.
+              - listitem [ref=f130e65]: "Ensemble: averaging the 4 best checkpoints over 8 folds, horizontal flip TTA."
+              - listitem [ref=f130e66]: "Hardware: 4 x RTX 2080"
+            - paragraph [ref=f130e67]:
+              - text: "Сode:"
+              - link "https://github.com/amirassov/kaggle-pneumothorax (opens in a new tab)" [ref=f130e68] [cursor=pointer]:
+                - /url: https://github.com/amirassov/kaggle-pneumothorax
+                - text: https://github.com/amirassov/kaggle-pneumothorax
+          - generic [ref=f130e69]:
+            - generic [ref=f130e70]:
+              - text: Author
+              - generic [ref=f130e71]:
+                - link "Miras Amir's profile" [ref=f130e72] [cursor=pointer]:
+                  - /url: /amiras
+                  - generic "Miras Amir" [ref=f130e73]
+                - generic [ref=f130e77]:
+                  - link "Miras Amir" [ref=f130e78] [cursor=pointer]:
+                    - /url: /amiras
+                  - paragraph [ref=f130e79]: amiras
+            - separator [ref=f130e80]
+            - generic [ref=f130e81]:
+              - generic [ref=f130e82]:
+                - button "Upvote" [ref=f130e83] [cursor=pointer]:
+                  - generic [ref=f130e84]: arrow_drop_up
+                - button "55 votes" [ref=f130e85] [cursor=pointer]: "55"
+              - button "Share" [ref=f130e86] [cursor=pointer]
+              - button "Writeup actions" [ref=f130e88] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f130e89]
+        - paragraph [ref=f130e90]: Miras Amir. 4th place solution. https://www.kaggle.com/competitions/siim-acr-pneumothorax-segmentation/writeups/ods-ai-amirassov-4th-place-solution. 2019. Kaggle
+        - separator [ref=f130e91]
+        - generic [ref=f130e92]:
+          - generic [ref=f130e94]:
+            - generic [ref=f130e95]:
+              - generic [aria-hidden] [ref=f130e96]: comment
+              - heading "10 Comments" [level=2] [ref=f130e98]
+            - generic [ref=f130e101]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f130e102] [cursor=pointer]:
+                - generic [ref=f130e103]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f130e105]:
+            - generic [ref=f130e106]:
+              - generic [ref=f130e110]:
+                - link "Bibek's profile" [ref=f130e111] [cursor=pointer]:
+                  - /url: /bibek777
+                  - generic "Bibek" [ref=f130e112]
+                - generic [ref=f130e118]:
+                  - link [ref=f130e120] [cursor=pointer]:
+                    - /url: /bibek777
+                    - heading "Bibek" [level=3] [ref=f130e121]
+                  - generic [ref=f130e122]:
+                    - paragraph [ref=f130e123]: Posted 7 years ago
+                    - paragraph [ref=f130e125]: · 300th in this Competition
+                - generic [ref=f130e127]:
+                  - generic [ref=f130e128]:
+                    - button "Upvote" [ref=f130e129] [cursor=pointer]:
+                      - generic [ref=f130e130]: arrow_drop_up
+                    - button "2 votes" [ref=f130e131] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f130e132] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e136]: Congrats and thank you so much for sharing!! I was trying to replicate your results via your code but failed to do so…It would be nice if you could add details about how you prepared data in your documentation and provide related files(csv) to replicate your results.
+                - button "Reply" [ref=f130e138] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e139]: reply
+              - separator [ref=f130e141]
+            - generic [ref=f130e142]:
+              - generic [ref=f130e146]:
+                - link "Massimiliano G's profile" [ref=f130e147] [cursor=pointer]:
+                  - /url: /massimilianogiunchi
+                  - generic "Massimiliano G" [ref=f130e148]
+                - generic [ref=f130e154]:
+                  - link [ref=f130e156] [cursor=pointer]:
+                    - /url: /massimilianogiunchi
+                    - heading "Massimiliano G" [level=3] [ref=f130e157]
+                  - paragraph [ref=f130e159]: Posted 7 years ago
+                - generic [ref=f130e161]:
+                  - generic [ref=f130e162]:
+                    - button "Upvote" [ref=f130e163] [cursor=pointer]:
+                      - generic [ref=f130e164]: arrow_drop_up
+                    - button "1 votes" [ref=f130e165] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f130e166] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e170]:
+                  - text: "Congrats, and thank you for your sharing! I have a simple question: looking the file 'data.py', the method"
+                  - code [ref=f130e171]: make_filenames(data_folder, mode, fold=None, folds_path=None)
+                  - text: reads the file 'folds.csv' (
+                  - code [ref=f130e172]: folds = pd.read_csv(folds_path)
+                  - text: ), but I didn't find any reference about that file in your repository. Could you help me to understand, please?
+                - button "Reply" [ref=f130e174] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e175]: reply
+              - separator [ref=f130e177]
+            - generic [ref=f130e178]:
+              - generic [ref=f130e182]:
+                - link "seefun's profile" [ref=f130e183] [cursor=pointer]:
+                  - /url: /seefun
+                  - generic "seefun" [ref=f130e184]
+                - generic [ref=f130e190]:
+                  - link [ref=f130e192] [cursor=pointer]:
+                    - /url: /seefun
+                    - heading "seefun" [level=3] [ref=f130e193]
+                  - paragraph [ref=f130e195]: Posted 7 years ago
+                - generic [ref=f130e197]:
+                  - generic [ref=f130e198]:
+                    - button "Upvote" [ref=f130e199] [cursor=pointer]:
+                      - generic [ref=f130e200]: arrow_drop_up
+                    - button "1 votes" [ref=f130e201] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f130e202] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e206]: Congratulations！I notice you “frozen batch-normalization”，Does it increase the score?
+                - button "Reply" [ref=f130e208] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e209]: reply
+                - generic [ref=f130e216]:
+                  - link "Miras Amir's profile" [ref=f130e217] [cursor=pointer]:
+                    - /url: /amiras
+                    - generic "Miras Amir" [ref=f130e218]
+                  - generic [ref=f130e224]:
+                    - generic [ref=f130e225]:
+                      - link [ref=f130e226] [cursor=pointer]:
+                        - /url: /amiras
+                        - heading "Miras Amir" [level=3] [ref=f130e227]
+                      - paragraph [ref=f130e230]: Topic Author
+                    - generic [ref=f130e231]:
+                      - paragraph [ref=f130e232]: Posted 7 years ago
+                      - paragraph [ref=f130e234]: · 4th in this Competition
+                  - generic [ref=f130e236]:
+                    - generic [ref=f130e237]:
+                      - button "Upvote" [ref=f130e238] [cursor=pointer]:
+                        - generic [ref=f130e239]: arrow_drop_up
+                      - button "4 votes" [ref=f130e240] [cursor=pointer]: "4"
+                    - button "More Options for this Comment" [ref=f130e241] [cursor=pointer]: more_vert
+                  - paragraph [ref=f130e245]: thanks, I got an improvement from 0.854 to 0.856 on validation
+                  - button "Reply" [ref=f130e247] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f130e248]: reply
+              - separator [ref=f130e250]
+            - generic [ref=f130e251]:
+              - generic [ref=f130e255]:
+                - link "哈尔的移动城堡's profile" [ref=f130e256] [cursor=pointer]:
+                  - /url: /xujingzhao
+                  - generic "哈尔的移动城堡" [ref=f130e257]
+                - generic [ref=f130e263]:
+                  - link [ref=f130e265] [cursor=pointer]:
+                    - /url: /xujingzhao
+                    - heading "哈尔的移动城堡" [level=3] [ref=f130e266]
+                  - paragraph [ref=f130e268]: Posted 7 years ago
+                - generic [ref=f130e270]:
+                  - generic [ref=f130e271]:
+                    - button "Upvote" [ref=f130e272] [cursor=pointer]:
+                      - generic [ref=f130e273]: arrow_drop_up
+                    - button "0 votes" [ref=f130e274] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e275] [cursor=pointer]: more_vert
+                - generic [ref=f130e278]:
+                  - paragraph [ref=f130e279]:
+                    - text: Simple structure but get very excellent score , awesome Hi friend , I like your code , but I'm not familiar with
+                    - code [ref=f130e280]: docker
+                    - text: ", I know well about pytorch , can I run your code directly without install the"
+                    - code [ref=f130e281]: dokcer
+                    - text: "? By following the four"
+                    - code [ref=f130e282]: .sh
+                    - text: you write in sript folder.
+                  - paragraph [ref=f130e283]: Thanks anyway.
+                - button "Reply" [ref=f130e285] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e286]: reply
+              - separator [ref=f130e288]
+            - generic [ref=f130e289]:
+              - generic [ref=f130e293]:
+                - link "Vítor Gama Lemos's profile" [ref=f130e294] [cursor=pointer]:
+                  - /url: /vitorgamalemos
+                  - generic "Vítor Gama Lemos" [ref=f130e295]
+                - generic [ref=f130e301]:
+                  - link [ref=f130e303] [cursor=pointer]:
+                    - /url: /vitorgamalemos
+                    - heading "Vítor Gama Lemos" [level=3] [ref=f130e304]
+                  - paragraph [ref=f130e306]: Posted 7 years ago
+                - generic [ref=f130e308]:
+                  - generic [ref=f130e309]:
+                    - button "Upvote" [ref=f130e310] [cursor=pointer]:
+                      - generic [ref=f130e311]: arrow_drop_up
+                    - button "0 votes" [ref=f130e312] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e313] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e317]: Congratulations!!!
+                - button "Reply" [ref=f130e319] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e320]: reply
+              - separator [ref=f130e322]
+            - generic [ref=f130e323]:
+              - generic [ref=f130e327]:
+                - link "takuoko's profile" [ref=f130e328] [cursor=pointer]:
+                  - /url: /takuok
+                  - generic "takuoko" [ref=f130e329]
+                - generic [ref=f130e335]:
+                  - link [ref=f130e337] [cursor=pointer]:
+                    - /url: /takuok
+                    - heading "takuoko" [level=3] [ref=f130e338]
+                  - generic [ref=f130e339]:
+                    - paragraph [ref=f130e340]: Posted 7 years ago
+                    - paragraph [ref=f130e342]: · 30th in this Competition
+                - generic [ref=f130e344]:
+                  - generic [ref=f130e345]:
+                    - button "Upvote" [ref=f130e346] [cursor=pointer]:
+                      - generic [ref=f130e347]: arrow_drop_up
+                    - button "0 votes" [ref=f130e348] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f130e349] [cursor=pointer]: more_vert
+                - paragraph [ref=f130e353]: Congrats, and thank you for your sharing! I have one question, how to decide loss weight(2.7, 0.9, 0.1)?
+                - button "Reply" [ref=f130e355] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f130e356]: reply
+                - generic [ref=f130e358]:
+                  - generic [ref=f130e363]:
+                    - link "Miras Amir's profile" [ref=f130e364] [cursor=pointer]:
+                      - /url: /amiras
+                      - generic "Miras Amir" [ref=f130e365]
+                    - generic [ref=f130e371]:
+                      - generic [ref=f130e372]:
+                        - link [ref=f130e373] [cursor=pointer]:
+                          - /url: /amiras
+                          - heading "Miras Amir" [level=3] [ref=f130e374]
+                        - paragraph [ref=f130e377]: Topic Author
+                      - generic [ref=f130e378]:
+                        - paragraph [ref=f130e379]: Posted 7 years ago
+                        - paragraph [ref=f130e381]: · 4th in this Competition
+                    - generic [ref=f130e383]:
+                      - generic [ref=f130e384]:
+                        - button "Upvote" [ref=f130e385] [cursor=pointer]:
+                          - generic [ref=f130e386]: arrow_drop_up
+                        - button "3 votes" [ref=f130e387] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f130e388] [cursor=pointer]: more_vert
+                    - paragraph [ref=f130e392]: these weights were selected on validation
+                    - button "Reply" [ref=f130e394] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f130e395]: reply
+                  - generic [ref=f130e401]:
+                    - link "takuoko's profile" [ref=f130e402] [cursor=pointer]:
+                      - /url: /takuok
+                      - generic "takuoko" [ref=f130e403]
+                    - generic [ref=f130e409]:
+                      - link [ref=f130e411] [cursor=pointer]:
+                        - /url: /takuok
+                        - heading "takuoko" [level=3] [ref=f130e412]
+                      - generic [ref=f130e413]:
+                        - paragraph [ref=f130e414]: Posted 7 years ago
+                        - paragraph [ref=f130e416]: · 30th in this Competition
+                    - generic [ref=f130e418]:
+                      - generic [ref=f130e419]:
+                        - button "Upvote" [ref=f130e420] [cursor=pointer]:
+                          - generic [ref=f130e421]: arrow_drop_up
+                        - button "0 votes" [ref=f130e422] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f130e423] [cursor=pointer]: more_vert
+                    - paragraph [ref=f130e427]: Thank you;)
+                    - button "Reply" [ref=f130e429] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f130e430]: reply
+              - separator [ref=f130e432]
+            - paragraph [ref=f130e439]: This comment has been deleted.
+  - alert [ref=f130e442]

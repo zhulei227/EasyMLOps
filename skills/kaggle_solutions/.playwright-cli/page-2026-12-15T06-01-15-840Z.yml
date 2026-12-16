@@ -1,0 +1,582 @@
+- generic [ref=f85e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f85e3]:
+    - generic [ref=f85e5]:
+      - button "Navigation menu" [ref=f85e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f85e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f85e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f85e14]:
+      - link [ref=f85e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Frfcx-species-audio-detection%2Fwriteups%2Fhot-pursuit-4th-place-solution-5th-public-lb
+        - button "Login" [ref=f85e16]
+      - link [ref=f85e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Frfcx-species-audio-detection%2Fwriteups%2Fhot-pursuit-4th-place-solution-5th-public-lb
+        - button "Sign Up" [ref=f85e19]
+  - main [ref=f85e21]:
+    - generic [ref=f85e23]:
+      - generic [ref=f85e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f85e25]:
+        - link "Learn more" [ref=f85e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f85e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f85e29]:
+      - generic [ref=f85e31]: 4th place solution (5th public LB) — Rainforest Connection Species Audio Detection
+      - separator [ref=f85e32]
+      - generic [ref=f85e34]:
+        - generic [ref=f85e35]:
+          - heading "4th place solution (5th public LB)" [level=1] [ref=f85e36]
+          - generic [ref=f85e37]:
+            - link [ref=f85e38] [cursor=pointer]:
+              - /url: /competitions/rfcx-species-audio-detection
+              - paragraph [ref=f85e40]: Rainforest Connection Species Audio Detection
+            - paragraph [ref=f85e41]: Solution Writeup · 4th place · Feb 18, 2021
+        - separator [ref=f85e43]
+        - generic [ref=f85e44]:
+          - generic [ref=f85e46]:
+            - paragraph [ref=f85e47]: First of all, I'd like to thank my teammates, Rainforest Connection and Kaggle for this interesting and tricky challenge!
+            - paragraph [ref=f85e48]: The major issue in this competition was obviously the labelling quality. True- and False-Positives audios contain lots of unlabelled regions that adds too much noise for the models. As a consequence, till the very end of the competition we haven't managed to establish a reliable local validation strategy and were mostly relying on the Public LB scores.
+            - paragraph [ref=f85e49]: Moreover, labeled regions in the TP audios were balanced, i.e. each class had an equal number of labels. However, we've noticed that test predictions contain mostly the 3rd class as a top-1 probability. And with the higher percentage of the 3rd class, the LB score tends to be better. The similar situation was for some other classes (e.g. top-2 was mostly the 18th class). It gave us an idea that probably test files have completely different class distributions compared to the TP data. That's why we've applied additional multipliers for the 3rd and 18th class to artificially increase probabilities for them (naming it class balancing).
+            - paragraph [ref=f85e50]: Our final solution consists of 3 stages.
+            - heading "1st Stage" [level=2] [ref=f85e51]
+            - list [ref=f85e52]:
+              - listitem [ref=f85e53]: "Data: only TP labels on 26 classes (for each song_type)."
+              - listitem [ref=f85e54]: "Models: SED-classifiers (EfficientNet-B1 and EfficientNet-B3)"
+              - listitem [ref=f85e55]: "Cropping strategy: Random crops around TP regions"
+              - listitem [ref=f85e56]: "Loss: BCE"
+              - listitem [ref=f85e57]: "Augmentations: spectrogram augmentations (SpecAugment, Noise) and CutMix: cutting the TP regions and pasting them into the random time regions in the other TP and FP audios."
+              - listitem [ref=f85e58]: "Public LB score: 0.909 -> 940 (after balancing)"
+              - listitem [ref=f85e59]: "Private LB score: 0.915 -> 0.938"
+            - heading "2nd Stage" [level=2] [ref=f85e60]
+            - paragraph [ref=f85e61]: "Taking the models from the 1st Stage we've made a set of pseudolabels for TP (OOF), FP and test data. The pseudolabels have been generated using the SED framewise output. At this point, audio files have much more labeled regions compared to the initial TP data. And on this stage models are being trained on the pseudolabels only. We've applied two approaches:"
+            - heading "SED-classification" [level=3] [ref=f85e62]
+            - list [ref=f85e63]:
+              - listitem [ref=f85e64]: "Data: TP pseudolabels + random 2000 samples from FP pseudolabels for each fold. Use soft labels (0.9) for the pseudolabels"
+              - listitem [ref=f85e65]: "Models: SED-classifiers (EfficientNet-B0, EfficientNet-B1, MobileNetV2, DenseNet121)"
+              - listitem [ref=f85e66]: "Cropping strategy: Random 5 seconds crops around pseudolabeled regions"
+              - listitem [ref=f85e67]: "Loss: modified LSEP loss"
+              - listitem [ref=f85e68]: "Augmentations: raw audio augmentations, such as: GaussianNoiseSNR, PinkNoiseSNR, PitchShift, TimeShift, VolumeControl"
+              - listitem [ref=f85e69]: "TTA: 6 different crop sizes are used during the inference: 2, 5, 10, 20, 30 and 60 seconds"
+              - listitem [ref=f85e70]: "Best single model (5 fold) public LB score: 0.957 (after balancing)"
+              - listitem [ref=f85e71]: "Private LB score: 0.963"
+            - heading "Usual classification" [level=3] [ref=f85e72]
+            - list [ref=f85e73]:
+              - listitem [ref=f85e74]: "Data: TP + FP pseudolabels. Pre-train models on the test pseudolabels"
+              - listitem [ref=f85e75]: "Models: Usual classifiers (EfficientNet-B1, ResNet34, SE-ResNeXt50)"
+              - listitem [ref=f85e76]: "Cropping strategy: Random crops around pseudolabeled regions"
+              - listitem [ref=f85e77]: "Loss: BCE"
+              - listitem [ref=f85e78]: "Augmentations: spectrogram augmentations (SpecAugment, Noise) and CutMix"
+              - listitem [ref=f85e79]: "Best single model (5 fold) public LB score: 0.952 (after balancing)"
+              - listitem [ref=f85e80]: "Private LB score: 0.959"
+            - heading "3rd Stage" [level=2] [ref=f85e81]
+            - paragraph [ref=f85e82]: "Taking the overall ensemble from the 2nd Stage allows to get the Public LB score of 0.965 (Private LB: 0.969). To achieve our best 0.969 Public LB (Private LB: 0.971) we're applying single class semantic segmentation models for 3rd, 11th and 18th classes (other classes didn't give any score improvements on the Public LB)."
+            - paragraph [ref=f85e83]:
+              - text: "The segmentation polish is done in the following manner:"
+              - code [ref=f85e84]: class_score = class_score * (1 + 0.1 * num_instances) if num_instances > 0 else class_score * 0.9
+              - text: ", where"
+              - code [ref=f85e85]: num_instances
+              - text: is the number of instances predicted by the semantic segmentation model for each recording.
+            - 'heading "What didn`t work" [level=2] [ref=f85e86]'
+            - list [ref=f85e87]:
+              - listitem [ref=f85e88]: PANN pretrained weights (or other audio pretrained models) - imagenet performs best
+              - listitem [ref=f85e89]: Using "fat" encoders
+              - listitem [ref=f85e90]: Focal loss with soft penalty (But as we see It works for the other participants)
+              - listitem [ref=f85e91]: Multiclass segmentation
+              - listitem [ref=f85e92]: Raw audio classification with 1d convolutions
+          - generic [ref=f85e93]:
+            - generic [ref=f85e94]:
+              - text: Authors
+              - generic [ref=f85e95]:
+                - link "Yauhen Babakhin's profile" [ref=f85e96] [cursor=pointer]:
+                  - /url: /ybabakhin
+                  - generic "Yauhen Babakhin" [ref=f85e97]
+                - generic [ref=f85e101]:
+                  - link "Yauhen Babakhin" [ref=f85e102] [cursor=pointer]:
+                    - /url: /ybabakhin
+                  - paragraph [ref=f85e103]: ybabakhin
+              - generic [ref=f85e104]:
+                - link "Kupchanski's profile" [ref=f85e105] [cursor=pointer]:
+                  - /url: /kupchanski
+                  - generic "Kupchanski" [ref=f85e106]
+                - generic [ref=f85e110]:
+                  - link "Kupchanski" [ref=f85e111] [cursor=pointer]:
+                    - /url: /kupchanski
+                  - paragraph [ref=f85e112]: kupchanski
+              - generic [ref=f85e113]:
+                - link "Pavel Iakubovskii (qubvel)'s profile" [ref=f85e114] [cursor=pointer]:
+                  - /url: /pavel92
+                  - generic "Pavel Iakubovskii (qubvel)" [ref=f85e115]
+                - generic [ref=f85e119]:
+                  - link "Pavel Iakubovskii (qubvel)" [ref=f85e120] [cursor=pointer]:
+                    - /url: /pavel92
+                  - paragraph [ref=f85e121]: pavel92
+            - separator [ref=f85e122]
+            - generic [ref=f85e123]:
+              - generic [ref=f85e124]:
+                - button "Upvote" [ref=f85e125] [cursor=pointer]:
+                  - generic [ref=f85e126]: arrow_drop_up
+                - button "61 votes" [ref=f85e127] [cursor=pointer]: "61"
+              - button "Share" [ref=f85e128] [cursor=pointer]
+              - button "Writeup actions" [ref=f85e130] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f85e131]
+        - paragraph [ref=f85e132]: Yauhen Babakhin, Kupchanski, Pavel Iakubovskii (qubvel). 4th place solution (5th public LB). https://www.kaggle.com/competitions/rfcx-species-audio-detection/writeups/hot-pursuit-4th-place-solution-5th-public-lb. 2021. Kaggle
+        - separator [ref=f85e133]
+        - generic [ref=f85e134]:
+          - generic [ref=f85e136]:
+            - generic [ref=f85e137]:
+              - generic [aria-hidden] [ref=f85e138]: comment
+              - generic [ref=f85e139]:
+                - heading "16 Comments" [level=2] [ref=f85e140]
+                - link "Go To Appreciation Comments (2 total)" [ref=f85e141] [cursor=pointer]:
+                  - /url: /competitions/rfcx-species-audio-detection/writeups/hot-pursuit-4th-place-solution-5th-public-lb#appreciation
+                  - text: 2 appreciation comments
+            - generic [ref=f85e144]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f85e145] [cursor=pointer]:
+                - generic [ref=f85e146]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f85e148]:
+            - generic [ref=f85e149]:
+              - generic [ref=f85e153]:
+                - link "Theo Viel's profile" [ref=f85e154] [cursor=pointer]:
+                  - /url: /theoviel
+                  - generic "Theo Viel" [ref=f85e155]
+                - generic [ref=f85e161]:
+                  - link [ref=f85e163] [cursor=pointer]:
+                    - /url: /theoviel
+                    - heading "Theo Viel" [level=3] [ref=f85e164]
+                  - generic [ref=f85e165]:
+                    - paragraph [ref=f85e166]: Posted 6 years ago
+                    - paragraph [ref=f85e168]: · 23rd in this Competition
+                - generic [ref=f85e170]:
+                  - generic [ref=f85e171]:
+                    - button "Upvote" [ref=f85e172] [cursor=pointer]:
+                      - generic [ref=f85e173]: arrow_drop_up
+                    - button "2 votes" [ref=f85e174] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f85e175] [cursor=pointer]: more_vert
+                - generic [ref=f85e178]:
+                  - paragraph [ref=f85e179]: Very nice solution, congratz !
+                  - blockquote [ref=f85e180]:
+                    - paragraph [ref=f85e181]: That's why we've applied additional multipliers for the 3rd and 18th class to artificially increase probabilities for them (naming it class balancing).
+                  - paragraph [ref=f85e182]: Interesting, we tried this as well but it didn't work. I guess our models already captured these classes well enough.
+                - button "Reply" [ref=f85e184] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e185]: reply
+              - separator [ref=f85e187]
+            - generic [ref=f85e188]:
+              - generic [ref=f85e192]:
+                - link "KhanhVD's profile" [ref=f85e193] [cursor=pointer]:
+                  - /url: /duykhanh99
+                  - generic "KhanhVD" [ref=f85e194]
+                - generic [ref=f85e200]:
+                  - link [ref=f85e202] [cursor=pointer]:
+                    - /url: /duykhanh99
+                    - heading "KhanhVD" [level=3] [ref=f85e203]
+                  - generic [ref=f85e204]:
+                    - paragraph [ref=f85e205]: Posted 6 years ago
+                    - paragraph [ref=f85e207]: · 30th in this Competition
+                - generic [ref=f85e209]:
+                  - generic [ref=f85e210]:
+                    - button "Upvote" [ref=f85e211] [cursor=pointer]:
+                      - generic [ref=f85e212]: arrow_drop_up
+                    - button "2 votes" [ref=f85e213] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f85e214] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e218]:
+                  - text: Congrats and thanks for the writeup
+                  - link "@kupchanski (opens in a new tab)" [ref=f85e219] [cursor=pointer]:
+                    - /url: /kupchanski
+                    - text: "@kupchanski"
+                  - text: and team
+                - button "Reply" [ref=f85e221] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e222]: reply
+              - separator [ref=f85e224]
+            - generic [ref=f85e225]:
+              - generic [ref=f85e229]:
+                - link "Rajkumar Lakshmanamoorthy's profile" [ref=f85e230] [cursor=pointer]:
+                  - /url: /rajkumarl
+                  - generic "Rajkumar Lakshmanamoorthy" [ref=f85e231]
+                - generic [ref=f85e237]:
+                  - link [ref=f85e239] [cursor=pointer]:
+                    - /url: /rajkumarl
+                    - heading "Rajkumar Lakshmanamoorthy" [level=3] [ref=f85e240]
+                  - paragraph [ref=f85e242]: Posted 6 years ago
+                - generic [ref=f85e244]:
+                  - generic [ref=f85e245]:
+                    - button "Upvote" [ref=f85e246] [cursor=pointer]:
+                      - generic [ref=f85e247]: arrow_drop_up
+                    - button "1 votes" [ref=f85e248] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f85e249] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e253]: Congratulations on your success! Smooth and clear progress through each stage.
+                - button "Reply" [ref=f85e255] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e256]: reply
+              - separator [ref=f85e258]
+            - generic [ref=f85e259]:
+              - generic [ref=f85e263]:
+                - link "Darkate's profile" [ref=f85e264] [cursor=pointer]:
+                  - /url: /jihangz
+                  - generic "Darkate" [ref=f85e265]
+                - generic [ref=f85e271]:
+                  - link [ref=f85e273] [cursor=pointer]:
+                    - /url: /jihangz
+                    - heading "Darkate" [level=3] [ref=f85e274]
+                  - generic [ref=f85e275]:
+                    - paragraph [ref=f85e276]: Posted 6 years ago
+                    - paragraph [ref=f85e278]: · 29th in this Competition
+                - generic [ref=f85e280]:
+                  - generic [ref=f85e281]:
+                    - button "Upvote" [ref=f85e282] [cursor=pointer]:
+                      - generic [ref=f85e283]: arrow_drop_up
+                    - button "1 votes" [ref=f85e284] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f85e285] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e289]: Congratulations! I multiplied "s3" and "s18" by 3 of our best submission, and it gave us Public 0.944 and Private 0.956… This is crazy!
+                - button "Reply" [ref=f85e291] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e292]: reply
+              - separator [ref=f85e294]
+            - generic [ref=f85e295]:
+              - generic [ref=f85e299]:
+                - link "hengck23's profile" [ref=f85e300] [cursor=pointer]:
+                  - /url: /hengck23
+                  - generic "hengck23" [ref=f85e301]
+                - generic [ref=f85e307]:
+                  - link [ref=f85e309] [cursor=pointer]:
+                    - /url: /hengck23
+                    - heading "hengck23" [level=3] [ref=f85e310]
+                  - generic [ref=f85e311]:
+                    - paragraph [ref=f85e312]: Posted 6 years ago
+                    - paragraph [ref=f85e314]: · 18th in this Competition
+                - generic [ref=f85e316]:
+                  - generic [ref=f85e317]:
+                    - button "Upvote" [ref=f85e318] [cursor=pointer]:
+                      - generic [ref=f85e319]: arrow_drop_up
+                    - button "1 votes" [ref=f85e320] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f85e321] [cursor=pointer]: more_vert
+                - generic [ref=f85e324]:
+                  - paragraph [ref=f85e325]: "\" As a consequence, till the very end of the competition we haven't managed to establish a reliable local validation strategy and were mostly relying on the Public LB scores.\""
+                  - paragraph [ref=f85e326]: this is a rare competition that you can only rely on smart probing. This is a competition with no ground truth data at all (i.e. clip label which you would use in evaluation metric)
+                  - separator [ref=f85e327]
+                  - paragraph [ref=f85e328]: "\"stage.1 Public LB score: 0.909 -> 940 (after balancing)\"."
+                  - paragraph [ref=f85e329]: just for your information, a tp annotation can have actually multiple labels in the time interval tmin to tmax. i verify this later by manual inspection.
+                  - paragraph [ref=f85e330]: hence training tp alone will not give high score. in my experiments, training with tp only is 0.905 (5 fold), training with tp and fp is 0.937
+                - button "Reply" [ref=f85e332] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e333]: reply
+                - generic [ref=f85e335]:
+                  - generic [ref=f85e340]:
+                    - link "Kupchanski's profile" [ref=f85e341] [cursor=pointer]:
+                      - /url: /kupchanski
+                      - generic "Kupchanski" [ref=f85e342]
+                    - generic [ref=f85e348]:
+                      - generic [ref=f85e349]:
+                        - link [ref=f85e350] [cursor=pointer]:
+                          - /url: /kupchanski
+                          - heading "Kupchanski" [level=3] [ref=f85e351]
+                        - paragraph [ref=f85e354]: Topic Author
+                      - generic [ref=f85e355]:
+                        - paragraph [ref=f85e356]: Posted 6 years ago
+                        - paragraph [ref=f85e358]: · 4th in this Competition
+                    - generic [ref=f85e360]:
+                      - generic [ref=f85e361]:
+                        - button "Upvote" [ref=f85e362] [cursor=pointer]:
+                          - generic [ref=f85e363]: arrow_drop_up
+                        - button "0 votes" [ref=f85e364] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f85e365] [cursor=pointer]: more_vert
+                    - generic [ref=f85e368]:
+                      - blockquote [ref=f85e369]:
+                        - paragraph [ref=f85e370]: tp annotation can have actually multiple labels in the time interval tmin to tmax.
+                      - paragraph [ref=f85e371]: yeah, so we found all labels that appears on every crop and add them to gt labels for this crop.
+                    - button "Reply" [ref=f85e373] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f85e374]: reply
+                  - generic [ref=f85e380]:
+                    - link "Wubin Bai's profile" [ref=f85e381] [cursor=pointer]:
+                      - /url: /wubinbai
+                      - generic "Wubin Bai" [ref=f85e382]
+                    - generic [ref=f85e388]:
+                      - link [ref=f85e390] [cursor=pointer]:
+                        - /url: /wubinbai
+                        - heading "Wubin Bai" [level=3] [ref=f85e391]
+                      - generic [ref=f85e392]:
+                        - paragraph [ref=f85e393]: Posted 6 years ago
+                        - paragraph [ref=f85e395]: · 337th in this Competition
+                    - generic [ref=f85e397]:
+                      - generic [ref=f85e398]:
+                        - button "Upvote" [ref=f85e399] [cursor=pointer]:
+                          - generic [ref=f85e400]: arrow_drop_up
+                        - button "0 votes" [ref=f85e401] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f85e402] [cursor=pointer]: more_vert
+                    - paragraph [ref=f85e406]: amazing analysis on tp and fp!!!
+                    - button "Reply" [ref=f85e408] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f85e409]: reply
+              - separator [ref=f85e411]
+            - generic [ref=f85e412]:
+              - generic [ref=f85e416]:
+                - link "ryches's profile" [ref=f85e417] [cursor=pointer]:
+                  - /url: /ryches
+                  - generic "ryches" [ref=f85e418]
+                - generic [ref=f85e424]:
+                  - link [ref=f85e426] [cursor=pointer]:
+                    - /url: /ryches
+                    - heading "ryches" [level=3] [ref=f85e427]
+                  - generic [ref=f85e428]:
+                    - paragraph [ref=f85e429]: Posted 6 years ago
+                    - paragraph [ref=f85e431]: · 26th in this Competition
+                - generic [ref=f85e433]:
+                  - generic [ref=f85e434]:
+                    - button "Upvote" [ref=f85e435] [cursor=pointer]:
+                      - generic [ref=f85e436]: arrow_drop_up
+                    - button "1 votes" [ref=f85e437] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f85e438] [cursor=pointer]: more_vert
+                - generic [ref=f85e441]:
+                  - paragraph [ref=f85e442]: Thanks for the write-up. Seems that pseudolabeling was quite important to many people to recover from the missing labels. What made you decide to do semantic segmentation for just the few classes?
+                  - paragraph [ref=f85e443]: We also used a rebalancing factor on a few of the classes and it seemed to be quiet effective.
+                - button "Reply" [ref=f85e445] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e446]: reply
+                - generic [ref=f85e453]:
+                  - link "Kupchanski's profile" [ref=f85e454] [cursor=pointer]:
+                    - /url: /kupchanski
+                    - generic "Kupchanski" [ref=f85e455]
+                  - generic [ref=f85e461]:
+                    - generic [ref=f85e462]:
+                      - link [ref=f85e463] [cursor=pointer]:
+                        - /url: /kupchanski
+                        - heading "Kupchanski" [level=3] [ref=f85e464]
+                      - paragraph [ref=f85e467]: Topic Author
+                    - generic [ref=f85e468]:
+                      - paragraph [ref=f85e469]: Posted 6 years ago
+                      - paragraph [ref=f85e471]: · 4th in this Competition
+                  - generic [ref=f85e473]:
+                    - generic [ref=f85e474]:
+                      - button "Upvote" [ref=f85e475] [cursor=pointer]:
+                        - generic [ref=f85e476]: arrow_drop_up
+                      - button "0 votes" [ref=f85e477] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f85e478] [cursor=pointer]: more_vert
+                  - paragraph [ref=f85e482]: We tried to teach binary semantic segmentation for every class, but most of them trained poorly with low IOU score on validation ( e.g. 1, 12 classes), others just decrease LB score (e.g. 7, 15 classes). So we decide to use only classses which were most frequent to decrease fp quantity.
+                  - button "Reply" [ref=f85e484] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f85e485]: reply
+              - separator [ref=f85e487]
+            - generic [ref=f85e488]:
+              - generic [ref=f85e492]:
+                - link "CPMP's profile" [ref=f85e493] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - generic "CPMP" [ref=f85e494]
+                - generic [ref=f85e500]:
+                  - link [ref=f85e502] [cursor=pointer]:
+                    - /url: /cpmpml
+                    - heading "CPMP" [level=3] [ref=f85e503]
+                  - generic [ref=f85e504]:
+                    - paragraph [ref=f85e505]: Posted 6 years ago
+                    - paragraph [ref=f85e507]: · 11th in this Competition
+                - generic [ref=f85e509]:
+                  - generic [ref=f85e510]:
+                    - button "Upvote" [ref=f85e511] [cursor=pointer]:
+                      - generic [ref=f85e512]: arrow_drop_up
+                    - button "0 votes" [ref=f85e513] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f85e514] [cursor=pointer]: more_vert
+                - generic [ref=f85e517]:
+                  - paragraph [ref=f85e518]: Congrats and thanks for sharing. Interesting that you too made pseudo labeling work.
+                  - paragraph [ref=f85e519]: "A detail question: you say you use random 5 second crops around pseudo label regions, but some regions have a duration of 8 seconds. You crop them to 5 seconds around their center?"
+                - button "Reply" [ref=f85e521] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e522]: reply
+                - generic [ref=f85e529]:
+                  - link "Kupchanski's profile" [ref=f85e530] [cursor=pointer]:
+                    - /url: /kupchanski
+                    - generic "Kupchanski" [ref=f85e531]
+                  - generic [ref=f85e537]:
+                    - generic [ref=f85e538]:
+                      - link [ref=f85e539] [cursor=pointer]:
+                        - /url: /kupchanski
+                        - heading "Kupchanski" [level=3] [ref=f85e540]
+                      - paragraph [ref=f85e543]: Topic Author
+                    - generic [ref=f85e544]:
+                      - paragraph [ref=f85e545]: Posted 6 years ago
+                      - paragraph [ref=f85e547]: · 4th in this Competition
+                  - generic [ref=f85e549]:
+                    - generic [ref=f85e550]:
+                      - button "Upvote" [ref=f85e551] [cursor=pointer]:
+                        - generic [ref=f85e552]: arrow_drop_up
+                      - button "0 votes" [ref=f85e553] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f85e554] [cursor=pointer]: more_vert
+                  - paragraph [ref=f85e558]: Yeah, always 5 sec region crop around center with some random shifts despite the length of event.
+                  - button "Reply" [ref=f85e560] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f85e561]: reply
+              - separator [ref=f85e563]
+            - generic [ref=f85e564]:
+              - generic [ref=f85e568]:
+                - link "RIYADH HAITHAM's profile" [ref=f85e569] [cursor=pointer]:
+                  - /url: /riadalmadani
+                  - generic "RIYADH HAITHAM" [ref=f85e570]
+                - generic [ref=f85e576]:
+                  - link [ref=f85e578] [cursor=pointer]:
+                    - /url: /riadalmadani
+                    - heading "RIYADH HAITHAM" [level=3] [ref=f85e579]
+                  - generic [ref=f85e580]:
+                    - paragraph [ref=f85e581]: Posted 6 years ago
+                    - paragraph [ref=f85e583]: · 137th in this Competition
+                - generic [ref=f85e585]:
+                  - generic [ref=f85e586]:
+                    - button "Upvote" [ref=f85e587] [cursor=pointer]:
+                      - generic [ref=f85e588]: arrow_drop_up
+                    - button "0 votes" [ref=f85e589] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f85e590] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e594]: Congratulations
+                - button "Reply" [ref=f85e596] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e597]: reply
+              - separator [ref=f85e599]
+            - generic [ref=f85e600]:
+              - generic [ref=f85e604]:
+                - link "yuvaramsingh's profile" [ref=f85e605] [cursor=pointer]:
+                  - /url: /yuvaramsingh
+                  - generic "yuvaramsingh" [ref=f85e606]
+                - generic [ref=f85e612]:
+                  - link [ref=f85e614] [cursor=pointer]:
+                    - /url: /yuvaramsingh
+                    - heading "yuvaramsingh" [level=3] [ref=f85e615]
+                  - generic [ref=f85e616]:
+                    - paragraph [ref=f85e617]: Posted 6 years ago
+                    - paragraph [ref=f85e619]: · 34th in this Competition
+                - generic [ref=f85e621]:
+                  - generic [ref=f85e622]:
+                    - button "Upvote" [ref=f85e623] [cursor=pointer]:
+                      - generic [ref=f85e624]: arrow_drop_up
+                    - button "0 votes" [ref=f85e625] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f85e626] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e630]: Thanks, interesting to see how class balancing helped with boosting the score.
+                - button "Reply" [ref=f85e632] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e633]: reply
+              - separator [ref=f85e635]
+            - generic [ref=f85e636]:
+              - generic [ref=f85e640]:
+                - link "Wubin Bai's profile" [ref=f85e641] [cursor=pointer]:
+                  - /url: /wubinbai
+                  - generic "Wubin Bai" [ref=f85e642]
+                - generic [ref=f85e648]:
+                  - link [ref=f85e650] [cursor=pointer]:
+                    - /url: /wubinbai
+                    - heading "Wubin Bai" [level=3] [ref=f85e651]
+                  - generic [ref=f85e652]:
+                    - paragraph [ref=f85e653]: Posted 6 years ago
+                    - paragraph [ref=f85e655]: · 337th in this Competition
+                - generic [ref=f85e657]:
+                  - generic [ref=f85e658]:
+                    - button "Upvote" [ref=f85e659] [cursor=pointer]:
+                      - generic [ref=f85e660]: arrow_drop_up
+                    - button "0 votes" [ref=f85e661] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f85e662] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e666]: any github link？tks
+                - button "Reply" [ref=f85e668] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f85e669]: reply
+              - separator [ref=f85e671]
+          - generic [ref=f85e672]:
+            - heading "Appreciation (2)" [level=2] [ref=f85e674]
+            - generic [ref=f85e675]:
+              - generic [ref=f85e679]:
+                - link "Hari Prasath V's profile" [ref=f85e680] [cursor=pointer]:
+                  - /url: /harip98
+                  - generic "Hari Prasath V" [ref=f85e681]
+                - generic [ref=f85e687]:
+                  - link [ref=f85e689] [cursor=pointer]:
+                    - /url: /harip98
+                    - heading "Hari Prasath V" [level=3] [ref=f85e690]
+                  - generic [ref=f85e691]:
+                    - paragraph [ref=f85e692]: Posted 6 years ago
+                    - paragraph [ref=f85e694]: · 277th in this Competition
+                - generic [ref=f85e696]:
+                  - generic [ref=f85e697]:
+                    - button "Upvote" [ref=f85e698] [cursor=pointer]:
+                      - generic [ref=f85e699]: arrow_drop_up
+                    - button "1 votes" [ref=f85e700] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f85e701] [cursor=pointer]: more_vert
+                - paragraph [ref=f85e705]: congrats and thank you for sharing.
+              - separator [ref=f85e706]
+            - generic [ref=f85e711]:
+              - link "Akhalilo's profile" [ref=f85e712] [cursor=pointer]:
+                - /url: /akhalilo
+                - generic "Akhalilo" [ref=f85e713]
+              - generic [ref=f85e719]:
+                - link [ref=f85e721] [cursor=pointer]:
+                  - /url: /akhalilo
+                  - heading "Akhalilo" [level=3] [ref=f85e722]
+                - paragraph [ref=f85e724]: Posted 2 years ago
+              - generic [ref=f85e726]:
+                - generic [ref=f85e727]:
+                  - button "Upvote" [ref=f85e728] [cursor=pointer]:
+                    - generic [ref=f85e729]: arrow_drop_up
+                  - button "0 votes" [ref=f85e730] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f85e731] [cursor=pointer]: more_vert
+              - paragraph [ref=f85e735]: Thank you for the solution, well done!
+  - alert [ref=f85e738]

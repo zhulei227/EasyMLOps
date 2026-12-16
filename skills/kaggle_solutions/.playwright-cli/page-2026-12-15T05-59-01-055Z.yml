@@ -1,0 +1,212 @@
+- generic [ref=f74e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f74e3]:
+    - generic [ref=f74e5]:
+      - button "Navigation menu" [ref=f74e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f74e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f74e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f74e14]:
+      - link [ref=f74e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fiwildcam2021-fgvc8%2Fwriteups%2Fcharlie-turner-4th-place-solution
+        - button "Login" [ref=f74e16]
+      - link [ref=f74e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fiwildcam2021-fgvc8%2Fwriteups%2Fcharlie-turner-4th-place-solution
+        - button "Sign Up" [ref=f74e19]
+  - main [ref=f74e21]:
+    - generic [ref=f74e23]:
+      - generic [ref=f74e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f74e25]:
+        - link "Learn more" [ref=f74e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f74e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f74e29]:
+      - generic [ref=f74e31]: 4th Place Solution — iWildcam 2021 - FGVC8
+      - separator [ref=f74e32]
+      - generic [ref=f74e34]:
+        - generic [ref=f74e35]:
+          - heading "4th Place Solution" [level=1] [ref=f74e36]
+          - generic [ref=f74e37]:
+            - link [ref=f74e38] [cursor=pointer]:
+              - /url: /competitions/iwildcam2021-fgvc8
+              - paragraph [ref=f74e40]: iWildcam 2021 - FGVC8
+            - paragraph [ref=f74e41]: Solution Writeup · 4th place
+        - separator [ref=f74e43]
+        - generic [ref=f74e44]:
+          - generic [ref=f74e45]:
+            - generic [ref=f74e46]:
+              - paragraph [ref=f74e47]: Thank you and congratulations to all the participants, Kaggle, and especially the organizers of this enjoyable and important competition! Thank you for making a difference!
+              - heading "Summary" [level=2] [ref=f74e48]
+              - paragraph [ref=f74e49]: My solution was based on a two-stage model, one image-based, the second, detection-based, where the output of first model was fed as metadata into the second model along with detection cropped images. The primary motivation for the design was the mixed species herds in eastern Africa. The two-stage pipeline was trained separately for each of the six regions. A single model architecture, an ImageNet, pre-trained EfficientNet B3, was used in both stages with images cropped/resized to 400x400. Minor image augmentation was used in both stages. The system was implemented in PyTorch Lightning.
+              - heading "Data Preparation" [level=2] [ref=f74e50]
+              - paragraph [ref=f74e51]: To identify the unknown locations and assign them to regions, I used a two-fold approach. In the first stage I clustered locations using associated species provided in the image annotations. In the second stage I used a supervised classification model (ResNet-18) where the labels were the known regions, run on the raw images, downsampled to 224x224.
+              - paragraph [ref=f74e52]: In both full image and detection-level processing, images were converted into numpy 3x400x400 uint8 arrays - a compromise between speed and storage. All other metadata was stored in a relational database largely mirroring the iNaturalist annotation structure derived from the json files.
+              - paragraph [ref=f74e53]: Google Colab was used to run MegaDetector V4 on all images and the V4 detections were used exclusively.
+              - paragraph [ref=f74e54]: During initial EDA in the eastern African region I noticed that there were multiple species per sequence and that images could be labeled according to a minority member (e.g. a herd of impala (#96) with one zebra (#111) could be labeled zebra). There might have been a predictable labeling strategy employed at the sequence level but I did not spend the time to find it. Instead I emphasized those images where there were single detections per image, thus converting weak labels into strong. This worked well for many species but I think it had limitations for species that were rarely seen alone (e.g. domestic sheep (#72)).
+              - paragraph [ref=f74e55]: Three strategies were used to deal with imbalanced classes. The first was to randomly under-sample the most common classes. A weighted random sampler was used to oversample the rarer classes. The third method used in some cases was to incorporate species data from other regions. For example, in the southern-most South American region, there were minimal samples of mountain lions (#6), jaguars (#24) and collared pecarry (#8) in the training data, but these species were abundant in the regions further north. This was only done at the detection level where the amount of background imagery presented to the model was minimal.
+              - heading "Model" [level=2] [ref=f74e56]
+              - paragraph [ref=f74e57]: My solution was based on a two-stage cascading model, one image-based, the second detection-based (see Figure). Six independent models were trained, one for each region; training and test data were partitioned into regions using locations. I used a single model architecture based on an ImageNet, pre-trained EfficientNet B3 model for both stages. The first stage model worked on resized camera trap images and associated image metadata (num_frames_per_sequence, frame_number, number_detections, time-of-day, day-of-year). The images were run through the feature extraction layers of EfficientNet, then combined with the metadata and fed into a small fully-connected classifier. The entire category prediction vector from stage 1, along with the original image metadata (plus zoom), was fed as metadata into the stage 2 classifier. Additionally, the imagery for each detection was cut from the full image, resized and fed into the feature-extraction portion of EfficientNet. The final output of the 2-stage model was a category prediction vector for each detection.
+              - paragraph [ref=f74e58]:
+                - 'img "Figure 1: Model" [ref=f74e59]'
+              - paragraph [ref=f74e60]: I used a fine-tuning approach in model training. EfficientNet weights were kept frozen initially while the classifiers were trained, then the pre-trained network was fine-tuned. The final solution used a MultiLR scheduler to lower the learning rate for the fine-tuning phase of training. The loss function was CrossEntropyLoss in both models. Early stopping was used based on plateauing of validation loss.
+              - paragraph [ref=f74e61]: Data was stratified by location within each region and run with five-fold cross validation. The only ensembling performed were the 5 folds. Minor augmentation was used in both stages (RandomHorizontalFlip, RandomErasing, and RandomGrayscale). A final step combined predictions from each region, applying a per-species threshold to the reported detections.
+              - heading "Things that worked - but got lost along the way…" [level=2] [ref=f74e62]
+              - paragraph [ref=f74e63]: I performed a number of experiments early on that had very promising results but for one reason or another did not make it into the final solution.
+              - paragraph [ref=f74e64]: Training data was pseudo-labeled at the detection level. Single-detection images were used to train an initial model, then predict on the multi-detection images. High-confidence detections were added to the training data and the process was repeated until a fixed point was reached. The results of this were quite promising and predictable in many cases (e.g. many of the herd animals in Africa). In other cases (e.g. white-lipped peccary (2), domestic sheep (#72)), it did not work as well - possibly because there were two few singleton examples, or when they did congregate the detections were too densely packed.
+              - paragraph [ref=f74e65]: Another area that showed promise but was never taken beyond the experimental phase was to preprocess the detection data, eliminating static detections within the same location. There were numerous cases of fixed tree limbs being classified as animal horns or tails but given their appearance in many sequences, they could have been safely removed, lowering false alarms.
+              - paragraph [ref=f74e66]: I had partial success grouping the initially unknown locations into regions using a pertained ResNet-18 autoencoder followed by K-Means clustering. I used Landsat 8 bands 4 and 5 to compute NDVI images that were then duplicated to provide the 3 channels required by the ResNet model. The main difficulty seemed to be the similarity of tropical locations and the presence of clouds. It is also possible that ImageNet-trained models are less suitable for satellite imagery. I stopped work on this approach once the GPS locations were released.
+              - paragraph [ref=f74e67]: I performed some initial experiments with obtaining additional training data by moving up the taxonomic tree and this also looked promising, both as a way to get additional training data and as part of a broader organizational approach.
+            - generic [ref=f74e68]:
+              - generic [ref=f74e69]: Tagged
+              - group "Tags" [ref=f74e70]:
+                - link "Animals opens in new window" [ref=f74e71] [cursor=pointer]:
+                  - /url: /search?q=animals+tag%3A%22animals%22
+                  - generic [ref=f74e72]: Animals
+                - link "Biology opens in new window" [ref=f74e73] [cursor=pointer]:
+                  - /url: /search?q=biology+tag%3A%22biology%22
+                  - generic [ref=f74e74]: Biology
+                - link "Earth and Nature opens in new window" [ref=f74e75] [cursor=pointer]:
+                  - /url: /search?q=earth+and+nature+tag%3A%22earth+and+nature%22
+                  - generic [ref=f74e76]: Earth and Nature
+                - link "Computer Vision opens in new window" [ref=f74e77] [cursor=pointer]:
+                  - /url: /search?q=computer+vision+tag%3A%22computer+vision%22
+                  - generic [ref=f74e78]: Computer Vision
+                - link "PyTorch opens in new window" [ref=f74e79] [cursor=pointer]:
+                  - /url: /search?q=pytorch+tag%3A%22pytorch%22
+                  - generic [ref=f74e80]: PyTorch
+          - generic [ref=f74e81]:
+            - generic [ref=f74e82]:
+              - text: Author
+              - generic [ref=f74e83]:
+                - link "Charlie Turner's profile" [ref=f74e84] [cursor=pointer]:
+                  - /url: /cjturner
+                  - generic "Charlie Turner" [ref=f74e85]
+                - generic [ref=f74e89]:
+                  - link "Charlie Turner" [ref=f74e90] [cursor=pointer]:
+                    - /url: /cjturner
+                  - paragraph [ref=f74e91]: cjturner
+            - separator [ref=f74e92]
+            - generic [ref=f74e93]:
+              - generic [ref=f74e94]:
+                - button "Upvote" [ref=f74e95] [cursor=pointer]:
+                  - generic [ref=f74e96]: arrow_drop_up
+                - button "5 votes" [ref=f74e97] [cursor=pointer]: "5"
+              - button "Share" [ref=f74e98] [cursor=pointer]
+              - button "Writeup actions" [ref=f74e100] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f74e101]
+        - paragraph [ref=f74e102]: Charlie Turner. 4th Place Solution. https://www.kaggle.com/competitions/iwildcam2021-fgvc8/writeups/charlie-turner-4th-place-solution. 2021. Kaggle
+        - separator [ref=f74e103]
+        - generic [ref=f74e104]:
+          - generic [ref=f74e106]:
+            - generic [ref=f74e107]:
+              - generic [aria-hidden] [ref=f74e108]: comment
+              - heading "1 Comment" [level=2] [ref=f74e110]
+            - generic [ref=f74e113]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f74e114] [cursor=pointer]:
+                - generic [ref=f74e115]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f74e122]:
+            - link "Devashish Prasad's profile" [ref=f74e123] [cursor=pointer]:
+              - /url: /devashishprasad
+              - generic "Devashish Prasad" [ref=f74e124]
+            - generic [ref=f74e130]:
+              - link [ref=f74e132] [cursor=pointer]:
+                - /url: /devashishprasad
+                - heading "Devashish Prasad" [level=3] [ref=f74e133]
+              - generic [ref=f74e134]:
+                - paragraph [ref=f74e135]: Posted 6 years ago
+                - paragraph [ref=f74e137]: · 7th in this Competition
+            - generic [ref=f74e139]:
+              - generic [ref=f74e140]:
+                - button "Upvote" [ref=f74e141] [cursor=pointer]:
+                  - generic [ref=f74e142]: arrow_drop_up
+                - button "0 votes" [ref=f74e143] [cursor=pointer]: "0"
+              - button "More Options for this Comment" [ref=f74e144] [cursor=pointer]: more_vert
+            - paragraph [ref=f74e148]:
+              - text: Great solution
+              - link "@cjturner (opens in a new tab)" [ref=f74e149] [cursor=pointer]:
+                - /url: /cjturner
+                - text: "@cjturner"
+              - text: Thank you so much for the detailed explaination. Congratulations!!
+            - button "Reply" [ref=f74e151] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f74e152]: reply
+  - alert [ref=f74e156]

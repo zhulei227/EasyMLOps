@@ -1,0 +1,1075 @@
+- generic [ref=f158e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f158e3]:
+    - generic [ref=f158e5]:
+      - button "Navigation menu" [ref=f158e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f158e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f158e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f158e14]:
+      - link [ref=f158e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fstatoil-iceberg-classifier-challenge%2Fwriteups%2Ftarslabs-4th-place-approach
+        - button "Login" [ref=f158e16]
+      - link [ref=f158e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fstatoil-iceberg-classifier-challenge%2Fwriteups%2Ftarslabs-4th-place-approach
+        - button "Sign Up" [ref=f158e19]
+  - main [ref=f158e21]:
+    - generic [ref=f158e23]:
+      - generic [ref=f158e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f158e25]:
+        - link "Learn more" [ref=f158e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f158e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f158e29]:
+      - generic [ref=f158e31]: 4th Place Approach — Statoil/C-CORE Iceberg Classifier Challenge
+      - separator [ref=f158e32]
+      - generic [ref=f158e34]:
+        - generic [ref=f158e35]:
+          - heading "4th Place Approach" [level=1] [ref=f158e36]
+          - generic [ref=f158e37]:
+            - link [ref=f158e38] [cursor=pointer]:
+              - /url: /competitions/statoil-iceberg-classifier-challenge
+              - paragraph [ref=f158e40]: Statoil/C-CORE Iceberg Classifier Challenge
+            - paragraph [ref=f158e41]: Solution Writeup · 4th place · Feb 5, 2018
+        - separator [ref=f158e43]
+        - generic [ref=f158e44]:
+          - generic [ref=f158e46]:
+            - paragraph [ref=f158e47]: Thanks to everyone for the competition! Our 'best submission' gave score '0.0854' on the private leaderboard, but wasn't selected by us as the score on the public leaderboard was '0.0951'. From the final results one can see that there was a minor shake up within people who stayed on the top, so my guess is it was really hard to be sure about which submission is the best, either due to the size of the training data or outliers in the test set.
+            - paragraph [ref=f158e48]: "Our final solution looks as follows:"
+            - list [ref=f158e49]:
+              - listitem [ref=f158e50]: "Train 5 NNs on image data (excluding incidence angle). Each model is using CV5 with the same split. NN tuning was done in the following areas: 1) NN architecture; 2) best augmentation parameters; 3) best CV5 seed that gives similar scores on all folds."
+              - listitem [ref=f158e51]: Take subset of NNs, with mean prediction that gives the best CV score on train data.
+              - listitem [ref=f158e52]: "Group mean predictions from the previous step by incidence angle (train and test data together). For each group calculate the following features: mean prediction, median prediction, total number of samples in a group. During this calculation original train labels can be used to boost precision even further, as long as they don't propagate to the sample predictions itself."
+              - listitem [ref=f158e53]: Run KNN regressor on predictions from step 2) and incidence angle.
+              - listitem [ref=f158e54]: Train LightGBM model on the features from the steps 2), 3) and 4) (only 5 features in total).
+              - listitem [ref=f158e55]: Fine tune LightGBM using CV on train data.
+              - listitem [ref=f158e56]: Clip final probabilities towards interval (0.001, 0.999), mainly as a precaution.
+            - paragraph [ref=f158e57]: "Additional notes:"
+            - list [ref=f158e58]:
+              - listitem [ref=f158e59]:
+                - text: "we ended up using a simple NN architecture from this paper:"
+                - link "https://arxiv.org/pdf/1612.00983.pdf (opens in a new tab)" [ref=f158e60] [cursor=pointer]:
+                  - /url: https://arxiv.org/pdf/1612.00983.pdf
+                  - text: https://arxiv.org/pdf/1612.00983.pdf
+              - listitem [ref=f158e61]: It's important to skip incidence angle while training NNs in step 1), so that they can prioritize image features.
+              - listitem [ref=f158e62]: It's important to calculate group features in step 3) on both train + test data, to avoid overfitting towards train data distribution.
+              - listitem [ref=f158e63]: it's important to do a proper CV at every step any parameters are tuned in the algorithm.
+              - listitem [ref=f158e64]: the fact that images with similar incident angle have similar object class on them is exploited by LightGBM in step 6), based on features in step 3).
+            - paragraph [ref=f158e65]: Looking forward to see other solutions!
+            - paragraph [ref=f158e66]:
+              - text: "Code:"
+              - link "https://github.com/asydorchuk/kaggle/blob/master/statoil/README.md (opens in a new tab)" [ref=f158e67] [cursor=pointer]:
+                - /url: https://github.com/asydorchuk/kaggle/blob/master/statoil/README.md
+                - text: https://github.com/asydorchuk/kaggle/blob/master/statoil/README.md
+          - generic [ref=f158e68]:
+            - generic [ref=f158e69]:
+              - text: Authors
+              - generic [ref=f158e70]:
+                - link "Kiryl Zhdanovich's profile" [ref=f158e71] [cursor=pointer]:
+                  - /url: /zhdanovich
+                  - generic "Kiryl Zhdanovich" [ref=f158e72]
+                - generic [ref=f158e76]:
+                  - link "Kiryl Zhdanovich" [ref=f158e77] [cursor=pointer]:
+                    - /url: /zhdanovich
+                  - paragraph [ref=f158e78]: zhdanovich
+              - generic [ref=f158e79]:
+                - link "Andrii Sydorchuk's profile" [ref=f158e80] [cursor=pointer]:
+                  - /url: /asydorchuk
+                  - generic "Andrii Sydorchuk" [ref=f158e81]
+                - generic [ref=f158e85]:
+                  - link "Andrii Sydorchuk" [ref=f158e86] [cursor=pointer]:
+                    - /url: /asydorchuk
+                  - paragraph [ref=f158e87]: asydorchuk
+            - separator [ref=f158e88]
+            - generic [ref=f158e89]:
+              - generic [ref=f158e90]:
+                - button "Upvote" [ref=f158e91] [cursor=pointer]:
+                  - generic [ref=f158e92]: arrow_drop_up
+                - button "110 votes" [ref=f158e93] [cursor=pointer]: "110"
+              - button "Share" [ref=f158e94] [cursor=pointer]
+              - button "Writeup actions" [ref=f158e96] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f158e97]
+        - paragraph [ref=f158e98]: Andrii Sydorchuk, Kiryl Zhdanovich. 4th Place Approach. https://www.kaggle.com/competitions/statoil-iceberg-classifier-challenge/writeups/tarslabs-4th-place-approach. 2018. Kaggle
+        - separator [ref=f158e99]
+        - generic [ref=f158e100]:
+          - generic [ref=f158e102]:
+            - generic [ref=f158e103]:
+              - generic [aria-hidden] [ref=f158e104]: comment
+              - generic [ref=f158e105]:
+                - heading "48 Comments" [level=2] [ref=f158e106]
+                - link "Go To Appreciation Comments (10 total)" [ref=f158e107] [cursor=pointer]:
+                  - /url: /competitions/statoil-iceberg-classifier-challenge/writeups/tarslabs-4th-place-approach#appreciation
+                  - text: 10 appreciation comments
+            - generic [ref=f158e110]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f158e111] [cursor=pointer]:
+                - generic [ref=f158e112]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f158e114]:
+            - generic [ref=f158e115]:
+              - generic [ref=f158e119]:
+                - link "andohuman's profile" [ref=f158e120] [cursor=pointer]:
+                  - /url: /andohuman
+                  - generic "andohuman" [ref=f158e121]
+                - generic [ref=f158e127]:
+                  - link [ref=f158e129] [cursor=pointer]:
+                    - /url: /andohuman
+                    - heading "andohuman" [level=3] [ref=f158e130]
+                  - generic [ref=f158e131]:
+                    - paragraph [ref=f158e132]: Posted 9 years ago
+                    - paragraph [ref=f158e134]: · 1490th in this Competition
+                - generic [ref=f158e136]:
+                  - generic [ref=f158e137]:
+                    - button "Upvote" [ref=f158e138] [cursor=pointer]:
+                      - generic [ref=f158e139]: arrow_drop_up
+                    - button "3 votes" [ref=f158e140] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f158e141] [cursor=pointer]: more_vert
+                - generic [ref=f158e144]:
+                  - paragraph [ref=f158e145]: Have you considered making the code open source now that the competition is over ? I'm very new to this and i'm sure a lot of us would appreciate if you released the code.
+                  - paragraph [ref=f158e146]: Thanks for taking time to share your approach !
+                - button "Reply" [ref=f158e148] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e149]: reply
+                - generic [ref=f158e151]:
+                  - generic [ref=f158e156]:
+                    - link "Andrii Sydorchuk's profile" [ref=f158e157] [cursor=pointer]:
+                      - /url: /asydorchuk
+                      - generic "Andrii Sydorchuk" [ref=f158e158]
+                    - generic [ref=f158e164]:
+                      - generic [ref=f158e165]:
+                        - link [ref=f158e166] [cursor=pointer]:
+                          - /url: /asydorchuk
+                          - heading "Andrii Sydorchuk" [level=3] [ref=f158e167]
+                        - paragraph [ref=f158e170]: Topic Author
+                      - generic [ref=f158e171]:
+                        - paragraph [ref=f158e172]: Posted 9 years ago
+                        - paragraph [ref=f158e174]: · 4th in this Competition
+                    - generic [ref=f158e176]:
+                      - generic [ref=f158e177]:
+                        - button "Upvote" [ref=f158e178] [cursor=pointer]:
+                          - generic [ref=f158e179]: arrow_drop_up
+                        - button "5 votes" [ref=f158e180] [cursor=pointer]: "5"
+                      - button "More Options for this Comment" [ref=f158e181] [cursor=pointer]: more_vert
+                    - paragraph [ref=f158e185]: Will do, it just needs to be cleaned up a little.
+                    - button "Reply" [ref=f158e187] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e188]: reply
+                  - generic [ref=f158e190]:
+                    - button "3 more replies" [ref=f158e191] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e193]: arrow_drop_down
+                    - generic [ref=f158e194]:
+                      - img "Profile picture for andohuman" [ref=f158e196]
+                      - img "Profile picture for dongyang" [ref=f158e198]
+                      - img "Profile picture for Andrii Sydorchuk" [ref=f158e200]
+              - separator [ref=f158e201]
+            - generic [ref=f158e202]:
+              - generic [ref=f158e206]:
+                - link "fly's profile" [ref=f158e207] [cursor=pointer]:
+                  - /url: /zhangbaoan
+                  - generic "fly" [ref=f158e208]
+                - generic [ref=f158e214]:
+                  - link [ref=f158e216] [cursor=pointer]:
+                    - /url: /zhangbaoan
+                    - heading "fly" [level=3] [ref=f158e217]
+                  - paragraph [ref=f158e219]: Posted 9 years ago
+                - generic [ref=f158e221]:
+                  - generic [ref=f158e222]:
+                    - button "Upvote" [ref=f158e223] [cursor=pointer]:
+                      - generic [ref=f158e224]: arrow_drop_up
+                    - button "2 votes" [ref=f158e225] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f158e226] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e230]: could you explain the 3 step in detail. I'm a little confused about the Group predictions from the previous step by incidence angle. But the 1 step say (excluding incidence angle). which step contains the angle feature.
+                - button "Reply" [ref=f158e232] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e233]: reply
+                - generic [ref=f158e240]:
+                  - link "Andrii Sydorchuk's profile" [ref=f158e241] [cursor=pointer]:
+                    - /url: /asydorchuk
+                    - generic "Andrii Sydorchuk" [ref=f158e242]
+                  - generic [ref=f158e248]:
+                    - generic [ref=f158e249]:
+                      - link [ref=f158e250] [cursor=pointer]:
+                        - /url: /asydorchuk
+                        - heading "Andrii Sydorchuk" [level=3] [ref=f158e251]
+                      - paragraph [ref=f158e254]: Topic Author
+                    - generic [ref=f158e255]:
+                      - paragraph [ref=f158e256]: Posted 9 years ago
+                      - paragraph [ref=f158e258]: · 4th in this Competition
+                  - generic [ref=f158e260]:
+                    - generic [ref=f158e261]:
+                      - button "Upvote" [ref=f158e262] [cursor=pointer]:
+                        - generic [ref=f158e263]: arrow_drop_up
+                      - button "3 votes" [ref=f158e264] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f158e265] [cursor=pointer]: more_vert
+                  - generic [ref=f158e268]:
+                    - paragraph [ref=f158e269]: Please check my reply to Kevin Lu comment.
+                    - paragraph [ref=f158e270]: Step 1) and 2) don't use incidence angle at all. Step 3) uses incidence angle to group together predictions and calculate statistics based on those predictions for objects in the same group. Incidence angle is not used as a feature by itself, just as a groupby key. Please let me know if I should explain it better.
+                  - button "Reply" [ref=f158e272] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f158e273]: reply
+              - separator [ref=f158e275]
+            - generic [ref=f158e276]:
+              - generic [ref=f158e280]:
+                - link "Oscar Takeshita's profile" [ref=f158e281] [cursor=pointer]:
+                  - /url: /pliptor
+                  - generic "Oscar Takeshita" [ref=f158e282]
+                - generic [ref=f158e288]:
+                  - link [ref=f158e290] [cursor=pointer]:
+                    - /url: /pliptor
+                    - heading "Oscar Takeshita" [level=3] [ref=f158e291]
+                  - generic [ref=f158e292]:
+                    - paragraph [ref=f158e293]: Posted 9 years ago
+                    - paragraph [ref=f158e295]: · 408th in this Competition
+                - generic [ref=f158e297]:
+                  - generic [ref=f158e298]:
+                    - button "Upvote" [ref=f158e299] [cursor=pointer]:
+                      - generic [ref=f158e300]: arrow_drop_up
+                    - button "2 votes" [ref=f158e301] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f158e302] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e306]: Thanks for the clear and elegant steps. Do you know roughly how the score progresses as you go along the steps?
+                - button "Reply" [ref=f158e308] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e309]: reply
+                - generic [ref=f158e311]:
+                  - generic [ref=f158e316]:
+                    - link "Andrii Sydorchuk's profile" [ref=f158e317] [cursor=pointer]:
+                      - /url: /asydorchuk
+                      - generic "Andrii Sydorchuk" [ref=f158e318]
+                    - generic [ref=f158e324]:
+                      - generic [ref=f158e325]:
+                        - link [ref=f158e326] [cursor=pointer]:
+                          - /url: /asydorchuk
+                          - heading "Andrii Sydorchuk" [level=3] [ref=f158e327]
+                        - paragraph [ref=f158e330]: Topic Author
+                      - generic [ref=f158e331]:
+                        - paragraph [ref=f158e332]: Posted 9 years ago
+                        - paragraph [ref=f158e334]: · 4th in this Competition
+                    - generic [ref=f158e336]:
+                      - generic [ref=f158e337]:
+                        - button "Upvote" [ref=f158e338] [cursor=pointer]:
+                          - generic [ref=f158e339]: arrow_drop_up
+                        - button "6 votes" [ref=f158e340] [cursor=pointer]: "6"
+                      - button "More Options for this Comment" [ref=f158e341] [cursor=pointer]: more_vert
+                    - generic [ref=f158e344]:
+                      - paragraph [ref=f158e345]: "Local train CV scores (this are not public leaderboard scores) were like this:"
+                      - list [ref=f158e346]:
+                        - listitem [ref=f158e347]: "step 1) NN scores range: 0.1886 - 0.1962"
+                        - listitem [ref=f158e348]: "step 2) mean prediction of the best 3 NN models: 0.1838"
+                        - listitem [ref=f158e349]: "step 5) LightGBM score: 0.0920. Yes, data leak related to incidence angle is really important."
+                      - paragraph [ref=f158e350]: Our train CV scores were always a bit higher than PLB score.
+                    - button "Reply" [ref=f158e352] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e353]: reply
+                  - generic [ref=f158e359]:
+                    - link "Oscar Takeshita's profile" [ref=f158e360] [cursor=pointer]:
+                      - /url: /pliptor
+                      - generic "Oscar Takeshita" [ref=f158e361]
+                    - generic [ref=f158e367]:
+                      - link [ref=f158e369] [cursor=pointer]:
+                        - /url: /pliptor
+                        - heading "Oscar Takeshita" [level=3] [ref=f158e370]
+                      - generic [ref=f158e371]:
+                        - paragraph [ref=f158e372]: Posted 9 years ago
+                        - paragraph [ref=f158e374]: · 408th in this Competition
+                    - generic [ref=f158e376]:
+                      - generic [ref=f158e377]:
+                        - button "Upvote" [ref=f158e378] [cursor=pointer]:
+                          - generic [ref=f158e379]: arrow_drop_up
+                        - button "1 votes" [ref=f158e380] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f158e381] [cursor=pointer]: more_vert
+                    - paragraph [ref=f158e385]: Thank you. I thought my neural net would pick the angle leak by itself but apparently we needed to be a bit more explicit about it.
+                    - button "Reply" [ref=f158e387] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e388]: reply
+                  - generic [ref=f158e394]:
+                    - link "Andrii Sydorchuk's profile" [ref=f158e395] [cursor=pointer]:
+                      - /url: /asydorchuk
+                      - generic "Andrii Sydorchuk" [ref=f158e396]
+                    - generic [ref=f158e402]:
+                      - generic [ref=f158e403]:
+                        - link [ref=f158e404] [cursor=pointer]:
+                          - /url: /asydorchuk
+                          - heading "Andrii Sydorchuk" [level=3] [ref=f158e405]
+                        - paragraph [ref=f158e408]: Topic Author
+                      - generic [ref=f158e409]:
+                        - paragraph [ref=f158e410]: Posted 9 years ago
+                        - paragraph [ref=f158e412]: · 4th in this Competition
+                    - generic [ref=f158e414]:
+                      - generic [ref=f158e415]:
+                        - button "Upvote" [ref=f158e416] [cursor=pointer]:
+                          - generic [ref=f158e417]: arrow_drop_up
+                        - button "0 votes" [ref=f158e418] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e419] [cursor=pointer]: more_vert
+                    - generic [ref=f158e422]:
+                      - paragraph [ref=f158e423]: Indeed NN is not that good at exploiting data leak properly. I spent a lot of time in the first half of the competition thinking about the best way to use it. Over the timeline of the competition our approach shifted from using it inside the neural network -> applying custom heuristics -> feature engineering + LightGBM.
+                      - paragraph [ref=f158e424]: Another advantage of exploiting incidence angle data leak after neural network is that you can build features that include test set predictions as well.
+                    - button "Reply" [ref=f158e426] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e427]: reply
+              - separator [ref=f158e429]
+            - generic [ref=f158e430]:
+              - generic [ref=f158e434]:
+                - link "Wataru Hashimoto's profile" [ref=f158e435] [cursor=pointer]:
+                  - /url: /wataruh52
+                  - generic "Wataru Hashimoto" [ref=f158e436]
+                - generic [ref=f158e442]:
+                  - link [ref=f158e444] [cursor=pointer]:
+                    - /url: /wataruh52
+                    - heading "Wataru Hashimoto" [level=3] [ref=f158e445]
+                  - paragraph [ref=f158e447]: Posted 9 years ago
+                - generic [ref=f158e449]:
+                  - generic [ref=f158e450]:
+                    - button "Upvote" [ref=f158e451] [cursor=pointer]:
+                      - generic [ref=f158e452]: arrow_drop_up
+                    - button "1 votes" [ref=f158e453] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e454] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e458]: Congratulations, great jobs!! Thanks for sharing!
+                - button "Reply" [ref=f158e460] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e461]: reply
+              - separator [ref=f158e463]
+            - generic [ref=f158e464]:
+              - generic [ref=f158e468]:
+                - link "satadru5's profile" [ref=f158e469] [cursor=pointer]:
+                  - /url: /satadru5
+                  - generic "satadru5" [ref=f158e470]
+                - generic [ref=f158e476]:
+                  - link [ref=f158e478] [cursor=pointer]:
+                    - /url: /satadru5
+                    - heading "satadru5" [level=3] [ref=f158e479]
+                  - generic [ref=f158e480]:
+                    - paragraph [ref=f158e481]: Posted 9 years ago
+                    - paragraph [ref=f158e483]: · 912th in this Competition
+                - generic [ref=f158e485]:
+                  - generic [ref=f158e486]:
+                    - button "Upvote" [ref=f158e487] [cursor=pointer]:
+                      - generic [ref=f158e488]: arrow_drop_up
+                    - button "1 votes" [ref=f158e489] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e490] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e494]: Congratulations……Nice to see your wining approach…..It will be great if u share ur code base..Thanks
+                - button "Reply" [ref=f158e496] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e497]: reply
+                - generic [ref=f158e504]:
+                  - link "Andrii Sydorchuk's profile" [ref=f158e505] [cursor=pointer]:
+                    - /url: /asydorchuk
+                    - generic "Andrii Sydorchuk" [ref=f158e506]
+                  - generic [ref=f158e512]:
+                    - generic [ref=f158e513]:
+                      - link [ref=f158e514] [cursor=pointer]:
+                        - /url: /asydorchuk
+                        - heading "Andrii Sydorchuk" [level=3] [ref=f158e515]
+                      - paragraph [ref=f158e518]: Topic Author
+                    - generic [ref=f158e519]:
+                      - paragraph [ref=f158e520]: Posted 9 years ago
+                      - paragraph [ref=f158e522]: · 4th in this Competition
+                  - generic [ref=f158e524]:
+                    - generic [ref=f158e525]:
+                      - button "Upvote" [ref=f158e526] [cursor=pointer]:
+                        - generic [ref=f158e527]: arrow_drop_up
+                      - button "0 votes" [ref=f158e528] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f158e529] [cursor=pointer]: more_vert
+                  - paragraph [ref=f158e533]: Please check the link in the end of the post.
+                  - button "Reply" [ref=f158e535] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f158e536]: reply
+              - separator [ref=f158e538]
+            - generic [ref=f158e539]:
+              - generic [ref=f158e543]:
+                - link "NeuroGuy's profile" [ref=f158e544] [cursor=pointer]:
+                  - /url: /neuroguy
+                  - generic "NeuroGuy" [ref=f158e545]
+                - generic [ref=f158e551]:
+                  - link [ref=f158e553] [cursor=pointer]:
+                    - /url: /neuroguy
+                    - heading "NeuroGuy" [level=3] [ref=f158e554]
+                  - generic [ref=f158e555]:
+                    - paragraph [ref=f158e556]: Posted 9 years ago
+                    - paragraph [ref=f158e558]: · 1156th in this Competition
+                - generic [ref=f158e560]:
+                  - generic [ref=f158e561]:
+                    - button "Upvote" [ref=f158e562] [cursor=pointer]:
+                      - generic [ref=f158e563]: arrow_drop_up
+                    - button "1 votes" [ref=f158e564] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e565] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e569]: Very informative. I like the idea of using the NN predictions as new features in a subsequent model. That's not something I got around to in my models. What do you feel step 4 adds? You are smoothing out the predictions to hopefully avoid some outliers?
+                - button "Reply" [ref=f158e571] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e572]: reply
+                - generic [ref=f158e579]:
+                  - link "Andrii Sydorchuk's profile" [ref=f158e580] [cursor=pointer]:
+                    - /url: /asydorchuk
+                    - generic "Andrii Sydorchuk" [ref=f158e581]
+                  - generic [ref=f158e587]:
+                    - generic [ref=f158e588]:
+                      - link [ref=f158e589] [cursor=pointer]:
+                        - /url: /asydorchuk
+                        - heading "Andrii Sydorchuk" [level=3] [ref=f158e590]
+                      - paragraph [ref=f158e593]: Topic Author
+                    - generic [ref=f158e594]:
+                      - paragraph [ref=f158e595]: Posted 9 years ago
+                      - paragraph [ref=f158e597]: · 4th in this Competition
+                  - generic [ref=f158e599]:
+                    - generic [ref=f158e600]:
+                      - button "Upvote" [ref=f158e601] [cursor=pointer]:
+                        - generic [ref=f158e602]: arrow_drop_up
+                      - button "1 votes" [ref=f158e603] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f158e604] [cursor=pointer]: more_vert
+                  - paragraph [ref=f158e608]: "Step 4) can be interpreted as: \"Your inner circle defines who you are. If everything around you is an iceberg, you are most likely an iceberg too\", the same applies to the boats. Step 3) captures statistics only about objects with exactly the same inc_angle, step 4) complements that and looks at surroundings."
+                  - button "Reply" [ref=f158e610] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f158e611]: reply
+              - separator [ref=f158e613]
+            - generic [ref=f158e614]:
+              - generic [ref=f158e618]:
+                - link "mezoganet's profile" [ref=f158e619] [cursor=pointer]:
+                  - /url: /pfichou
+                  - generic "mezoganet" [ref=f158e620]
+                - generic [ref=f158e626]:
+                  - link [ref=f158e628] [cursor=pointer]:
+                    - /url: /pfichou
+                    - heading "mezoganet" [level=3] [ref=f158e629]
+                  - generic [ref=f158e630]:
+                    - paragraph [ref=f158e631]: Posted 9 years ago
+                    - paragraph [ref=f158e633]: · 441st in this Competition
+                - generic [ref=f158e635]:
+                  - generic [ref=f158e636]:
+                    - button "Upvote" [ref=f158e637] [cursor=pointer]:
+                      - generic [ref=f158e638]: arrow_drop_up
+                    - button "1 votes" [ref=f158e639] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e640] [cursor=pointer]: more_vert
+                - generic [ref=f158e643]:
+                  - paragraph [ref=f158e644]: Great job !
+                  - paragraph [ref=f158e645]: Impressive, really !
+                - button "Reply" [ref=f158e647] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e648]: reply
+              - separator [ref=f158e650]
+            - generic [ref=f158e651]:
+              - generic [ref=f158e655]:
+                - link "YaGana Sheriff-Hussaini's profile" [ref=f158e656] [cursor=pointer]:
+                  - /url: /sheriytm
+                  - generic "YaGana Sheriff-Hussaini" [ref=f158e657]
+                - generic [ref=f158e663]:
+                  - link [ref=f158e665] [cursor=pointer]:
+                    - /url: /sheriytm
+                    - heading "YaGana Sheriff-Hussaini" [level=3] [ref=f158e666]
+                  - generic [ref=f158e667]:
+                    - paragraph [ref=f158e668]: Posted 9 years ago
+                    - paragraph [ref=f158e670]: · 74th in this Competition
+                - generic [ref=f158e672]:
+                  - generic [ref=f158e673]:
+                    - button "Upvote" [ref=f158e674] [cursor=pointer]:
+                      - generic [ref=f158e675]: arrow_drop_up
+                    - button "1 votes" [ref=f158e676] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e677] [cursor=pointer]: more_vert
+                - generic [ref=f158e680]:
+                  - paragraph [ref=f158e681]: Congratulations and thanks for sharing your solution.
+                  - paragraph [ref=f158e682]:
+                    - link "https://www.kaggle.com/c/statoil-iceberg-classifier-challenge/discussion/48147 (opens in a new tab)" [ref=f158e683] [cursor=pointer]:
+                      - /url: https://www.kaggle.com/c/statoil-iceberg-classifier-challenge/discussion/48147
+                      - text: https://www.kaggle.com/c/statoil-iceberg-classifier-challenge/discussion/48147
+                - button "Reply" [ref=f158e685] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e686]: reply
+              - separator [ref=f158e688]
+            - generic [ref=f158e689]:
+              - generic [ref=f158e693]:
+                - link "I.Ovodov's profile" [ref=f158e694] [cursor=pointer]:
+                  - /url: /iovodov
+                  - generic "I.Ovodov" [ref=f158e695]
+                - generic [ref=f158e701]:
+                  - link [ref=f158e703] [cursor=pointer]:
+                    - /url: /iovodov
+                    - heading "I.Ovodov" [level=3] [ref=f158e704]
+                  - generic [ref=f158e705]:
+                    - paragraph [ref=f158e706]: Posted 9 years ago
+                    - paragraph [ref=f158e708]: · 1465th in this Competition
+                - generic [ref=f158e710]:
+                  - generic [ref=f158e711]:
+                    - button "Upvote" [ref=f158e712] [cursor=pointer]:
+                      - generic [ref=f158e713]: arrow_drop_up
+                    - button "1 votes" [ref=f158e714] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e715] [cursor=pointer]: more_vert
+                - generic [ref=f158e718]:
+                  - paragraph [ref=f158e719]: Very interesting approach with group features at stage 3 ! Did you group together samples by angle using some set of bins? What was the bin size and approximate number of samples per bin? How did you select a best value for angle bin size?
+                  - paragraph [ref=f158e720]: And pair of questions more. At stage 1) you trained 5 NNs on 5 folds. And at 2) take "that gives the best CV score on train data". So did you use only a subset of that 5 NNs. How many of them?
+                  - paragraph [ref=f158e721]: And enother one. Did you use on step 4) output of each NN selected above and angle as input parameters for KNN regressor? If so, how did you define distance in that space, combining NN score and angle?
+                - button "Reply" [ref=f158e723] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e724]: reply
+                - generic [ref=f158e731]:
+                  - link "Andrii Sydorchuk's profile" [ref=f158e732] [cursor=pointer]:
+                    - /url: /asydorchuk
+                    - generic "Andrii Sydorchuk" [ref=f158e733]
+                  - generic [ref=f158e739]:
+                    - generic [ref=f158e740]:
+                      - link [ref=f158e741] [cursor=pointer]:
+                        - /url: /asydorchuk
+                        - heading "Andrii Sydorchuk" [level=3] [ref=f158e742]
+                      - paragraph [ref=f158e745]: Topic Author
+                    - generic [ref=f158e746]:
+                      - paragraph [ref=f158e747]: Posted 9 years ago
+                      - paragraph [ref=f158e749]: · 4th in this Competition
+                  - generic [ref=f158e751]:
+                    - generic [ref=f158e752]:
+                      - button "Upvote" [ref=f158e753] [cursor=pointer]:
+                        - generic [ref=f158e754]: arrow_drop_up
+                      - button "0 votes" [ref=f158e755] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f158e756] [cursor=pointer]: more_vert
+                  - generic [ref=f158e759]:
+                    - paragraph [ref=f158e760]: There were no bins used, just angle value itself.
+                    - paragraph [ref=f158e761]: Correct the subset of 5 NNs was used. It happened that 3 NNs with the best scores, gave the best result when averaged on train CV.
+                    - paragraph [ref=f158e762]: "Step 4) had only averaged predictions: one for each sample. The distance space was defined using inc_angle (1D). Same trick as in step 3) was used: apply true labels of the train data, when it doesn't introduce target label leak."
+                  - button "Reply" [ref=f158e764] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f158e765]: reply
+              - separator [ref=f158e767]
+            - generic [ref=f158e768]:
+              - generic [ref=f158e772]:
+                - link "Kevin Lu's profile" [ref=f158e773] [cursor=pointer]:
+                  - /url: /sushifan
+                  - generic "Kevin Lu" [ref=f158e774]
+                - generic [ref=f158e780]:
+                  - link [ref=f158e782] [cursor=pointer]:
+                    - /url: /sushifan
+                    - heading "Kevin Lu" [level=3] [ref=f158e783]
+                  - generic [ref=f158e784]:
+                    - paragraph [ref=f158e785]: Posted 9 years ago
+                    - paragraph [ref=f158e787]: · 436th in this Competition
+                - generic [ref=f158e789]:
+                  - generic [ref=f158e790]:
+                    - button "Upvote" [ref=f158e791] [cursor=pointer]:
+                      - generic [ref=f158e792]: arrow_drop_up
+                    - button "1 votes" [ref=f158e793] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e794] [cursor=pointer]: more_vert
+                - generic [ref=f158e797]:
+                  - paragraph [ref=f158e798]: Congratulations, and thanks for the write up.
+                  - paragraph [ref=f158e799]: In step 3, what do you mean by "original train labels can be used to boost precision even further, as long as they don't propagate to the sample predictions itself" could you give an example of how you would do that?
+                  - paragraph [ref=f158e800]: Also, when fine-tuning the LightGBM on the training set, do you use the same mean, median and number of samples in some incidence angle group that you calculated in step 3?
+                - button "Reply" [ref=f158e802] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e803]: reply
+                - generic [ref=f158e810]:
+                  - link "Andrii Sydorchuk's profile" [ref=f158e811] [cursor=pointer]:
+                    - /url: /asydorchuk
+                    - generic "Andrii Sydorchuk" [ref=f158e812]
+                  - generic [ref=f158e818]:
+                    - generic [ref=f158e819]:
+                      - link [ref=f158e820] [cursor=pointer]:
+                        - /url: /asydorchuk
+                        - heading "Andrii Sydorchuk" [level=3] [ref=f158e821]
+                      - paragraph [ref=f158e824]: Topic Author
+                    - generic [ref=f158e825]:
+                      - paragraph [ref=f158e826]: Posted 9 years ago
+                      - paragraph [ref=f158e828]: · 4th in this Competition
+                  - generic [ref=f158e830]:
+                    - generic [ref=f158e831]:
+                      - button "Upvote" [ref=f158e832] [cursor=pointer]:
+                        - generic [ref=f158e833]: arrow_drop_up
+                      - button "4 votes" [ref=f158e834] [cursor=pointer]: "4"
+                    - button "More Options for this Comment" [ref=f158e835] [cursor=pointer]: more_vert
+                  - generic [ref=f158e838]:
+                    - paragraph [ref=f158e839]: "Step 3 explanation. Let's say you have a group of 3 elements with the same incidence angle:"
+                    - list [ref=f158e840]:
+                      - listitem [ref=f158e841]: Iceberg from the train. With NN prediction after CV (0.6) and true label (1.0)
+                      - listitem [ref=f158e842]: Iceberg from the train. With NN prediction after CV (0.8) and true label (1.0)
+                      - listitem [ref=f158e843]: Unknown object from the test. With NN prediction (0.4), true label unknown.
+                    - paragraph [ref=f158e844]: "Let's calculate mean of this group. If you use only NN predictions the mean will be the same for all objects: (0.6 + 0.8 + 0.4) / 3 = 0.6. However, if you use true labels of objects the mean will differ on case by case basis:"
+                    - list [ref=f158e845]:
+                      - listitem [ref=f158e846]: Object 1 mean = (0.6 + 1.0 + 0.4) / 3 = 0.66. You can take true label of the second sample, but not true label of the first sample.
+                      - listitem [ref=f158e847]: Object 2 mean = (1.0 + 0.8 + 0.4) / 3 = 0.73. You can take true label of the first sample, but not the second one.
+                      - listitem [ref=f158e848]: Object 3 mean = (1.0 + 1.0 + 0.4) / 3 = 0.8. You can take true labels of the 1st and 2nd samples.
+                    - paragraph [ref=f158e849]: So you can take true label of the object in a group, in case you are not calculating statistics for the object itself, otherwise you introduce significant label leak.
+                    - paragraph [ref=f158e850]: And yes, 3 out of 5 features used in LightGBM, are exactly mean, median and number of samples calculated in the groupby operation.
+                  - button "Reply" [ref=f158e852] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f158e853]: reply
+              - separator [ref=f158e855]
+            - generic [ref=f158e856]:
+              - generic [ref=f158e860]:
+                - link "Andrea's profile" [ref=f158e861] [cursor=pointer]:
+                  - /url: /andreag
+                  - generic "Andrea" [ref=f158e862]
+                - generic [ref=f158e868]:
+                  - link [ref=f158e870] [cursor=pointer]:
+                    - /url: /andreag
+                    - heading "Andrea" [level=3] [ref=f158e871]
+                  - generic [ref=f158e872]:
+                    - paragraph [ref=f158e873]: Posted 9 years ago
+                    - paragraph [ref=f158e875]: · 3291st in this Competition
+                - generic [ref=f158e877]:
+                  - generic [ref=f158e878]:
+                    - button "Upvote" [ref=f158e879] [cursor=pointer]:
+                      - generic [ref=f158e880]: arrow_drop_up
+                    - button "0 votes" [ref=f158e881] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e882] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e886]: Thanks a lot for sharing with us your work! Really apprecieated.
+                - button "Reply" [ref=f158e888] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e889]: reply
+              - separator [ref=f158e891]
+            - generic [ref=f158e892]:
+              - generic [ref=f158e896]:
+                - link "Vaibhav's profile" [ref=f158e897] [cursor=pointer]:
+                  - /url: /wilddata
+                  - generic "Vaibhav" [ref=f158e898]
+                - generic [ref=f158e904]:
+                  - link [ref=f158e906] [cursor=pointer]:
+                    - /url: /wilddata
+                    - heading "Vaibhav" [level=3] [ref=f158e907]
+                  - paragraph [ref=f158e909]: Posted 9 years ago
+                - generic [ref=f158e911]:
+                  - generic [ref=f158e912]:
+                    - button "Upvote" [ref=f158e913] [cursor=pointer]:
+                      - generic [ref=f158e914]: arrow_drop_up
+                    - button "0 votes" [ref=f158e915] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e916] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e920]: congratulations :)
+                - button "Reply" [ref=f158e922] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e923]: reply
+              - separator [ref=f158e925]
+            - generic [ref=f158e926]:
+              - generic [ref=f158e930]:
+                - link "TheGruffalo's profile" [ref=f158e931] [cursor=pointer]:
+                  - /url: /cbryant
+                  - generic "TheGruffalo" [ref=f158e932]
+                - generic [ref=f158e938]:
+                  - link [ref=f158e940] [cursor=pointer]:
+                    - /url: /cbryant
+                    - heading "TheGruffalo" [level=3] [ref=f158e941]
+                  - generic [ref=f158e942]:
+                    - paragraph [ref=f158e943]: Posted 9 years ago
+                    - paragraph [ref=f158e945]: · 446th in this Competition
+                - generic [ref=f158e947]:
+                  - generic [ref=f158e948]:
+                    - button "Upvote" [ref=f158e949] [cursor=pointer]:
+                      - generic [ref=f158e950]: arrow_drop_up
+                    - button "0 votes" [ref=f158e951] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e952] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e956]: Congratulations and thanks for sharing - i learned a tonne from the competition and expect to learn even more from posts like yours now that it is over!
+                - button "Reply" [ref=f158e958] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e959]: reply
+              - separator [ref=f158e961]
+            - generic [ref=f158e962]:
+              - generic [ref=f158e966]:
+                - link "Submarineering's profile" [ref=f158e967] [cursor=pointer]:
+                  - /url: /submarineering
+                  - generic "Submarineering" [ref=f158e968]
+                - generic [ref=f158e974]:
+                  - link [ref=f158e976] [cursor=pointer]:
+                    - /url: /submarineering
+                    - heading "Submarineering" [level=3] [ref=f158e977]
+                  - generic [ref=f158e978]:
+                    - paragraph [ref=f158e979]: Posted 9 years ago
+                    - paragraph [ref=f158e981]: · 1348th in this Competition
+                - generic [ref=f158e983]:
+                  - generic [ref=f158e984]:
+                    - button "Upvote" [ref=f158e985] [cursor=pointer]:
+                      - generic [ref=f158e986]: arrow_drop_up
+                    - button "0 votes" [ref=f158e987] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e988] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e992]: Hi Andrii ! I am so happy to see you procedure, especially the point 7, where you specify the clipping matter. Finally I hesitated and I choose a clean file. I went down more than 1000 positions. Congratulation and thanks for share.
+                - button "Reply" [ref=f158e994] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e995]: reply
+                - generic [ref=f158e997]:
+                  - generic [ref=f158e1002]:
+                    - link "mezoganet's profile" [ref=f158e1003] [cursor=pointer]:
+                      - /url: /pfichou
+                      - generic "mezoganet" [ref=f158e1004]
+                    - generic [ref=f158e1010]:
+                      - link [ref=f158e1012] [cursor=pointer]:
+                        - /url: /pfichou
+                        - heading "mezoganet" [level=3] [ref=f158e1013]
+                      - generic [ref=f158e1014]:
+                        - paragraph [ref=f158e1015]: Posted 9 years ago
+                        - paragraph [ref=f158e1017]: · 441st in this Competition
+                    - generic [ref=f158e1019]:
+                      - generic [ref=f158e1020]:
+                        - button "Upvote" [ref=f158e1021] [cursor=pointer]:
+                          - generic [ref=f158e1022]: arrow_drop_up
+                        - button "0 votes" [ref=f158e1023] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e1024] [cursor=pointer]: more_vert
+                    - generic [ref=f158e1027]:
+                      - paragraph [ref=f158e1028]: Thanks a lot !
+                      - paragraph [ref=f158e1029]: I did use one of your submission for my mix…
+                      - paragraph [ref=f158e1030]: Sorry you’ve gone so deep :-)
+                    - button "Reply" [ref=f158e1032] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e1033]: reply
+                  - generic [ref=f158e1039]:
+                    - link "Andrii Sydorchuk's profile" [ref=f158e1040] [cursor=pointer]:
+                      - /url: /asydorchuk
+                      - generic "Andrii Sydorchuk" [ref=f158e1041]
+                    - generic [ref=f158e1047]:
+                      - generic [ref=f158e1048]:
+                        - link [ref=f158e1049] [cursor=pointer]:
+                          - /url: /asydorchuk
+                          - heading "Andrii Sydorchuk" [level=3] [ref=f158e1050]
+                        - paragraph [ref=f158e1053]: Topic Author
+                      - generic [ref=f158e1054]:
+                        - paragraph [ref=f158e1055]: Posted 9 years ago
+                        - paragraph [ref=f158e1057]: · 4th in this Competition
+                    - generic [ref=f158e1059]:
+                      - generic [ref=f158e1060]:
+                        - button "Upvote" [ref=f158e1061] [cursor=pointer]:
+                          - generic [ref=f158e1062]: arrow_drop_up
+                        - button "0 votes" [ref=f158e1063] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e1064] [cursor=pointer]: more_vert
+                    - generic [ref=f158e1067]:
+                      - paragraph [ref=f158e1068]: It's always better to be on the safe side when there are so few training samples.
+                      - paragraph [ref=f158e1069]: Apart of that (0.001, 0.999) was giving a small score boost on local CV.
+                    - button "Reply" [ref=f158e1071] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e1072]: reply
+              - separator [ref=f158e1074]
+            - generic [ref=f158e1075]:
+              - generic [ref=f158e1079]:
+                - link "huiqin's profile" [ref=f158e1080] [cursor=pointer]:
+                  - /url: /qinhui1999
+                  - generic "huiqin" [ref=f158e1081]
+                - generic [ref=f158e1087]:
+                  - link [ref=f158e1089] [cursor=pointer]:
+                    - /url: /qinhui1999
+                    - heading "huiqin" [level=3] [ref=f158e1090]
+                  - generic [ref=f158e1091]:
+                    - paragraph [ref=f158e1092]: Posted 9 years ago
+                    - paragraph [ref=f158e1094]: · 182nd in this Competition
+                - generic [ref=f158e1096]:
+                  - generic [ref=f158e1097]:
+                    - button "Upvote" [ref=f158e1098] [cursor=pointer]:
+                      - generic [ref=f158e1099]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1100] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1101] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1105]: Congratulations !
+                - button "Reply" [ref=f158e1107] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1108]: reply
+              - separator [ref=f158e1110]
+            - generic [ref=f158e1111]:
+              - generic [ref=f158e1115]:
+                - link "chadykamar's profile" [ref=f158e1116] [cursor=pointer]:
+                  - /url: /chadykamar
+                  - generic "chadykamar" [ref=f158e1117]
+                - generic [ref=f158e1123]:
+                  - link [ref=f158e1125] [cursor=pointer]:
+                    - /url: /chadykamar
+                    - heading "chadykamar" [level=3] [ref=f158e1126]
+                  - generic [ref=f158e1127]:
+                    - paragraph [ref=f158e1128]: Posted 9 years ago
+                    - paragraph [ref=f158e1130]: · 357th in this Competition
+                - generic [ref=f158e1132]:
+                  - generic [ref=f158e1133]:
+                    - button "Upvote" [ref=f158e1134] [cursor=pointer]:
+                      - generic [ref=f158e1135]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1136] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1137] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1141]: Thanks for the insight, and congrats! :)
+                - button "Reply" [ref=f158e1143] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1144]: reply
+              - separator [ref=f158e1146]
+            - generic [ref=f158e1147]:
+              - generic [ref=f158e1151]:
+                - link "BerkerKozan's profile" [ref=f158e1152] [cursor=pointer]:
+                  - /url: /berkerkozan
+                  - generic "BerkerKozan" [ref=f158e1153]
+                - generic [ref=f158e1159]:
+                  - link [ref=f158e1161] [cursor=pointer]:
+                    - /url: /berkerkozan
+                    - heading "BerkerKozan" [level=3] [ref=f158e1162]
+                  - generic [ref=f158e1163]:
+                    - paragraph [ref=f158e1164]: Posted 9 years ago
+                    - paragraph [ref=f158e1166]: · 271st in this Competition
+                - generic [ref=f158e1168]:
+                  - generic [ref=f158e1169]:
+                    - button "Upvote" [ref=f158e1170] [cursor=pointer]:
+                      - generic [ref=f158e1171]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1172] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1173] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1177]: When predicting test data from CV models, did u use the models in k_folds, or did you train your model from scratch with all data with the optimum parameters (if then how did you pick the epoch number for example).
+                - button "Reply" [ref=f158e1179] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1180]: reply
+                - generic [ref=f158e1182]:
+                  - generic [ref=f158e1187]:
+                    - link "Kiryl Zhdanovich's profile" [ref=f158e1188] [cursor=pointer]:
+                      - /url: /zhdanovich
+                      - generic "Kiryl Zhdanovich" [ref=f158e1189]
+                    - generic [ref=f158e1195]:
+                      - link [ref=f158e1197] [cursor=pointer]:
+                        - /url: /zhdanovich
+                        - heading "Kiryl Zhdanovich" [level=3] [ref=f158e1198]
+                      - generic [ref=f158e1199]:
+                        - paragraph [ref=f158e1200]: Posted 9 years ago
+                        - paragraph [ref=f158e1202]: · 4th in this Competition
+                    - generic [ref=f158e1204]:
+                      - generic [ref=f158e1205]:
+                        - button "Upvote" [ref=f158e1206] [cursor=pointer]:
+                          - generic [ref=f158e1207]: arrow_drop_up
+                        - button "0 votes" [ref=f158e1208] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e1209] [cursor=pointer]: more_vert
+                    - paragraph [ref=f158e1213]: We tried both approaches. We trained one model per each fold and then took mean for all folds. This approach worked better than train single NN on all data.
+                    - button "Reply" [ref=f158e1215] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e1216]: reply
+                  - generic [ref=f158e1222]:
+                    - link "Andrii Sydorchuk's profile" [ref=f158e1223] [cursor=pointer]:
+                      - /url: /asydorchuk
+                      - generic "Andrii Sydorchuk" [ref=f158e1224]
+                    - generic [ref=f158e1230]:
+                      - generic [ref=f158e1231]:
+                        - link [ref=f158e1232] [cursor=pointer]:
+                          - /url: /asydorchuk
+                          - heading "Andrii Sydorchuk" [level=3] [ref=f158e1233]
+                        - paragraph [ref=f158e1236]: Topic Author
+                      - generic [ref=f158e1237]:
+                        - paragraph [ref=f158e1238]: Posted 9 years ago
+                        - paragraph [ref=f158e1240]: · 4th in this Competition
+                    - generic [ref=f158e1242]:
+                      - generic [ref=f158e1243]:
+                        - button "Upvote" [ref=f158e1244] [cursor=pointer]:
+                          - generic [ref=f158e1245]: arrow_drop_up
+                        - button "0 votes" [ref=f158e1246] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e1247] [cursor=pointer]: more_vert
+                    - paragraph [ref=f158e1251]: As Kirill said we tried both approaches. In case of training a single model on all train data, we tried to use test data and test predictions (as targets) to understand when to stop the training. It's reasonable approach, since test predictions are augmented by incidence angle leak.
+                    - button "Reply" [ref=f158e1253] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e1254]: reply
+                  - generic [ref=f158e1260]:
+                    - link "BerkerKozan's profile" [ref=f158e1261] [cursor=pointer]:
+                      - /url: /berkerkozan
+                      - generic "BerkerKozan" [ref=f158e1262]
+                    - generic [ref=f158e1268]:
+                      - link [ref=f158e1270] [cursor=pointer]:
+                        - /url: /berkerkozan
+                        - heading "BerkerKozan" [level=3] [ref=f158e1271]
+                      - generic [ref=f158e1272]:
+                        - paragraph [ref=f158e1273]: Posted 9 years ago
+                        - paragraph [ref=f158e1275]: · 271st in this Competition
+                    - generic [ref=f158e1277]:
+                      - generic [ref=f158e1278]:
+                        - button "Upvote" [ref=f158e1279] [cursor=pointer]:
+                          - generic [ref=f158e1280]: arrow_drop_up
+                        - button "0 votes" [ref=f158e1281] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f158e1282] [cursor=pointer]: more_vert
+                    - paragraph [ref=f158e1286]: Thank you so much for information :) Congratulations!
+                    - button "Reply" [ref=f158e1288] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f158e1289]: reply
+              - separator [ref=f158e1291]
+            - generic [ref=f158e1292]:
+              - generic [ref=f158e1296]:
+                - link "fly's profile" [ref=f158e1297] [cursor=pointer]:
+                  - /url: /zhangbaoan
+                  - generic "fly" [ref=f158e1298]
+                - generic [ref=f158e1304]:
+                  - link [ref=f158e1306] [cursor=pointer]:
+                    - /url: /zhangbaoan
+                    - heading "fly" [level=3] [ref=f158e1307]
+                  - paragraph [ref=f158e1309]: Posted 9 years ago
+                - generic [ref=f158e1311]:
+                  - generic [ref=f158e1312]:
+                    - button "Upvote" [ref=f158e1313] [cursor=pointer]:
+                      - generic [ref=f158e1314]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1315] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1316] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1320]: Good job! Congratulations and thanks for sharing!
+                - button "Reply" [ref=f158e1322] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1323]: reply
+              - separator [ref=f158e1325]
+            - generic [ref=f158e1326]:
+              - generic [ref=f158e1330]:
+                - link "MakeMLGreateAgain's profile" [ref=f158e1331] [cursor=pointer]:
+                  - /url: /vivalavida1989
+                  - generic "MakeMLGreateAgain" [ref=f158e1332]
+                - generic [ref=f158e1338]:
+                  - link [ref=f158e1340] [cursor=pointer]:
+                    - /url: /vivalavida1989
+                    - heading "MakeMLGreateAgain" [level=3] [ref=f158e1341]
+                  - generic [ref=f158e1342]:
+                    - paragraph [ref=f158e1343]: Posted 9 years ago
+                    - paragraph [ref=f158e1345]: · 86th in this Competition
+                - generic [ref=f158e1347]:
+                  - generic [ref=f158e1348]:
+                    - button "Upvote" [ref=f158e1349] [cursor=pointer]:
+                      - generic [ref=f158e1350]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1351] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1352] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1356]: Nice job, Congratulations!
+                - button "Reply" [ref=f158e1358] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1359]: reply
+              - separator [ref=f158e1361]
+            - generic [ref=f158e1362]:
+              - generic [ref=f158e1366]:
+                - link "phantask's profile" [ref=f158e1367] [cursor=pointer]:
+                  - /url: /phantask
+                  - generic "phantask" [ref=f158e1368]
+                - generic [ref=f158e1374]:
+                  - link [ref=f158e1376] [cursor=pointer]:
+                    - /url: /phantask
+                    - heading "phantask" [level=3] [ref=f158e1377]
+                  - generic [ref=f158e1378]:
+                    - paragraph [ref=f158e1379]: Posted 9 years ago
+                    - paragraph [ref=f158e1381]: · 289th in this Competition
+                - generic [ref=f158e1383]:
+                  - generic [ref=f158e1384]:
+                    - button "Upvote" [ref=f158e1385] [cursor=pointer]:
+                      - generic [ref=f158e1386]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1387] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1388] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1392]: Good job! Congratulations and thanks for sharing!
+                - button "Reply" [ref=f158e1394] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1395]: reply
+              - separator [ref=f158e1397]
+            - generic [ref=f158e1398]:
+              - generic [ref=f158e1402]:
+                - link "Ed Miller's profile" [ref=f158e1403] [cursor=pointer]:
+                  - /url: /bluevalhalla
+                  - generic "Ed Miller" [ref=f158e1404]
+                - generic [ref=f158e1410]:
+                  - link [ref=f158e1412] [cursor=pointer]:
+                    - /url: /bluevalhalla
+                    - heading "Ed Miller" [level=3] [ref=f158e1413]
+                  - generic [ref=f158e1414]:
+                    - paragraph [ref=f158e1415]: Posted 9 years ago
+                    - paragraph [ref=f158e1417]: · 486th in this Competition
+                - generic [ref=f158e1419]:
+                  - generic [ref=f158e1420]:
+                    - button "Upvote" [ref=f158e1421] [cursor=pointer]:
+                      - generic [ref=f158e1422]: arrow_drop_up
+                    - button "0 votes" [ref=f158e1423] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f158e1424] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1428]: Congratulations and thanks for sharing! I still have so much to learn!
+                - button "Reply" [ref=f158e1430] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f158e1431]: reply
+              - separator [ref=f158e1433]
+          - generic [ref=f158e1434]:
+            - heading "Appreciation (10)" [level=2] [ref=f158e1436]
+            - generic [ref=f158e1437]:
+              - generic [ref=f158e1441]:
+                - link "Sonny Liu's profile" [ref=f158e1442] [cursor=pointer]:
+                  - /url: /sonnyai
+                  - generic "Sonny Liu" [ref=f158e1443]
+                - generic [ref=f158e1449]:
+                  - link [ref=f158e1451] [cursor=pointer]:
+                    - /url: /sonnyai
+                    - heading "Sonny Liu" [level=3] [ref=f158e1452]
+                  - generic [ref=f158e1453]:
+                    - paragraph [ref=f158e1454]: Posted 9 years ago
+                    - paragraph [ref=f158e1456]: · 54th in this Competition
+                - generic [ref=f158e1458]:
+                  - generic [ref=f158e1459]:
+                    - button "Upvote" [ref=f158e1460] [cursor=pointer]:
+                      - generic [ref=f158e1461]: arrow_drop_up
+                    - button "1 votes" [ref=f158e1462] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e1463] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1467]: Thanks for sharing and congratulations!
+              - separator [ref=f158e1468]
+            - generic [ref=f158e1469]:
+              - generic [ref=f158e1473]:
+                - link "vngasp's profile" [ref=f158e1474] [cursor=pointer]:
+                  - /url: /vngasp
+                  - generic "vngasp" [ref=f158e1475]
+                - generic [ref=f158e1481]:
+                  - link [ref=f158e1483] [cursor=pointer]:
+                    - /url: /vngasp
+                    - heading "vngasp" [level=3] [ref=f158e1484]
+                  - paragraph [ref=f158e1486]: Posted 9 years ago
+                - generic [ref=f158e1488]:
+                  - generic [ref=f158e1489]:
+                    - button "Upvote" [ref=f158e1490] [cursor=pointer]:
+                      - generic [ref=f158e1491]: arrow_drop_up
+                    - button "1 votes" [ref=f158e1492] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e1493] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1497]: Thanks for shared your knowledge.
+              - separator [ref=f158e1498]
+            - generic [ref=f158e1499]:
+              - generic [ref=f158e1503]:
+                - link "Quang Nguyen's profile" [ref=f158e1504] [cursor=pointer]:
+                  - /url: /nhmquang
+                  - generic "Quang Nguyen" [ref=f158e1505]
+                - generic [ref=f158e1511]:
+                  - link [ref=f158e1513] [cursor=pointer]:
+                    - /url: /nhmquang
+                    - heading "Quang Nguyen" [level=3] [ref=f158e1514]
+                  - generic [ref=f158e1515]:
+                    - paragraph [ref=f158e1516]: Posted 9 years ago
+                    - paragraph [ref=f158e1518]: · 42nd in this Competition
+                - generic [ref=f158e1520]:
+                  - generic [ref=f158e1521]:
+                    - button "Upvote" [ref=f158e1522] [cursor=pointer]:
+                      - generic [ref=f158e1523]: arrow_drop_up
+                    - button "1 votes" [ref=f158e1524] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f158e1525] [cursor=pointer]: more_vert
+                - paragraph [ref=f158e1529]: Thanks for sharing
+              - separator [ref=f158e1530]
+            - generic [ref=f158e1535]:
+              - link "James Coffey's profile" [ref=f158e1536] [cursor=pointer]:
+                - /url: /jamesfcoffey
+                - generic "James Coffey" [ref=f158e1537]
+              - generic [ref=f158e1543]:
+                - link [ref=f158e1545] [cursor=pointer]:
+                  - /url: /jamesfcoffey
+                  - heading "James Coffey" [level=3] [ref=f158e1546]
+                - generic [ref=f158e1547]:
+                  - paragraph [ref=f158e1548]: Posted 9 years ago
+                  - paragraph [ref=f158e1550]: · 2568th in this Competition
+              - generic [ref=f158e1552]:
+                - generic [ref=f158e1553]:
+                  - button "Upvote" [ref=f158e1554] [cursor=pointer]:
+                    - generic [ref=f158e1555]: arrow_drop_up
+                  - button "0 votes" [ref=f158e1556] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f158e1557] [cursor=pointer]: more_vert
+              - paragraph [ref=f158e1561]: Thanks for sharing!
+  - alert [ref=f158e1564]

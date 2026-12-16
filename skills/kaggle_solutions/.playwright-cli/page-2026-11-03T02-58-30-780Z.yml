@@ -1,0 +1,562 @@
+- generic [ref=f82e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f82e3]:
+    - generic [ref=f82e5]:
+      - button "Navigation menu" [ref=f82e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f82e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f82e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f82e14]:
+      - link [ref=f82e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fc%2Fvesuvius-challenge-surface-detection%2Fwriteups%2F4-th-place-solution
+        - button "Login" [ref=f82e16]
+      - link [ref=f82e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fc%2Fvesuvius-challenge-surface-detection%2Fwriteups%2F4-th-place-solution
+        - button "Sign Up" [ref=f82e19]
+  - main [ref=f82e21]:
+    - generic [ref=f82e23]:
+      - generic [ref=f82e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f82e25]:
+        - link "Learn more" [ref=f82e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f82e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f82e29]:
+      - generic [ref=f82e31]: 4-th Place Solution — Vesuvius Challenge - Surface Detection
+      - separator [ref=f82e32]
+      - generic [ref=f82e34]:
+        - generic [ref=f82e35]:
+          - heading "4-th Place Solution" [level=1] [ref=f82e36]
+          - paragraph [ref=f82e37]: Huge nnUNet and heavy postprocessing
+          - generic [ref=f82e38]:
+            - link [ref=f82e39] [cursor=pointer]:
+              - /url: /competitions/vesuvius-challenge-surface-detection
+              - paragraph [ref=f82e41]: Vesuvius Challenge - Surface Detection
+            - paragraph [ref=f82e42]: Solution Writeup · 4th place · Feb 28, 2026
+        - separator [ref=f82e44]
+        - generic [ref=f82e45]:
+          - generic [ref=f82e47]:
+            - paragraph [ref=f82e48]:
+              - strong [ref=f82e49]: Thanks for host for this meaningful and interesting competetion as well as detail answer for metric questions. And congradulations for winners!
+            - paragraph [ref=f82e50]:
+              - strong [ref=f82e51]: This competetion just show the powerful generalization of nnUNet again. It's the best segmentation framework in the world (I think) !
+            - heading "TLDR:" [level=2] [ref=f82e52]
+            - paragraph [ref=f82e53]:
+              - strong [ref=f82e54]: Huge nnUNet and heavy postprocessing
+            - heading [level=2] [ref=f82e55]:
+              - text: 1 .
+              - strong [ref=f82e56]: "Segmentation Model:"
+            - paragraph [ref=f82e57]: "Model training : I did nothing just train a huge nnUNet (Resenc UNet with 7 stages covolution) with sufficient epoch (2000)."
+            - paragraph [ref=f82e58]: "Inference: Uses nnUNetPredictor with a tile_step_size of 0.5 and test-time augmentation (mirroring) to ensure smooth and robust predictions."
+            - paragraph [ref=f82e59]: "Preliminary postprocessing: threshould=0.2 and remove components with size < 1000."
+            - heading [level=3] [ref=f82e60]:
+              - text: 2 .
+              - strong [ref=f82e61]: "Postprocessing: Two Stage hole Filling and Metric Hacking"
+            - list [ref=f82e62]:
+              - listitem [ref=f82e63]:
+                - strong [ref=f82e64]: "1st Stage: PCA Hole Filling (Projection-based)"
+            - paragraph [ref=f82e65]: This stage targets large, obvious topological loops (Betti-1 errors) by analyzing 2D projections.
+            - paragraph [ref=f82e66]: "Detection: The projection_betti1_finding function projects 3D connected components onto XY, YZ, and ZX planes. It identifies \"isolated regions\" (background holes) that do not touch the image boundaries."
+            - paragraph [ref=f82e67]: "Refinement:"
+            - paragraph [ref=f82e68]: It extracts the 3D coordinates of these problematic surfaces and applies Principal Component Analysis (PCA) to find the optimal 2D fitting plane. The points are mapped to 2D, where a binary_fill_holes operation is performed. The filled results are re-mapped back to 3D space using the inverse_transform of the PCA. This step intend to fill some large holes.
+            - paragraph [ref=f82e69]: "In fact, there are another more elegant solution for this part: component detection -> PCA transformation -> RBF function fitting (torchrbf acceleration) -> interpolation -> PCA inverse transformation -> 3D dialation"
+            - paragraph [ref=f82e70]: "However, there are a critical problem in this part:"
+            - paragraph [ref=f82e71]:
+              - strong [ref=f82e72]: How to separate adhering sheets ?
+            - paragraph [ref=f82e73]: For those adhering sheets, this method would fail. And till now, I still can not find a good method to solve this problem. Looking forward other teams solution.
+            - list [ref=f82e74]:
+              - listitem [ref=f82e75]:
+                - strong [ref=f82e76]: "2nd Stage: PCA Hole Filling (Betti-Matching-based)"
+            - paragraph [ref=f82e77]: A more granular refinement stage using specialized topological tools.
+            - paragraph [ref=f82e78]: "Detection: Utilizing the betti_matching (C++) library, the bmbarcode_betti1_finding function performs a local persistent homology analysis."
+            - paragraph [ref=f82e79]: "Local Processing: The volume is divided into 20, 20, 20 chunks. If a local block exhibits a Betti-1 error (determined via barcode calculation), the PCA filling logic is applied locally to seal small breaks or gaps in the structure."
+            - paragraph [ref=f82e80]: If one check the competetion metric, it can be found that the topo score is very sensitive, even if a small hole would contribute to a large drop for topo score.
+            - list [ref=f82e81]:
+              - listitem [ref=f82e82]:
+                - strong [ref=f82e83]: Hacking the Metric
+            - paragraph [ref=f82e84]:
+              - text: This specific logic is designed to optimize the final topological score by manipulating the betti-2 count. Although host claim that
+              - link "practical impact at the top end should be limited (opens in a new tab)" [ref=f82e85] [cursor=pointer]:
+                - /url: https://www.kaggle.com/competitions/vesuvius-challenge-surface-detection/discussion/678904#3414194
+                - text: practical impact at the top end should be limited
+              - text: ", it still exist some bugs (I think) and can be utilized in the follow way:"
+            - paragraph [ref=f82e86]: "Automatic Betti-2 Hole Filling: The fill_betti2_holes function identifies background components completely enclosed by the foreground and fills them to eliminate unwanted internal cavities. Set betti-2 = 0"
+            - paragraph [ref=f82e87]: "Manual create betti2 number: In cases where specific error thresholds are met (e.g., high betti-0 or betti-1 error, for example: betti-0 > 50 or betti-1 > 5 , can be calculated using the bm.compute_barcode function), then create a small betti-2 error mannually. This step is dangerous to some degree, as it can just calculate betti-0 or betti-1 numbers of the whole predictions, but in evaluation, there are igore masks which could contribute to totally different betti-0 / 1 numbers."
+            - paragraph [ref=f82e88]: It locates a voxel that is "fully enclosed" (all 26 neighbors are foreground) within the largest connected component. It sets that single voxel to 0, effectively creating a manual Betti-2 hole.
+            - paragraph [ref=f82e89]: "Strategy: This \"hack\" serves to balance the topological metrics if the evaluation criteria favor a specific distribution of Betti errors across different dimensions."
+            - heading "Some other thoughs but have not try:" [level=2] [ref=f82e90]
+            - list [ref=f82e91]:
+              - listitem [ref=f82e92]: end-2-end training a rbf function to get 0 holes sheets
+              - listitem [ref=f82e93]: traing a point cloud seperation model to seperate the adhering sheets
+            - paragraph [ref=f82e94]:
+              - strong [ref=f82e95]: It must be acknowledged that my solution is not so elegant, but it do works. Looking forword to learn other teams solutions.
+            - paragraph [ref=f82e96]:
+              - strong [ref=f82e97]: This writeup maybe lose some details. I will refine it in following days. Feel free to ask any questions.
+            - paragraph [ref=f82e98]: Some ablations (Based on my best models)
+            - table [ref=f82e99]:
+              - rowgroup [ref=f82e100]:
+                - row [ref=f82e101]:
+                  - columnheader [ref=f82e102]
+                  - columnheader "Public LB" [ref=f82e103]
+                  - columnheader "Private LB" [ref=f82e104]
+              - rowgroup [ref=f82e105]:
+                - row [ref=f82e106]:
+                  - cell "Segmentation Model + Remove dust" [ref=f82e107]
+                  - cell "0.590" [ref=f82e108]
+                  - cell "0.609" [ref=f82e109]
+                - row [ref=f82e110]:
+                  - cell "+ Stage1 + Stage2 + Hacking" [ref=f82e111]
+                  - cell "0.602" [ref=f82e112]
+                  - cell "0.622" [ref=f82e113]
+            - paragraph [ref=f82e114]:
+              - text: "submission notebook:"
+              - link "https://www.kaggle.com/code/shtljw/vcsd-4th-place-solution (opens in a new tab)" [ref=f82e115] [cursor=pointer]:
+                - /url: https://www.kaggle.com/code/shtljw/vcsd-4th-place-solution
+                - text: https://www.kaggle.com/code/shtljw/vcsd-4th-place-solution
+          - generic [ref=f82e116]:
+            - generic [ref=f82e117]:
+              - text: Author
+              - generic [ref=f82e118]:
+                - link "Starry's profile" [ref=f82e119] [cursor=pointer]:
+                  - /url: /shtljw
+                  - generic "Starry" [ref=f82e120]
+                - generic [ref=f82e124]:
+                  - link "Starry" [ref=f82e125] [cursor=pointer]:
+                    - /url: /shtljw
+                  - paragraph [ref=f82e126]: shtljw
+            - separator [ref=f82e127]
+            - generic [ref=f82e128]:
+              - generic [ref=f82e129]:
+                - button "Upvote" [ref=f82e130] [cursor=pointer]:
+                  - generic [ref=f82e131]: arrow_drop_up
+                - button "31 votes" [ref=f82e132] [cursor=pointer]: "31"
+              - button "Share" [ref=f82e133] [cursor=pointer]
+              - button "Writeup actions" [ref=f82e135] [cursor=pointer]: more_horiz
+        - heading "Project Links" [level=2] [ref=f82e136]
+        - generic [ref=f82e137]:
+          - link "undefined opens in new window" [ref=f82e139] [cursor=pointer]:
+            - /url: https://www.kaggle.com/code/shtljw/vcsd-4th-place-solution
+            - generic [ref=f82e141]:
+              - generic [ref=f82e143]:
+                - generic [ref=f82e144]:
+                  - generic "VCSD_4th_place_solution" [ref=f82e145]
+                  - paragraph [ref=f82e146]: 10 months ago · 6 upvotes
+                - link "Starry's profile" [ref=f82e147]:
+                  - /url: /shtljw
+                  - generic "Starry" [ref=f82e148]
+                  - generic [aria-hidden] [ref=f82e153]: code
+              - generic [ref=f82e154]:
+                - paragraph [ref=f82e155]: Kaggle Notebook
+                - paragraph [ref=f82e156]: Public
+          - link "undefined opens in new window" [ref=f82e158] [cursor=pointer]:
+            - /url: https://kaggle.com/models/shtljw/vcsd-nnunetv2-s7-bs8-ps192
+            - generic [ref=f82e160]:
+              - generic [ref=f82e162]:
+                - generic [ref=f82e163]:
+                  - generic "VCSD_nnunetv2_s7_bs8_ps192" [ref=f82e164]
+                  - paragraph [ref=f82e165]:
+                    - text: 8 months ago ·
+                    - generic [ref=f82e166]: Usability 0.7
+                - generic [aria-hidden] [ref=f82e173]: tenancy
+              - generic [ref=f82e174]:
+                - paragraph [ref=f82e175]: Kaggle Model
+                - paragraph [ref=f82e176]: Public
+        - heading "Citation" [level=2] [ref=f82e177]
+        - paragraph [ref=f82e178]: Starry. 4-th Place Solution. https://www.kaggle.com/competitions/vesuvius-challenge-surface-detection/writeups/4-th-place-solution. 2026. Kaggle
+        - separator [ref=f82e179]
+        - generic [ref=f82e180]:
+          - generic [ref=f82e182]:
+            - img "thankYou" [ref=f82e184]
+            - generic [ref=f82e185]: "1"
+          - generic [ref=f82e187]:
+            - img "love" [ref=f82e189]
+            - generic [ref=f82e190]: "1"
+        - separator [ref=f82e191]
+        - generic [ref=f82e192]:
+          - generic [ref=f82e194]:
+            - generic [ref=f82e195]:
+              - generic [aria-hidden] [ref=f82e196]: comment
+              - heading "10 Comments" [level=2] [ref=f82e198]
+            - generic [ref=f82e201]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f82e202] [cursor=pointer]:
+                - generic [ref=f82e203]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f82e205]:
+            - generic [ref=f82e206]:
+              - generic [ref=f82e210]:
+                - link "Dieter's profile" [ref=f82e211] [cursor=pointer]:
+                  - /url: /christofhenkel
+                  - generic "Dieter" [ref=f82e212]
+                - generic [ref=f82e218]:
+                  - link [ref=f82e220] [cursor=pointer]:
+                    - /url: /christofhenkel
+                    - heading "Dieter" [level=3] [ref=f82e221]
+                  - generic [ref=f82e222]:
+                    - paragraph [ref=f82e223]: Posted 8 months ago
+                    - paragraph [ref=f82e225]: · 5th in this Competition
+                - generic [ref=f82e227]:
+                  - generic [ref=f82e228]:
+                    - button "Upvote" [ref=f82e229] [cursor=pointer]:
+                      - generic [ref=f82e230]: arrow_drop_up
+                    - button "0 votes" [ref=f82e231] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f82e232] [cursor=pointer]: more_vert
+                - generic [ref=f82e235]:
+                  - paragraph [ref=f82e236]: "Haha, I think nnUnet is the worst. Unflexible and hard to integrate with anything external. They even advertise with forcing you to adopt their standards: \"Simply convert your dataset into the nnU-Net format and enjoy the power of AI - no expertise required!\""
+                  - paragraph [ref=f82e237]: But everybody can have his own opinion. Congrats to your result!
+                - generic [ref=f82e238]:
+                  - button "Reply" [ref=f82e239] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f82e240]: reply
+                  - generic [ref=f82e244]:
+                    - img "love" [ref=f82e246]
+                    - generic [ref=f82e247]: "3"
+                - generic [ref=f82e248]:
+                  - generic [ref=f82e253]:
+                    - link "Starry's profile" [ref=f82e254] [cursor=pointer]:
+                      - /url: /shtljw
+                      - generic "Starry" [ref=f82e255]
+                    - generic [ref=f82e261]:
+                      - generic [ref=f82e262]:
+                        - link [ref=f82e263] [cursor=pointer]:
+                          - /url: /shtljw
+                          - heading "Starry" [level=3] [ref=f82e264]
+                        - paragraph [ref=f82e267]: Topic Author
+                      - generic [ref=f82e268]:
+                        - paragraph [ref=f82e269]: Posted 8 months ago
+                        - paragraph [ref=f82e271]: · 4th in this Competition
+                    - generic [ref=f82e273]:
+                      - generic [ref=f82e274]:
+                        - button "Upvote" [ref=f82e275] [cursor=pointer]:
+                          - generic [ref=f82e276]: arrow_drop_up
+                        - button "0 votes" [ref=f82e277] [cursor=pointer]: "0"
+                      - button "More Options for this Comment" [ref=f82e278] [cursor=pointer]: more_vert
+                    - generic [ref=f82e281]:
+                      - paragraph [ref=f82e282]: haha, the code of nnunet is definitely huge and highly intergrated so that hard to adopt for various ideas. But for most of us, it is powerful enough to get a relative good result. At least for me, develop a strong baseline is not so easy.
+                      - paragraph [ref=f82e283]: Indeed, I read your byu and cryo competition solution writeups and try to train a diverse model based on monai framework in last few days for final ensemble , but I give up as the result is not so good. So I (as well as most of participates I think, as most of us are using nnunet) looking forward to learn your solution since I guess you use monai framework. I wonder what I lose to get a comparable results relative to you even if we use the same monai framework :) .
+                    - button "Reply" [ref=f82e285] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f82e286]: reply
+                    - generic [ref=f82e288]:
+                      - generic [ref=f82e293]:
+                        - link "Dieter's profile" [ref=f82e294] [cursor=pointer]:
+                          - /url: /christofhenkel
+                          - generic "Dieter" [ref=f82e295]
+                        - generic [ref=f82e301]:
+                          - link [ref=f82e303] [cursor=pointer]:
+                            - /url: /christofhenkel
+                            - heading "Dieter" [level=3] [ref=f82e304]
+                          - generic [ref=f82e305]:
+                            - paragraph [ref=f82e306]: Posted 8 months ago
+                            - paragraph [ref=f82e308]: · 5th in this Competition
+                        - generic [ref=f82e310]:
+                          - generic [ref=f82e311]:
+                            - button "Upvote" [ref=f82e312] [cursor=pointer]:
+                              - generic [ref=f82e313]: arrow_drop_up
+                            - button "1 votes" [ref=f82e314] [cursor=pointer]: "1"
+                          - button "More Options for this Comment" [ref=f82e315] [cursor=pointer]: more_vert
+                        - generic [ref=f82e318]:
+                          - paragraph [ref=f82e319]: I did not use monai either. Just coded everything from scratch. Or rather let it code by an Agent. E.g. Having an agent recode medicai based SEResNext + AttentionUnet in pure pytorch gives you more control and a 60% speedup. Our solution has in common to use bettimatching library (or rather a speed-up version) for tunnel detection and then filling the found tunnels. I think thats smart and directly addresses the tunnel problem.
+                          - paragraph [ref=f82e320]: I think main differentiator is my loss. Really mad at hosts for prolonging 2 weeks for no critical reason. Additionally to that they shared nnUnet based top10 solution few weeks before end and pushing everyone to use that. To me it shows they are already set on the outcome and not interested in anything creative.
+                          - paragraph [ref=f82e321]: Will do a write-up later, not for hosts but rather for the kaggle community.
+                        - generic [ref=f82e322]:
+                          - button "Reply" [ref=f82e323] [cursor=pointer]:
+                            - generic [aria-hidden] [ref=f82e324]: reply
+                          - generic [ref=f82e328]:
+                            - img "love" [ref=f82e330]
+                            - generic [ref=f82e331]: "3"
+                      - generic [ref=f82e336]:
+                        - link "Giorgio Angelotti's profile" [ref=f82e337] [cursor=pointer]:
+                          - /url: /giorgioangelotti
+                          - generic "Giorgio Angelotti" [ref=f82e338]
+                        - generic [ref=f82e344]:
+                          - generic [ref=f82e345]:
+                            - link [ref=f82e346] [cursor=pointer]:
+                              - /url: /giorgioangelotti
+                              - heading "Giorgio Angelotti" [level=3] [ref=f82e347]
+                            - paragraph [ref=f82e350]: Competition Host
+                          - paragraph [ref=f82e352]: Posted 8 months ago
+                        - generic [ref=f82e354]:
+                          - generic [ref=f82e355]:
+                            - button "Upvote" [ref=f82e356] [cursor=pointer]:
+                              - generic [ref=f82e357]: arrow_drop_up
+                            - button "1 votes" [ref=f82e358] [cursor=pointer]: "1"
+                          - button "More Options for this Comment" [ref=f82e359] [cursor=pointer]: more_vert
+                        - generic [ref=f82e362]:
+                          - paragraph [ref=f82e363]: Dear Christof,
+                          - paragraph [ref=f82e364]:
+                            - text: First of all, I want to say that besides adopting nnUNet, many Kagglers, like
+                            - link "@shtljw (opens in a new tab)" [ref=f82e365] [cursor=pointer]:
+                              - /url: /shtljw
+                              - text: "@shtljw"
+                            - text: ", have been creative, especially with post-processing. This is very useful. We are learning a lot from it, and some of these ideas will matter even beyond this competition."
+                          - paragraph [ref=f82e366]: Of course we care about the final outcome, but we also believe progress comes from curiosity and trying different ideas. That is why we did not publicize our baseline at the beginning. The baseline is a “simple” nnUNet, and we knew it was very strong. We wanted to avoid everyone jumping to it immediately and stopping the exploration of the solution space.
+                          - paragraph [ref=f82e367]: When we later decided to publicize it, we also chose not to say publicly that, at that moment, the baseline was second on the private LB and almost tied with first. We felt that would have been even more discouraging for the community. After two months, with that result still holding, we felt it was the right time to publicize what we had in a pinned post. In any case, it was already public and well known to many contestants, especially those familiar with the Vesuvius Challenge community, and to anyone who had looked at our monorepo.
+                          - paragraph [ref=f82e368]: Even then, we did not want to push everyone to use nnUNet. We expected teams with a strong approach to keep going with their own ideas, and maybe take inspiration only from the loss functions or the post-processing. In the end, most people moved to nnUNet, and they trained in an exceptional way. You were probably the only one with a solid alternative, and that is truly remarkable.
+                          - paragraph [ref=f82e369]: "About the two-week extension: after talking with the Kaggle support team, we felt it was needed. The metrics take a long time to compute, and each team had a limited number of submissions per day. Also, after the urgent fixes to the test data, people needed time to recalibrate to the new public LB and understand what had changed. We knew this was controversial, because many people and also us hosts had already planned around the deadline, for example Chinese New Year for many Chinese Kagglers, or Carnival for Europeans and Brazilians. Still, given the situation, we felt we had to do it."
+                          - paragraph [ref=f82e370]: If your solution is comparable to nnUNet but faster, we would really love to see it. We have to run these models on full scroll volumes, blending overlapping chunks. It is a lot of compute, and any speedup helps a lot.
+                          - paragraph [ref=f82e371]: We are very happy that you participated in this competition.
+                        - button "Reply" [ref=f82e373] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f82e374]: reply
+                      - paragraph [ref=f82e382]: This comment has been deleted.
+                  - generic [ref=f82e387]:
+                    - link "Maxim Shatskiy's profile" [ref=f82e388] [cursor=pointer]:
+                      - /url: /maximshatskiy
+                      - generic "Maxim Shatskiy" [ref=f82e389]
+                    - generic [ref=f82e395]:
+                      - link [ref=f82e397] [cursor=pointer]:
+                        - /url: /maximshatskiy
+                        - heading "Maxim Shatskiy" [level=3] [ref=f82e398]
+                      - paragraph [ref=f82e400]: Posted 8 months ago
+                    - generic [ref=f82e402]:
+                      - generic [ref=f82e403]:
+                        - button "Upvote" [ref=f82e404] [cursor=pointer]:
+                          - generic [ref=f82e405]: arrow_drop_up
+                        - button "1 votes" [ref=f82e406] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f82e407] [cursor=pointer]: more_vert
+                    - paragraph [ref=f82e411]: I observed the same at medical competitions… most people directly default to nnUnet…which is great baseline by default. But then all solution's look alike and the worst part.. some very fine details are very deep in the convoluted nnUnet code…and were not documented until recently, such as data preprocessing.
+                    - button "Reply" [ref=f82e413] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f82e414]: reply
+              - separator [ref=f82e416]
+            - generic [ref=f82e417]:
+              - generic [ref=f82e421]:
+                - link "Giorgio Angelotti's profile" [ref=f82e422] [cursor=pointer]:
+                  - /url: /giorgioangelotti
+                  - generic "Giorgio Angelotti" [ref=f82e423]
+                - generic [ref=f82e429]:
+                  - generic [ref=f82e430]:
+                    - link [ref=f82e431] [cursor=pointer]:
+                      - /url: /giorgioangelotti
+                      - heading "Giorgio Angelotti" [level=3] [ref=f82e432]
+                    - paragraph [ref=f82e435]: Competition Host
+                  - paragraph [ref=f82e437]: Posted 8 months ago
+                - generic [ref=f82e439]:
+                  - generic [ref=f82e440]:
+                    - button "Upvote" [ref=f82e441] [cursor=pointer]:
+                      - generic [ref=f82e442]: arrow_drop_up
+                    - button "0 votes" [ref=f82e443] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f82e444] [cursor=pointer]: more_vert
+                - paragraph [ref=f82e448]: I really like the Betti-matching based post-processing. It's a very nice idea!
+                - button "Reply" [ref=f82e450] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f82e451]: reply
+                - generic [ref=f82e458]:
+                  - link "Starry's profile" [ref=f82e459] [cursor=pointer]:
+                    - /url: /shtljw
+                    - generic "Starry" [ref=f82e460]
+                  - generic [ref=f82e466]:
+                    - generic [ref=f82e467]:
+                      - link [ref=f82e468] [cursor=pointer]:
+                        - /url: /shtljw
+                        - heading "Starry" [level=3] [ref=f82e469]
+                      - paragraph [ref=f82e472]: Topic Author
+                    - generic [ref=f82e473]:
+                      - paragraph [ref=f82e474]: Posted 8 months ago
+                      - paragraph [ref=f82e476]: · 4th in this Competition
+                  - generic [ref=f82e478]:
+                    - generic [ref=f82e479]:
+                      - button "Upvote" [ref=f82e480] [cursor=pointer]:
+                        - generic [ref=f82e481]: arrow_drop_up
+                      - button "0 votes" [ref=f82e482] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f82e483] [cursor=pointer]: more_vert
+                  - generic [ref=f82e486]:
+                    - paragraph [ref=f82e487]: To be honest, In my opinion, the best direction I think to get perfect surface is to fit a end-to-end model, input is image and output can be different fiited RBF functions, as I use the following method and get perfect segmentation (0 holes).
+                    - paragraph [ref=f82e488]: component detection -> Voxel to Point Cloud -> PCA transformation -> RBF function fitting (torchrbf acceleration) -> interpolation -> PCA inverse transformation -> Point cloud to Voxel ->3D dialation
+                    - paragraph [ref=f82e489]: However, the above method have a critical issue, which is this method can not handle the adhereing of multi sheets (RBF fitting would fail). But it is not easy to achieve. At least, I can not figure it out in few weeks.
+                  - button "Reply" [ref=f82e491] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f82e492]: reply
+              - separator [ref=f82e494]
+            - generic [ref=f82e495]:
+              - generic [ref=f82e499]:
+                - link "SINAN SHEREEF's profile" [ref=f82e500] [cursor=pointer]:
+                  - /url: /sinanshereef
+                  - generic "SINAN SHEREEF" [ref=f82e501]
+                - generic [ref=f82e507]:
+                  - link [ref=f82e509] [cursor=pointer]:
+                    - /url: /sinanshereef
+                    - heading "SINAN SHEREEF" [level=3] [ref=f82e510]
+                  - paragraph [ref=f82e512]: Posted 8 months ago
+                - generic [ref=f82e514]:
+                  - generic [ref=f82e515]:
+                    - button "Upvote" [ref=f82e516] [cursor=pointer]:
+                      - generic [ref=f82e517]: arrow_drop_up
+                    - button "0 votes" [ref=f82e518] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f82e519] [cursor=pointer]: more_vert
+                - paragraph [ref=f82e523]:
+                  - strong [ref=f82e524]: Impressive
+                - button "Reply" [ref=f82e526] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f82e527]: reply
+              - separator [ref=f82e529]
+            - generic [ref=f82e530]:
+              - generic [ref=f82e534]:
+                - link "Innat's profile" [ref=f82e535] [cursor=pointer]:
+                  - /url: /ipythonx
+                  - generic "Innat" [ref=f82e536]
+                - generic [ref=f82e542]:
+                  - link [ref=f82e544] [cursor=pointer]:
+                    - /url: /ipythonx
+                    - heading "Innat" [level=3] [ref=f82e545]
+                  - paragraph [ref=f82e547]: Posted 8 months ago
+                - generic [ref=f82e549]:
+                  - generic [ref=f82e550]:
+                    - button "Upvote" [ref=f82e551] [cursor=pointer]:
+                      - generic [ref=f82e552]: arrow_drop_up
+                    - button "0 votes" [ref=f82e553] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f82e554] [cursor=pointer]: more_vert
+                - paragraph [ref=f82e558]: Great job. nnU-Net truly is an impressive framework; it’s no wonder it’s consistently referenced in medical research literature.
+                - button "Reply" [ref=f82e560] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f82e561]: reply
+                - generic [ref=f82e568]:
+                  - link "Starry's profile" [ref=f82e569] [cursor=pointer]:
+                    - /url: /shtljw
+                    - generic "Starry" [ref=f82e570]
+                  - generic [ref=f82e576]:
+                    - generic [ref=f82e577]:
+                      - link [ref=f82e578] [cursor=pointer]:
+                        - /url: /shtljw
+                        - heading "Starry" [level=3] [ref=f82e579]
+                      - paragraph [ref=f82e582]: Topic Author
+                    - generic [ref=f82e583]:
+                      - paragraph [ref=f82e584]: Posted 8 months ago
+                      - paragraph [ref=f82e586]: · 4th in this Competition
+                  - generic [ref=f82e588]:
+                    - generic [ref=f82e589]:
+                      - button "Upvote" [ref=f82e590] [cursor=pointer]:
+                        - generic [ref=f82e591]: arrow_drop_up
+                      - button "0 votes" [ref=f82e592] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f82e593] [cursor=pointer]: more_vert
+                  - paragraph [ref=f82e597]: Indeed, I use nnUNet get a gold medal in a medical segmentation competetion 4 years ago. nnUNet is not so popular in Kaggle at that moment. And 4 years past, nnUNet is still powerful to get gold medal.
+                  - generic [ref=f82e598]:
+                    - button "Reply" [ref=f82e599] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f82e600]: reply
+                    - generic [ref=f82e604]:
+                      - img "kaggle" [ref=f82e606]
+                      - generic [ref=f82e607]: "1"
+              - separator [ref=f82e608]
+            - generic [ref=f82e613]:
+              - link "CPMP's profile" [ref=f82e614] [cursor=pointer]:
+                - /url: /cpmpml
+                - generic "CPMP" [ref=f82e615]
+              - generic [ref=f82e621]:
+                - link [ref=f82e623] [cursor=pointer]:
+                  - /url: /cpmpml
+                  - heading "CPMP" [level=3] [ref=f82e624]
+                - generic [ref=f82e625]:
+                  - paragraph [ref=f82e626]: Posted 8 months ago
+                  - paragraph [ref=f82e628]: · 86th in this Competition
+              - generic [ref=f82e630]:
+                - generic [ref=f82e631]:
+                  - button "Upvote" [ref=f82e632] [cursor=pointer]:
+                    - generic [ref=f82e633]: arrow_drop_up
+                  - button "0 votes" [ref=f82e634] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f82e635] [cursor=pointer]: more_vert
+              - generic [ref=f82e638]:
+                - paragraph [ref=f82e639]: Great solution. I started looking at PP during last two days and I implemented a closest plane filling a bit similar to yours. But I didn't went as far as using binary hole filling in the plane, I rather went for filling a circle in that plane, resulting in too much filling sometimes. Moving to the plane coordinates is a great idea.
+                - paragraph [ref=f82e640]: It is surprising that adding some cavities helps improve the metric. How much improvement do you get from filling cavities then adding back some?
+              - generic [ref=f82e641]:
+                - button "Reply" [ref=f82e642] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f82e643]: reply
+                - generic [ref=f82e647]:
+                  - img "love" [ref=f82e649]
+                  - generic [ref=f82e650]: "1"
+              - generic [ref=f82e656]:
+                - link "Starry's profile" [ref=f82e657] [cursor=pointer]:
+                  - /url: /shtljw
+                  - generic "Starry" [ref=f82e658]
+                - generic [ref=f82e664]:
+                  - generic [ref=f82e665]:
+                    - link [ref=f82e666] [cursor=pointer]:
+                      - /url: /shtljw
+                      - heading "Starry" [level=3] [ref=f82e667]
+                    - paragraph [ref=f82e670]: Topic Author
+                  - generic [ref=f82e671]:
+                    - paragraph [ref=f82e672]: Posted 8 months ago
+                    - paragraph [ref=f82e674]: · 4th in this Competition
+                - generic [ref=f82e676]:
+                  - generic [ref=f82e677]:
+                    - button "Upvote" [ref=f82e678] [cursor=pointer]:
+                      - generic [ref=f82e679]: arrow_drop_up
+                    - button "1 votes" [ref=f82e680] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f82e681] [cursor=pointer]: more_vert
+                - paragraph [ref=f82e685]: It can get ~0.007 (0.602 -> 0.609) improvment in Public LB, but in Private LB, it can just get ~0.001 (0.618 -> 0.619) improvement. For different stage ablition, I would update afterward :).
+                - generic [ref=f82e686]:
+                  - button "Reply" [ref=f82e687] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f82e688]: reply
+                  - generic [ref=f82e692]:
+                    - img "love" [ref=f82e694]
+                    - generic [ref=f82e695]: "1"
+  - alert [ref=f82e698]

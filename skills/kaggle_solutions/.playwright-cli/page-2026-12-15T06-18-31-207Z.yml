@@ -1,0 +1,854 @@
+- generic [ref=f168e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f168e3]:
+    - generic [ref=f168e5]:
+      - button "Navigation menu" [ref=f168e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f168e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f168e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f168e14]:
+      - link [ref=f168e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fallstate-claims-severity%2Fwriteups%2Fzach-my-approach
+        - button "Login" [ref=f168e16]
+      - link [ref=f168e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fallstate-claims-severity%2Fwriteups%2Fzach-my-approach
+        - button "Sign Up" [ref=f168e19]
+  - main [ref=f168e21]:
+    - generic [ref=f168e23]:
+      - generic [ref=f168e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f168e25]:
+        - link "Learn more" [ref=f168e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f168e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f168e29]:
+      - generic [ref=f168e31]: My approach — Allstate Claims Severity
+      - separator [ref=f168e32]
+      - generic [ref=f168e34]:
+        - generic [ref=f168e35]:
+          - heading "My approach" [level=1] [ref=f168e36]
+          - generic [ref=f168e37]:
+            - link [ref=f168e38] [cursor=pointer]:
+              - /url: /competitions/allstate-claims-severity
+              - paragraph [ref=f168e40]: Allstate Claims Severity
+            - paragraph [ref=f168e41]: Solution Writeup · 4th place
+        - separator [ref=f168e43]
+        - generic [ref=f168e44]:
+          - generic [ref=f168e46]:
+            - paragraph [ref=f168e47]: "I'm really curious to hear from the rest of the top 10, but I'll go first:"
+            - list [ref=f168e48]:
+              - listitem [ref=f168e49]: First, I started with the best public script, in particular the XGBoost scripts and keras scripts that were floating around. Picking the best tuned single model didn't seem to matter a whole lot, e.g. I used one of the the PB LB 1108 XG scripts and never got around to running the 1106 one (maybe that was my mistake!). I edited most of the keras scripts to run 10 CV folds and 10 bags, and most of the XGBoost scripts to use 10 folds and no bags.
+              - listitem [ref=f168e50]: I modified each public script to generate stacked predictions, if it didn't already. All the keras script generated stacked predictions, but I had to modify some of the XGBoost scripts to generate stacked predictions. This was key.
+              - listitem [ref=f168e51]: Next, I generated a bunch of different datasets to run through those scripts. This was the part where I got a bit creative. I can go into more detail here later, but I did things like PCA on all the numeric variables, PCA on all the categorical variables, PCA on all the numeric + categorical variables, all the numeric variables differences and ratios, all the categorical variable interactions, etc.
+              - listitem [ref=f168e52]: "Steps #2 and #3 were my core loop. Generate new datasets, and then run them through my XGBoost and Keras scripts to generate stacked predictions and test-set predictions. New datasets usually gave me more lift than tuning my models."
+              - listitem [ref=f168e53]: After a few iterations, I'd end up with a bunch of models with stacked predictions and test-set predictions. Before any ensembling, I ran these models through wilcox.test in R, to make sure the stacked predictions were similar to the test set predictions. Anything with a p.value of less than .10 I dropped from my ensemble. Sometimes this step indicated models where I'd done something silly, like forgetting to un-transform the test-set predictions.
+              - listitem [ref=f168e54]: Then I took the set of remaining stacked predictions, and ran PCA on them. I added the first PCA component to the stacked predictions and the test set predictions.
+              - listitem [ref=f168e55]: Now for the key step. I ran the stacked predictions through the optim() function in R, to find linear weights that minimized MAE. I used the BFGS solver for optim.
+              - listitem [ref=f168e56]: Later in the competition, I split the stacked predictions into thirds, based on the PC1 component, and used optim on each third. I then applied these 3 sets of weights to the test set, based on the PC1 component for the test set. I'm not sure if this helped or hurt me at the end of the competition; it may have been unnecessary complexity.
+              - listitem [ref=f168e57]: I also added some L1 regularization to my call to the optim function. I simple added mean(abs(w))*(a penalty factor) to the objective function for optimizing the weights. I'm pretty sure this regularization helped at the end of the competition.
+              - listitem [ref=f168e58]: "I made 2 subs at the end: my best leaderboard score, and my best local CV score. I think my best local CV score ended up being the best on the private LB. Based on the small shakeup at the end of the competition, I'm happy I made one sub with my best local CV. Trust your cross-validation!"
+            - paragraph [ref=f168e59]: Once I see the public vs private LB for all my subs, I'll have more details on what helped or what hurt.
+          - generic [ref=f168e60]:
+            - generic [ref=f168e61]:
+              - text: Author
+              - generic [ref=f168e62]:
+                - link "Zach's profile" [ref=f168e63] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e64]
+                - generic [ref=f168e68]:
+                  - link "Zach" [ref=f168e69] [cursor=pointer]:
+                    - /url: /zachmayer
+                  - paragraph [ref=f168e70]: zachmayer
+            - separator [ref=f168e71]
+            - generic [ref=f168e72]:
+              - generic [ref=f168e73]:
+                - button "Upvote" [ref=f168e74] [cursor=pointer]:
+                  - generic [ref=f168e75]: arrow_drop_up
+                - button "50 votes" [ref=f168e76] [cursor=pointer]: "50"
+              - button "Share" [ref=f168e77] [cursor=pointer]
+              - button "Writeup actions" [ref=f168e79] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f168e80]
+        - paragraph [ref=f168e81]: Zach. My approach. https://www.kaggle.com/competitions/allstate-claims-severity/writeups/zach-my-approach. 2016. Kaggle
+        - separator [ref=f168e82]
+        - generic [ref=f168e83]:
+          - generic [ref=f168e85]:
+            - generic [ref=f168e86]:
+              - generic [aria-hidden] [ref=f168e87]: comment
+              - heading "23 Comments" [level=2] [ref=f168e89]
+            - generic [ref=f168e92]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f168e93] [cursor=pointer]:
+                - generic [ref=f168e94]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f168e96]:
+            - generic [ref=f168e97]:
+              - generic [ref=f168e101]:
+                - link "Zach's profile" [ref=f168e102] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e103]
+                - generic [ref=f168e109]:
+                  - generic [ref=f168e110]:
+                    - link [ref=f168e111] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e112]
+                    - paragraph [ref=f168e115]: Topic Author
+                  - generic [ref=f168e116]:
+                    - paragraph [ref=f168e117]: Posted 10 years ago
+                    - paragraph [ref=f168e119]: · 4th in this Competition
+                - generic [ref=f168e121]:
+                  - generic [ref=f168e122]:
+                    - button "Upvote" [ref=f168e123] [cursor=pointer]:
+                      - generic [ref=f168e124]: arrow_drop_up
+                    - button "9 votes" [ref=f168e125] [cursor=pointer]: "9"
+                  - button "More Options for this Comment" [ref=f168e126] [cursor=pointer]: more_vert
+                - generic [ref=f168e129]:
+                  - paragraph [ref=f168e130]: "Also, another piece of advice: don't be afraid to be messy. My final folder for this competition has something like 100 r and python scripts in it. I basically made a new script for everything I tried. This made it a lot easier to backtrack when I needed to."
+                  - paragraph [ref=f168e131]: Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+                  - paragraph [ref=f168e132]: (and use git!)
+                - button "Reply" [ref=f168e134] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e135]: reply
+                - generic [ref=f168e137]:
+                  - generic [ref=f168e142]:
+                    - link "Vladimir Iglovikov's profile" [ref=f168e143] [cursor=pointer]:
+                      - /url: /iglovikov
+                      - generic "Vladimir Iglovikov" [ref=f168e144]
+                    - generic [ref=f168e150]:
+                      - link [ref=f168e152] [cursor=pointer]:
+                        - /url: /iglovikov
+                        - heading "Vladimir Iglovikov" [level=3] [ref=f168e153]
+                      - generic [ref=f168e154]:
+                        - paragraph [ref=f168e155]: Posted 10 years ago
+                        - paragraph [ref=f168e157]: · 40th in this Competition
+                    - generic [ref=f168e159]:
+                      - generic [ref=f168e160]:
+                        - button "Upvote" [ref=f168e161] [cursor=pointer]:
+                          - generic [ref=f168e162]: arrow_drop_up
+                        - button "1 votes" [ref=f168e163] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f168e164] [cursor=pointer]: more_vert
+                    - generic [ref=f168e167]:
+                      - blockquote [ref=f168e168]:
+                        - paragraph [ref=f168e169]: Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+                      - paragraph [ref=f168e170]: (and use git!)
+                      - paragraph [ref=f168e171]: Link to the repository? :)
+                    - button "Reply" [ref=f168e173] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f168e174]: reply
+                    - generic [ref=f168e181]:
+                      - link "Zach's profile" [ref=f168e182] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - generic "Zach" [ref=f168e183]
+                      - generic [ref=f168e189]:
+                        - generic [ref=f168e190]:
+                          - link [ref=f168e191] [cursor=pointer]:
+                            - /url: /zachmayer
+                            - heading "Zach" [level=3] [ref=f168e192]
+                          - paragraph [ref=f168e195]: Topic Author
+                        - generic [ref=f168e196]:
+                          - paragraph [ref=f168e197]: Posted 10 years ago
+                          - paragraph [ref=f168e199]: · 4th in this Competition
+                      - generic [ref=f168e201]:
+                        - generic [ref=f168e202]:
+                          - button "Upvote" [ref=f168e203] [cursor=pointer]:
+                            - generic [ref=f168e204]: arrow_drop_up
+                          - button "2 votes" [ref=f168e205] [cursor=pointer]: "2"
+                        - button "More Options for this Comment" [ref=f168e206] [cursor=pointer]: more_vert
+                      - generic [ref=f168e209]:
+                        - blockquote [ref=f168e210]:
+                          - paragraph [ref=f168e211]: Link to the repository? :)
+                        - paragraph [ref=f168e212]: I gotta put it all up on github (was using a local repo).
+                      - button "Reply" [ref=f168e214] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=f168e215]: reply
+                  - generic [ref=f168e221]:
+                    - link "Tilii's profile" [ref=f168e222] [cursor=pointer]:
+                      - /url: /tilii7
+                      - generic "Tilii" [ref=f168e223]
+                    - generic [ref=f168e229]:
+                      - link [ref=f168e231] [cursor=pointer]:
+                        - /url: /tilii7
+                        - heading "Tilii" [level=3] [ref=f168e232]
+                      - generic [ref=f168e233]:
+                        - paragraph [ref=f168e234]: Posted 10 years ago
+                        - paragraph [ref=f168e236]: · 47th in this Competition
+                    - generic [ref=f168e238]:
+                      - generic [ref=f168e239]:
+                        - button "Upvote" [ref=f168e240] [cursor=pointer]:
+                          - generic [ref=f168e241]: arrow_drop_up
+                        - button "1 votes" [ref=f168e242] [cursor=pointer]: "1"
+                      - button "More Options for this Comment" [ref=f168e243] [cursor=pointer]: more_vert
+                    - generic [ref=f168e246]:
+                      - blockquote [ref=f168e247]:
+                        - paragraph [ref=f168e248]: "Also, another piece of advice: don't be afraid to be messy. My final folder for this competition has something like 100 r and python scripts in it. I basically made a new script for everything I tried. This made it a lot easier to backtrack when I needed to."
+                      - paragraph [ref=f168e249]: Trying to put every single model you run into one script isn't going to work. Do one model per script, and do your stacking in another script.
+                      - paragraph [ref=f168e250]: (and use git!)
+                      - paragraph [ref=f168e251]: My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+                      - paragraph [ref=f168e252]: That's why I never could publish a nice post-mortem for this competition like Vladimir did. Props for that, by the way.
+                    - button "Reply" [ref=f168e254] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f168e255]: reply
+                    - generic [ref=f168e257]:
+                      - generic [ref=f168e262]:
+                        - link "Zach's profile" [ref=f168e263] [cursor=pointer]:
+                          - /url: /zachmayer
+                          - generic "Zach" [ref=f168e264]
+                        - generic [ref=f168e270]:
+                          - generic [ref=f168e271]:
+                            - link [ref=f168e272] [cursor=pointer]:
+                              - /url: /zachmayer
+                              - heading "Zach" [level=3] [ref=f168e273]
+                            - paragraph [ref=f168e276]: Topic Author
+                          - generic [ref=f168e277]:
+                            - paragraph [ref=f168e278]: Posted 10 years ago
+                            - paragraph [ref=f168e280]: · 4th in this Competition
+                        - generic [ref=f168e282]:
+                          - generic [ref=f168e283]:
+                            - button "Upvote" [ref=f168e284] [cursor=pointer]:
+                              - generic [ref=f168e285]: arrow_drop_up
+                            - button "1 votes" [ref=f168e286] [cursor=pointer]: "1"
+                          - button "More Options for this Comment" [ref=f168e287] [cursor=pointer]: more_vert
+                        - generic [ref=f168e290]:
+                          - blockquote [ref=f168e291]:
+                            - paragraph [ref=f168e292]: My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+                          - paragraph [ref=f168e293]:
+                            - text: "This is the first book on my holiday reading list, lol:"
+                            - link "http://timharford.com/books/messy/ (opens in a new tab)" [ref=f168e294] [cursor=pointer]:
+                              - /url: http://timharford.com/books/messy/
+                              - text: http://timharford.com/books/messy/
+                        - button "Reply" [ref=f168e296] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f168e297]: reply
+                      - generic [ref=f168e303]:
+                        - link "Tilii's profile" [ref=f168e304] [cursor=pointer]:
+                          - /url: /tilii7
+                          - generic "Tilii" [ref=f168e305]
+                        - generic [ref=f168e311]:
+                          - link [ref=f168e313] [cursor=pointer]:
+                            - /url: /tilii7
+                            - heading "Tilii" [level=3] [ref=f168e314]
+                          - generic [ref=f168e315]:
+                            - paragraph [ref=f168e316]: Posted 10 years ago
+                            - paragraph [ref=f168e318]: · 47th in this Competition
+                        - generic [ref=f168e320]:
+                          - generic [ref=f168e321]:
+                            - button "Upvote" [ref=f168e322] [cursor=pointer]:
+                              - generic [ref=f168e323]: arrow_drop_up
+                            - button "2 votes" [ref=f168e324] [cursor=pointer]: "2"
+                          - button "More Options for this Comment" [ref=f168e325] [cursor=pointer]: more_vert
+                        - generic [ref=f168e328]:
+                          - blockquote [ref=f168e329]:
+                            - blockquote [ref=f168e330]:
+                              - paragraph [ref=f168e331]: My general approach is the same, except that your "messy" is probably a Russian marching line compared to my "messy." Wait, I shouldn't be bragging about this …
+                          - paragraph [ref=f168e332]:
+                            - text: "This is the first book on my holiday reading list, lol:"
+                            - link "http://timharford.com/books/messy/ (opens in a new tab)" [ref=f168e333] [cursor=pointer]:
+                              - /url: http://timharford.com/books/messy/
+                              - text: http://timharford.com/books/messy/
+                          - paragraph [ref=f168e334]: You just made $20 for Tim Harford. Let's hope I read it before the holidays are over, or else I'll start the New Year with my guilt undiminished over the state of my garage, basement, office …
+                        - button "Reply" [ref=f168e336] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f168e337]: reply
+              - separator [ref=f168e339]
+            - generic [ref=f168e340]:
+              - generic [ref=f168e344]:
+                - link "Zach's profile" [ref=f168e345] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e346]
+                - generic [ref=f168e352]:
+                  - generic [ref=f168e353]:
+                    - link [ref=f168e354] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e355]
+                    - paragraph [ref=f168e358]: Topic Author
+                  - generic [ref=f168e359]:
+                    - paragraph [ref=f168e360]: Posted 10 years ago
+                    - paragraph [ref=f168e362]: · 4th in this Competition
+                - generic [ref=f168e364]:
+                  - generic [ref=f168e365]:
+                    - button "Upvote" [ref=f168e366] [cursor=pointer]:
+                      - generic [ref=f168e367]: arrow_drop_up
+                    - button "3 votes" [ref=f168e368] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f168e369] [cursor=pointer]: more_vert
+                - paragraph [ref=f168e373]: Also, I let my weights go negative. I think since all my models were so highly correlated, allowing negative weights allowed the optimizer to find a better solution.
+                - button "Reply" [ref=f168e375] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e376]: reply
+              - separator [ref=f168e378]
+            - generic [ref=f168e379]:
+              - generic [ref=f168e383]:
+                - link "Vladimir Iglovikov's profile" [ref=f168e384] [cursor=pointer]:
+                  - /url: /iglovikov
+                  - generic "Vladimir Iglovikov" [ref=f168e385]
+                - generic [ref=f168e391]:
+                  - link [ref=f168e393] [cursor=pointer]:
+                    - /url: /iglovikov
+                    - heading "Vladimir Iglovikov" [level=3] [ref=f168e394]
+                  - generic [ref=f168e395]:
+                    - paragraph [ref=f168e396]: Posted 10 years ago
+                    - paragraph [ref=f168e398]: · 40th in this Competition
+                - generic [ref=f168e400]:
+                  - generic [ref=f168e401]:
+                    - button "Upvote" [ref=f168e402] [cursor=pointer]:
+                      - generic [ref=f168e403]: arrow_drop_up
+                    - button "3 votes" [ref=f168e404] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f168e405] [cursor=pointer]: more_vert
+                - list [ref=f168e409]:
+                  - listitem [ref=f168e410]: Just to verify, only models that you used are xgb and NN?
+                  - listitem [ref=f168e411]: Do you have statistics on how different version of the dataset affected first level model performance?
+                  - listitem [ref=f168e412]: What is your best final CV score?
+                  - listitem [ref=f168e413]: Did you come to this idea of using PCA during stacking in this competition or it is based on the previous experience with some other problem that I can read about?
+                - button "Reply" [ref=f168e415] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e416]: reply
+                - generic [ref=f168e423]:
+                  - link "Zach's profile" [ref=f168e424] [cursor=pointer]:
+                    - /url: /zachmayer
+                    - generic "Zach" [ref=f168e425]
+                  - generic [ref=f168e431]:
+                    - generic [ref=f168e432]:
+                      - link [ref=f168e433] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - heading "Zach" [level=3] [ref=f168e434]
+                      - paragraph [ref=f168e437]: Topic Author
+                    - generic [ref=f168e438]:
+                      - paragraph [ref=f168e439]: Posted 10 years ago
+                      - paragraph [ref=f168e441]: · 4th in this Competition
+                  - generic [ref=f168e443]:
+                    - generic [ref=f168e444]:
+                      - button "Upvote" [ref=f168e445] [cursor=pointer]:
+                        - generic [ref=f168e446]: arrow_drop_up
+                      - button "3 votes" [ref=f168e447] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f168e448] [cursor=pointer]: more_vert
+                  - generic [ref=f168e451]:
+                    - blockquote [ref=f168e452]:
+                      - list [ref=f168e453]:
+                        - listitem [ref=f168e454]: Just to verify, only models that you used are xgb and NN?
+                        - listitem [ref=f168e455]: Do you have statistics on how different version of the dataset affected first level model performance?
+                        - listitem [ref=f168e456]: What is your best final CV score?
+                        - listitem [ref=f168e457]: Did you come to this idea of using PCA during stacking in this competition or it is based on the previous experience with some other problem that I can read about?
+                    - list [ref=f168e458]:
+                      - listitem [ref=f168e459]: I also ran some glmnet models on some of my datasets, but I think 95% of my score was XGB and keras scripts.
+                      - listitem [ref=f168e460]: I don't. Many of my datasets gave worst first level models but still helped the ensemble.
+                      - listitem [ref=f168e461]: 1115.2134 +/- 8.9
+                      - listitem [ref=f168e462]: I thought that doing PCA, and then optimizing on the PCA components would help the BFGS solver. It didn't. But then adding the first PCA component to the mix did, so I kept that.
+                    - paragraph [ref=f168e463]: "/edit: changed 90% to 95%. I relied pretty heavily on XGB + keras, but I did tweak the keras scripts (e.g. adding highway layers to some)."
+                  - button "Reply" [ref=f168e465] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e466]: reply
+              - separator [ref=f168e468]
+            - generic [ref=f168e469]:
+              - generic [ref=f168e473]:
+                - link "Zach's profile" [ref=f168e474] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e475]
+                - generic [ref=f168e481]:
+                  - generic [ref=f168e482]:
+                    - link [ref=f168e483] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e484]
+                    - paragraph [ref=f168e487]: Topic Author
+                  - generic [ref=f168e488]:
+                    - paragraph [ref=f168e489]: Posted 10 years ago
+                    - paragraph [ref=f168e491]: · 4th in this Competition
+                - generic [ref=f168e493]:
+                  - generic [ref=f168e494]:
+                    - button "Upvote" [ref=f168e495] [cursor=pointer]:
+                      - generic [ref=f168e496]: arrow_drop_up
+                    - button "3 votes" [ref=f168e497] [cursor=pointer]: "3"
+                  - button "More Options for this Comment" [ref=f168e498] [cursor=pointer]: more_vert
+                - paragraph [ref=f168e502]: "One follow up: I started with a simple stacking model: BFGS to find the weights that minimize MAE. I then slowly made that stack more complicated, first by adding the PC1 component, then by adding L1 regularization, and finally splitting into thirds based on the first PC component."
+                - button "Reply" [ref=f168e504] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e505]: reply
+              - separator [ref=f168e507]
+            - generic [ref=f168e508]:
+              - generic [ref=f168e512]:
+                - link "Zach's profile" [ref=f168e513] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e514]
+                - generic [ref=f168e520]:
+                  - generic [ref=f168e521]:
+                    - link [ref=f168e522] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e523]
+                    - paragraph [ref=f168e526]: Topic Author
+                  - generic [ref=f168e527]:
+                    - paragraph [ref=f168e528]: Posted 10 years ago
+                    - paragraph [ref=f168e530]: · 4th in this Competition
+                - generic [ref=f168e532]:
+                  - generic [ref=f168e533]:
+                    - button "Upvote" [ref=f168e534] [cursor=pointer]:
+                      - generic [ref=f168e535]: arrow_drop_up
+                    - button "2 votes" [ref=f168e536] [cursor=pointer]: "2"
+                  - button "More Options for this Comment" [ref=f168e537] [cursor=pointer]: more_vert
+                - paragraph [ref=f168e541]: "Also, I think what got me to #4 was \"lots of (diverse) models\" + \"BFGS on the stacked predictions.\" Everything else is probably noise."
+                - button "Reply" [ref=f168e543] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e544]: reply
+              - separator [ref=f168e546]
+            - generic [ref=f168e547]:
+              - generic [ref=f168e551]:
+                - link "Ben Gorman's profile" [ref=f168e552] [cursor=pointer]:
+                  - /url: /ben519
+                  - generic "Ben Gorman" [ref=f168e553]
+                - generic [ref=f168e559]:
+                  - link [ref=f168e561] [cursor=pointer]:
+                    - /url: /ben519
+                    - heading "Ben Gorman" [level=3] [ref=f168e562]
+                  - generic [ref=f168e563]:
+                    - paragraph [ref=f168e564]: Posted 10 years ago
+                    - paragraph [ref=f168e566]: · 609th in this Competition
+                - generic [ref=f168e568]:
+                  - generic [ref=f168e569]:
+                    - button "Upvote" [ref=f168e570] [cursor=pointer]:
+                      - generic [ref=f168e571]: arrow_drop_up
+                    - button "1 votes" [ref=f168e572] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f168e573] [cursor=pointer]: more_vert
+                - generic [ref=f168e576]:
+                  - paragraph [ref=f168e577]: Congrats on making it to Grand Master, Zach!
+                  - paragraph [ref=f168e578]: What kind of hardware setup did you use? I entered the competition late with the expectation of running everything on my laptop - bad idea. Trying to decide if I should learn AWS, another cloud service, or just buy a second machine for running models that take hours to train.
+                - button "Reply" [ref=f168e580] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e581]: reply
+                - generic [ref=f168e588]:
+                  - link "Zach's profile" [ref=f168e589] [cursor=pointer]:
+                    - /url: /zachmayer
+                    - generic "Zach" [ref=f168e590]
+                  - generic [ref=f168e596]:
+                    - generic [ref=f168e597]:
+                      - link [ref=f168e598] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - heading "Zach" [level=3] [ref=f168e599]
+                      - paragraph [ref=f168e602]: Topic Author
+                    - generic [ref=f168e603]:
+                      - paragraph [ref=f168e604]: Posted 10 years ago
+                      - paragraph [ref=f168e606]: · 4th in this Competition
+                  - generic [ref=f168e608]:
+                    - generic [ref=f168e609]:
+                      - button "Upvote" [ref=f168e610] [cursor=pointer]:
+                        - generic [ref=f168e611]: arrow_drop_up
+                      - button "2 votes" [ref=f168e612] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f168e613] [cursor=pointer]: more_vert
+                  - generic [ref=f168e616]:
+                    - blockquote [ref=f168e617]:
+                      - paragraph [ref=f168e618]: Congrats on making it to Grand Master, Zach!
+                    - paragraph [ref=f168e619]: What kind of hardware setup did you use? I entered the competition late with the expectation of running everything on my laptop - bad idea. Trying to decide if I should learn AWS, another cloud service, or just buy a second machine for running models that take hours to train.
+                    - paragraph [ref=f168e620]:
+                      - text: Thanks! I did all my data prep and ran all my ensembles on my 2 year old macbook pro, with a core i7 processor and 16 GB of RAM.
+                      - link "Macs have really good memory management (opens in a new tab)" [ref=f168e621] [cursor=pointer]:
+                        - /url: http://arstechnica.com/apple/2013/10/os-x-10-9/17/
+                        - text: Macs have really good memory management
+                      - text: ", and I've been really happy with this laptop for kaggle (unfortunately it has an AMD, rather than NVIDIA GPU)."
+                    - paragraph [ref=f168e622]: I also ran a lot of XGBoost models on my laptop.
+                    - paragraph [ref=f168e623]: For the keras models, I ran them on a workstation with an NVIDIA GPU, which I also used to run a bunch of variants of XGBoost towards the end of the competition.
+                  - button "Reply" [ref=f168e625] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e626]: reply
+              - separator [ref=f168e628]
+            - generic [ref=f168e629]:
+              - generic [ref=f168e633]:
+                - link "Zach's profile" [ref=f168e634] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e635]
+                - generic [ref=f168e641]:
+                  - generic [ref=f168e642]:
+                    - link [ref=f168e643] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e644]
+                    - paragraph [ref=f168e647]: Topic Author
+                  - generic [ref=f168e648]:
+                    - paragraph [ref=f168e649]: Posted 10 years ago
+                    - paragraph [ref=f168e651]: · 4th in this Competition
+                - generic [ref=f168e653]:
+                  - generic [ref=f168e654]:
+                    - button "Upvote" [ref=f168e655] [cursor=pointer]:
+                      - generic [ref=f168e656]: arrow_drop_up
+                    - button "1 votes" [ref=f168e657] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f168e658] [cursor=pointer]: more_vert
+                - generic [ref=f168e661]:
+                  - paragraph [ref=f168e662]: Also, one more follow up! Trust your local CV! I make 2 subs at the end, my best local CV, and my best public LB. The best public LB did a lot worse on the private LB, while my local CV still did pretty well.
+                  - paragraph [ref=f168e663]: In hindsight, when my local CV started to diverge from the public LB, I should have stopped looking at the LB.
+                - button "Reply" [ref=f168e665] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e666]: reply
+              - separator [ref=f168e668]
+            - generic [ref=f168e669]:
+              - generic [ref=f168e673]:
+                - link "Zach's profile" [ref=f168e674] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e675]
+                - generic [ref=f168e681]:
+                  - generic [ref=f168e682]:
+                    - link [ref=f168e683] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e684]
+                    - paragraph [ref=f168e687]: Topic Author
+                  - generic [ref=f168e688]:
+                    - paragraph [ref=f168e689]: Posted 10 years ago
+                    - paragraph [ref=f168e691]: · 4th in this Competition
+                - generic [ref=f168e693]:
+                  - generic [ref=f168e694]:
+                    - button "Upvote" [ref=f168e695] [cursor=pointer]:
+                      - generic [ref=f168e696]: arrow_drop_up
+                    - button "1 votes" [ref=f168e697] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f168e698] [cursor=pointer]: more_vert
+                - paragraph [ref=f168e702]: Also, I played around with some of the keras scripts to generate new models. One thing that I think helped a little was adding ~20 highway layers after the 3 layer public script. Again, this model itself was worse on the LB, but contributed to my blend.
+                - button "Reply" [ref=f168e704] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e705]: reply
+                - generic [ref=f168e712]:
+                  - link "SkyLibrary's profile" [ref=f168e713] [cursor=pointer]:
+                    - /url: /skylibrary
+                    - generic "SkyLibrary" [ref=f168e714]
+                  - generic [ref=f168e720]:
+                    - link [ref=f168e722] [cursor=pointer]:
+                      - /url: /skylibrary
+                      - heading "SkyLibrary" [level=3] [ref=f168e723]
+                    - generic [ref=f168e724]:
+                      - paragraph [ref=f168e725]: Posted 10 years ago
+                      - paragraph [ref=f168e727]: · 10th in this Competition
+                  - generic [ref=f168e729]:
+                    - generic [ref=f168e730]:
+                      - button "Upvote" [ref=f168e731] [cursor=pointer]:
+                        - generic [ref=f168e732]: arrow_drop_up
+                      - button "2 votes" [ref=f168e733] [cursor=pointer]: "2"
+                    - button "More Options for this Comment" [ref=f168e734] [cursor=pointer]: more_vert
+                  - generic [ref=f168e737]:
+                    - paragraph [ref=f168e738]: Thanks for sharing, never thought about using highway layers myself… Congrats on becoming grandmaster!
+                    - blockquote [ref=f168e739]:
+                      - paragraph [ref=f168e740]: Also, I played around with some of the keras scripts to generate new models. One thing that I think helped a little was adding ~20 highway layers after the 3 layer public script. Again, this model itself was worse on the LB, but contributed to my blend.
+                  - button "Reply" [ref=f168e742] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e743]: reply
+                  - generic [ref=f168e750]:
+                    - link "Zach's profile" [ref=f168e751] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - generic "Zach" [ref=f168e752]
+                    - generic [ref=f168e758]:
+                      - generic [ref=f168e759]:
+                        - link [ref=f168e760] [cursor=pointer]:
+                          - /url: /zachmayer
+                          - heading "Zach" [level=3] [ref=f168e761]
+                        - paragraph [ref=f168e764]: Topic Author
+                      - generic [ref=f168e765]:
+                        - paragraph [ref=f168e766]: Posted 10 years ago
+                        - paragraph [ref=f168e768]: · 4th in this Competition
+                    - generic [ref=f168e770]:
+                      - generic [ref=f168e771]:
+                        - button "Upvote" [ref=f168e772] [cursor=pointer]:
+                          - generic [ref=f168e773]: arrow_drop_up
+                        - button "3 votes" [ref=f168e774] [cursor=pointer]: "3"
+                      - button "More Options for this Comment" [ref=f168e775] [cursor=pointer]: more_vert
+                    - generic [ref=f168e778]:
+                      - blockquote [ref=f168e779]:
+                        - paragraph [ref=f168e780]: Congrats on becoming grandmaster!
+                      - paragraph [ref=f168e781]: Thanks!
+                    - button "Reply" [ref=f168e783] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f168e784]: reply
+              - separator [ref=f168e786]
+            - generic [ref=f168e787]:
+              - generic [ref=f168e791]:
+                - link "Yang Yang's profile" [ref=f168e792] [cursor=pointer]:
+                  - /url: /yanyang729
+                  - generic "Yang Yang" [ref=f168e793]
+                - generic [ref=f168e799]:
+                  - link [ref=f168e801] [cursor=pointer]:
+                    - /url: /yanyang729
+                    - heading "Yang Yang" [level=3] [ref=f168e802]
+                  - paragraph [ref=f168e804]: Posted 10 years ago
+                - generic [ref=f168e806]:
+                  - generic [ref=f168e807]:
+                    - button "Upvote" [ref=f168e808] [cursor=pointer]:
+                      - generic [ref=f168e809]: arrow_drop_up
+                    - button "0 votes" [ref=f168e810] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f168e811] [cursor=pointer]: more_vert
+                - generic [ref=f168e814]:
+                  - paragraph [ref=f168e815]: Sorry for the bad question and thank you again!
+                  - paragraph [ref=f168e816]: Never thought using PCA in this way , learned a lot!
+                - button "Reply" [ref=f168e818] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e819]: reply
+              - separator [ref=f168e821]
+            - generic [ref=f168e822]:
+              - generic [ref=f168e826]:
+                - link "Yang Yang's profile" [ref=f168e827] [cursor=pointer]:
+                  - /url: /yanyang729
+                  - generic "Yang Yang" [ref=f168e828]
+                - generic [ref=f168e834]:
+                  - link [ref=f168e836] [cursor=pointer]:
+                    - /url: /yanyang729
+                    - heading "Yang Yang" [level=3] [ref=f168e837]
+                  - paragraph [ref=f168e839]: Posted 10 years ago
+                - generic [ref=f168e841]:
+                  - generic [ref=f168e842]:
+                    - button "Upvote" [ref=f168e843] [cursor=pointer]:
+                      - generic [ref=f168e844]: arrow_drop_up
+                    - button "0 votes" [ref=f168e845] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f168e846] [cursor=pointer]: more_vert
+                - generic [ref=f168e849]:
+                  - paragraph [ref=f168e850]: Congratz! I really learned a lot from you.
+                  - paragraph [ref=f168e851]: Will you explain a little bit of the rationale of why you heavily used PCA in this competition (generate new date set & 1st PC used in ensembling etc ) rather than try other different models in the first level?
+                  - paragraph [ref=f168e852]: I thought using dimension reduction like PCA will lose information and it's better not to use it if not for the limit of computational capability.( i am new with it :)
+                  - paragraph [ref=f168e853]: Thank you
+                - button "Reply" [ref=f168e855] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e856]: reply
+                - generic [ref=f168e863]:
+                  - link "Zach's profile" [ref=f168e864] [cursor=pointer]:
+                    - /url: /zachmayer
+                    - generic "Zach" [ref=f168e865]
+                  - generic [ref=f168e871]:
+                    - generic [ref=f168e872]:
+                      - link [ref=f168e873] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - heading "Zach" [level=3] [ref=f168e874]
+                      - paragraph [ref=f168e877]: Topic Author
+                    - generic [ref=f168e878]:
+                      - paragraph [ref=f168e879]: Posted 10 years ago
+                      - paragraph [ref=f168e881]: · 4th in this Competition
+                  - generic [ref=f168e883]:
+                    - generic [ref=f168e884]:
+                      - button "Upvote" [ref=f168e885] [cursor=pointer]:
+                        - generic [ref=f168e886]: arrow_drop_up
+                      - button "1 votes" [ref=f168e887] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f168e888] [cursor=pointer]: more_vert
+                  - generic [ref=f168e891]:
+                    - blockquote [ref=f168e892]:
+                      - paragraph [ref=f168e893]: Congratz! I really learned a lot from you.
+                    - paragraph [ref=f168e894]: Will you explain a little bit of the rationale of why you heavily used PCA in this competition (generate new date set & 1st PC used in ensembling etc ) rather than try other different models in the first level?
+                    - paragraph [ref=f168e895]: I thought using dimension reduction like PCA will lose information and it's better not to use it if not for the limit of computational capability.( i am new with it :)
+                    - paragraph [ref=f168e896]: Thank you
+                    - paragraph [ref=f168e897]: I really only used PCA to add diversity to my level 1 models. (I wouldn't call it heavy usage). So most of my models were on the raw data. Some of my models were on the PCA transformed data. Some of my models were on the raw data + PCA variables, etc.
+                    - paragraph [ref=f168e898]: PCA is a different way of representing the data, so you get a different model. Even if you lose information, the new model can contribute to your ensemble.
+                    - paragraph [ref=f168e899]: Using it in ensembling is a red herring. I don't think adding the PC1 component to my ensemble made much of a difference. The optimizer mostly used the model's stacked predicitons
+                  - button "Reply" [ref=f168e901] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e902]: reply
+              - separator [ref=f168e904]
+            - generic [ref=f168e905]:
+              - generic [ref=f168e909]:
+                - link "Zach's profile" [ref=f168e910] [cursor=pointer]:
+                  - /url: /zachmayer
+                  - generic "Zach" [ref=f168e911]
+                - generic [ref=f168e917]:
+                  - generic [ref=f168e918]:
+                    - link [ref=f168e919] [cursor=pointer]:
+                      - /url: /zachmayer
+                      - heading "Zach" [level=3] [ref=f168e920]
+                    - paragraph [ref=f168e923]: Topic Author
+                  - generic [ref=f168e924]:
+                    - paragraph [ref=f168e925]: Posted 10 years ago
+                    - paragraph [ref=f168e927]: · 4th in this Competition
+                - generic [ref=f168e929]:
+                  - generic [ref=f168e930]:
+                    - button "Upvote" [ref=f168e931] [cursor=pointer]:
+                      - generic [ref=f168e932]: arrow_drop_up
+                    - button "0 votes" [ref=f168e933] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f168e934] [cursor=pointer]: more_vert
+                - generic [ref=f168e937]:
+                  - paragraph [ref=f168e938]: "If you buy a workstation, I'd say you want these things, in this order:"
+                  - list [ref=f168e939]:
+                    - listitem [ref=f168e940]: A NVIDIA GPU for keras (even an older one. An old GPU can give you 5x-10x speedup for keras models)
+                    - listitem [ref=f168e941]: Lots of RAM
+                    - listitem [ref=f168e942]: Many processors for XGBoost (4 old processors is better than one new)
+                    - listitem [ref=f168e943]: An SSD for faster data loading
+                - button "Reply" [ref=f168e945] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e946]: reply
+              - separator [ref=f168e948]
+            - generic [ref=f168e949]:
+              - generic [ref=f168e953]:
+                - link "RickyTall's profile" [ref=f168e954] [cursor=pointer]:
+                  - /url: /rickytall
+                  - generic "RickyTall" [ref=f168e955]
+                - generic [ref=f168e961]:
+                  - link [ref=f168e963] [cursor=pointer]:
+                    - /url: /rickytall
+                    - heading "RickyTall" [level=3] [ref=f168e964]
+                  - generic [ref=f168e965]:
+                    - paragraph [ref=f168e966]: Posted 10 years ago
+                    - paragraph [ref=f168e968]: · 2889th in this Competition
+                - generic [ref=f168e970]:
+                  - generic [ref=f168e971]:
+                    - button "Upvote" [ref=f168e972] [cursor=pointer]:
+                      - generic [ref=f168e973]: arrow_drop_up
+                    - button "0 votes" [ref=f168e974] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f168e975] [cursor=pointer]: more_vert
+                - generic [ref=f168e978]:
+                  - paragraph [ref=f168e979]: Hi Zach,
+                  - paragraph [ref=f168e980]: Congratulations on an impressive result. At a lot of your steps, I found myself asking 'why?' Then that lead me to the question 'how much of this could be automated?'
+                  - paragraph [ref=f168e981]: Ps. My brother graduated from Dartmouth in Econ.
+                - button "Reply" [ref=f168e983] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e984]: reply
+                - generic [ref=f168e991]:
+                  - link "Zach's profile" [ref=f168e992] [cursor=pointer]:
+                    - /url: /zachmayer
+                    - generic "Zach" [ref=f168e993]
+                  - generic [ref=f168e999]:
+                    - generic [ref=f168e1000]:
+                      - link [ref=f168e1001] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - heading "Zach" [level=3] [ref=f168e1002]
+                      - paragraph [ref=f168e1005]: Topic Author
+                    - generic [ref=f168e1006]:
+                      - paragraph [ref=f168e1007]: Posted 10 years ago
+                      - paragraph [ref=f168e1009]: · 4th in this Competition
+                  - generic [ref=f168e1011]:
+                    - generic [ref=f168e1012]:
+                      - button "Upvote" [ref=f168e1013] [cursor=pointer]:
+                        - generic [ref=f168e1014]: arrow_drop_up
+                      - button "3 votes" [ref=f168e1015] [cursor=pointer]: "3"
+                    - button "More Options for this Comment" [ref=f168e1016] [cursor=pointer]: more_vert
+                  - generic [ref=f168e1019]:
+                    - blockquote [ref=f168e1020]:
+                      - paragraph [ref=f168e1021]: "'how much of this could be automated?'"
+                    - paragraph [ref=f168e1022]: I work for a company that tries to automate most of these steps :-D
+                  - button "Reply" [ref=f168e1024] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e1025]: reply
+              - separator [ref=f168e1027]
+            - generic [ref=f168e1028]:
+              - generic [ref=f168e1032]:
+                - link "Yizhi's profile" [ref=f168e1033] [cursor=pointer]:
+                  - /url: /yizhitao
+                  - generic "Yizhi" [ref=f168e1034]
+                - generic [ref=f168e1040]:
+                  - link [ref=f168e1042] [cursor=pointer]:
+                    - /url: /yizhitao
+                    - heading "Yizhi" [level=3] [ref=f168e1043]
+                  - generic [ref=f168e1044]:
+                    - paragraph [ref=f168e1045]: Posted 10 years ago
+                    - paragraph [ref=f168e1047]: · 168th in this Competition
+                - generic [ref=f168e1049]:
+                  - generic [ref=f168e1050]:
+                    - button "Upvote" [ref=f168e1051] [cursor=pointer]:
+                      - generic [ref=f168e1052]: arrow_drop_up
+                    - button "0 votes" [ref=f168e1053] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f168e1054] [cursor=pointer]: more_vert
+                - paragraph [ref=f168e1058]: What does step6 mean? And how many stacked predictions you got for ensemble? Thanks.
+                - button "Reply" [ref=f168e1060] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e1061]: reply
+                - generic [ref=f168e1068]:
+                  - link "Zach's profile" [ref=f168e1069] [cursor=pointer]:
+                    - /url: /zachmayer
+                    - generic "Zach" [ref=f168e1070]
+                  - generic [ref=f168e1076]:
+                    - generic [ref=f168e1077]:
+                      - link [ref=f168e1078] [cursor=pointer]:
+                        - /url: /zachmayer
+                        - heading "Zach" [level=3] [ref=f168e1079]
+                      - paragraph [ref=f168e1082]: Topic Author
+                    - generic [ref=f168e1083]:
+                      - paragraph [ref=f168e1084]: Posted 10 years ago
+                      - paragraph [ref=f168e1086]: · 4th in this Competition
+                  - generic [ref=f168e1088]:
+                    - generic [ref=f168e1089]:
+                      - button "Upvote" [ref=f168e1090] [cursor=pointer]:
+                        - generic [ref=f168e1091]: arrow_drop_up
+                      - button "1 votes" [ref=f168e1092] [cursor=pointer]: "1"
+                    - button "More Options for this Comment" [ref=f168e1093] [cursor=pointer]: more_vert
+                  - generic [ref=f168e1096]:
+                    - blockquote [ref=f168e1097]:
+                      - paragraph [ref=f168e1098]: What does step6 mean? And how many stacked predictions you got for ensemble? Thanks.
+                    - paragraph [ref=f168e1099]: I did PCA on the stacked predicitons, and then added the first principle component to the stacked predictions before optimizing. I had 59 models in my final blend + the first PC component of those models.
+                  - button "Reply" [ref=f168e1101] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f168e1102]: reply
+              - separator [ref=f168e1104]
+            - generic [ref=f168e1109]:
+              - link "modkzs's profile" [ref=f168e1110] [cursor=pointer]:
+                - /url: /modkzs
+                - generic "modkzs" [ref=f168e1111]
+              - generic [ref=f168e1117]:
+                - link [ref=f168e1119] [cursor=pointer]:
+                  - /url: /modkzs
+                  - heading "modkzs" [level=3] [ref=f168e1120]
+                - generic [ref=f168e1121]:
+                  - paragraph [ref=f168e1122]: Posted 10 years ago
+                  - paragraph [ref=f168e1124]: · 121st in this Competition
+              - generic [ref=f168e1126]:
+                - generic [ref=f168e1127]:
+                  - button "Upvote" [ref=f168e1128] [cursor=pointer]:
+                    - generic [ref=f168e1129]: arrow_drop_up
+                  - button "0 votes" [ref=f168e1130] [cursor=pointer]: "0"
+                - button "More Options for this Comment" [ref=f168e1131] [cursor=pointer]: more_vert
+              - paragraph [ref=f168e1135]: Could you explain what's PC1?
+              - button "Reply" [ref=f168e1137] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f168e1138]: reply
+              - generic [ref=f168e1145]:
+                - link "Vladimir Iglovikov's profile" [ref=f168e1146] [cursor=pointer]:
+                  - /url: /iglovikov
+                  - generic "Vladimir Iglovikov" [ref=f168e1147]
+                - generic [ref=f168e1153]:
+                  - link [ref=f168e1155] [cursor=pointer]:
+                    - /url: /iglovikov
+                    - heading "Vladimir Iglovikov" [level=3] [ref=f168e1156]
+                  - generic [ref=f168e1157]:
+                    - paragraph [ref=f168e1158]: Posted 10 years ago
+                    - paragraph [ref=f168e1160]: · 40th in this Competition
+                - generic [ref=f168e1162]:
+                  - generic [ref=f168e1163]:
+                    - button "Upvote" [ref=f168e1164] [cursor=pointer]:
+                      - generic [ref=f168e1165]: arrow_drop_up
+                    - button "1 votes" [ref=f168e1166] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f168e1167] [cursor=pointer]: more_vert
+                - blockquote [ref=f168e1171]:
+                  - paragraph [ref=f168e1172]: Could you explain what's PC1? First principal component?
+                - button "Reply" [ref=f168e1174] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f168e1175]: reply
+  - alert [ref=f168e1179]

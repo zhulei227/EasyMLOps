@@ -1,0 +1,380 @@
+- generic [ref=f127e2]:
+  - navigation:
+    - generic:
+      - generic:
+        - generic:
+          - button: menu
+        - link:
+          - /url: "#site-content"
+          - text: Skip to content
+        - generic:
+          - link:
+            - /url: /
+    - generic:
+      - button:
+        - generic:
+          - generic:
+            - generic:
+              - paragraph: Create
+    - generic:
+      - generic:
+        - generic:
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /
+                  - generic:
+                    - generic:
+                      - paragraph: Home
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /competitions
+                  - generic:
+                    - generic:
+                      - paragraph: Competitions
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /benchmarks
+                  - generic:
+                    - generic:
+                      - paragraph: Benchmarks
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /arenas
+                  - generic:
+                    - generic:
+                      - paragraph: Arenas
+            - listitem:
+              - generic:
+                - link:
+                  - /url: /game-arena
+                  - generic:
+                    - generic:
+                      - paragraph: Game Arena
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: Data Hub
+                - generic:
+                  - generic:
+                    - button
+          - list:
+            - listitem:
+              - generic:
+                - link:
+                  - /url: "#"
+                  - generic:
+                    - generic:
+                      - paragraph: More
+                - generic:
+                  - generic:
+                    - button
+  - navigation "Main menu, search and your account" [ref=f127e3]:
+    - generic [ref=f127e5]:
+      - button "Navigation menu" [ref=f127e7] [cursor=pointer]: menu
+      - link "Skip to content" [ref=f127e8] [cursor=pointer]:
+        - /url: "#site-content"
+        - text: Skip tocontent
+      - link "Return to Kaggle home page" [ref=f127e10] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f127e14]:
+      - link [ref=f127e15] [cursor=pointer]:
+        - /url: /account/login?phase=startSignInTab&returnUrl=%2Fcompetitions%2Fkuzushiji-recognition%2Fwriteups%2Fyoudaoocr-4th-place-solution
+        - button "Login" [ref=f127e16]
+      - link [ref=f127e18] [cursor=pointer]:
+        - /url: /account/login?phase=startRegisterTab&returnUrl=%2Fcompetitions%2Fkuzushiji-recognition%2Fwriteups%2Fyoudaoocr-4th-place-solution
+        - button "Sign Up" [ref=f127e19]
+  - main [ref=f127e21]:
+    - generic [ref=f127e23]:
+      - generic [ref=f127e24]: Kaggle uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic.
+      - generic [ref=f127e25]:
+        - link "Learn more" [ref=f127e26] [cursor=pointer]:
+          - /url: /cookies
+        - generic [ref=f127e28] [cursor=pointer]: OK, Got it.
+    - generic [ref=f127e29]:
+      - generic [ref=f127e31]: 4th place solution — Kuzushiji Recognition
+      - separator [ref=f127e32]
+      - generic [ref=f127e34]:
+        - generic [ref=f127e35]:
+          - heading "4th place solution" [level=1] [ref=f127e36]
+          - generic [ref=f127e37]:
+            - link [ref=f127e38] [cursor=pointer]:
+              - /url: /competitions/kuzushiji-recognition
+              - paragraph [ref=f127e40]: Kuzushiji Recognition
+            - paragraph [ref=f127e41]: Solution Writeup · 4th place · Oct 30, 2019
+        - separator [ref=f127e43]
+        - generic [ref=f127e44]:
+          - generic [ref=f127e46]:
+            - paragraph [ref=f127e47]: Thanks to all for organizers this very interesting competition. Congratulations to all who finished the competition and to the winners.
+            - paragraph [ref=f127e48]:
+              - text: "Below is an overview of my solution. code:"
+              - link "https://github.com/linhuifj/kaggle-kuzushiji-recognition (opens in a new tab)" [ref=f127e49] [cursor=pointer]:
+                - /url: https://github.com/linhuifj/kaggle-kuzushiji-recognition
+                - text: https://github.com/linhuifj/kaggle-kuzushiji-recognition
+              - text: "method: character detection -> get lines -> line recognition -> postprocessing"
+            - paragraph [ref=f127e50]:
+              - strong [ref=f127e51]: Detection
+              - text: A detector is trained to find all words in the input image. Here
+              - link "HTC(Hybrid Task Cascade) (opens in a new tab)" [ref=f127e52] [cursor=pointer]:
+                - /url: http://openaccess.thecvf.com/content_CVPR_2019/html/Chen_Hybrid_Task_Cascade_for_Instance_Segmentation_CVPR_2019_paper.html
+                - text: HTC(Hybrid Task Cascade)
+              - text: is adopted, which is the SOTA two-stage object detection method;
+            - paragraph [ref=f127e53]: Words are grouped into different lines, using the text line constructing algorithm used by CTPN;
+            - paragraph [ref=f127e54]
+            - paragraph [ref=f127e55]: Lines are cropped from the input image for line-wise recognition. When cropping the lines out, each pixel coordinate of "line top" line(the red line in the image below) is recorded for mapping the predicted positions of each word in the cropped line back to the whole page image.
+            - paragraph [ref=f127e56]
+            - paragraph [ref=f127e57]: The cropped line images are all non-slant as shown below.
+            - paragraph [ref=f127e58]:
+              - strong [ref=f127e59]: Recognition
+              - text: The lines extracted from the detection stage are resized (and padded) to dimension 32x800, and fed into a line recognition model. We take the CRNN model for line recognition. For each line, the model has 200 outputs. We trained a six-gram language model by KENLM, and use beam-search to decode the CTC output of the model. The position of each character is calculated by taking account of the coordinate of each line in the original image and the output of CTC.
+            - paragraph [ref=f127e60]:
+              - strong [ref=f127e61]: Post-processing
+              - text: We binarize each image to get the stroke of the words. For each center point calculated by the recognition stage, we find the nearest stroke and set the center point to the coordinate of the found position. This is called "center point adjustment".
+            - paragraph [ref=f127e62]: Because our lines may overlap and generate duplicate results, we use another script to remove the duplicate outputs.
+            - paragraph [ref=f127e63]:
+              - strong [ref=f127e64]: Interesting Findings
+            - list [ref=f127e65]:
+              - listitem [ref=f127e66]:
+                - paragraph [ref=f127e67]: Position Accuracy Use multitask training by adding attention loss will increase the position accuracy of the CTC output. Refer to "JOINT CTC-ATTENTION BASED END TO-END SPEECH RECOGNITION USING MULTI-TASK LEARNING" for model architecture. We found that the output of CTC has a smaller edit distance while the output of attention has higher line accuracy, but smaller edit distance is better for this task. We cannot use more than 2 layers of LSTM or the position of the result will drift and become inaccurate.
+              - listitem [ref=f127e68]:
+                - paragraph [ref=f127e69]: "Data augmentation Data augmentation is very important for line recognition model. We use CLAHE, Solarize, RandomBrightness, RandomContrast, random scale, random distort for data augmentation. The augmentated lines are shown as follows:"
+                - paragraph [ref=f127e70]
+              - listitem [ref=f127e71]:
+                - paragraph [ref=f127e72]: Regularization Dropout is added between the last layer of cnn and the first layer of lstm. Cutout is also used. The model overfits and oscillates in performance so early stopping is also very important.
+              - listitem [ref=f127e73]:
+                - paragraph [ref=f127e74]: Language model Language Model can make a slight improvement in the final score.
+              - listitem [ref=f127e75]:
+                - paragraph [ref=f127e76]: Model ensemble We do not use model ensemble.
+            - paragraph [ref=f127e77]:
+              - strong [ref=f127e78]: Logs of score
+            - table [ref=f127e79]:
+              - rowgroup [ref=f127e80]:
+                - row [ref=f127e81]:
+                  - columnheader "method" [ref=f127e82]
+                  - columnheader "public leaderboard score" [ref=f127e83]
+              - rowgroup [ref=f127e84]:
+                - row [ref=f127e85]:
+                  - cell "baseline (no dropout, no data augmentation)" [ref=f127e86]
+                  - cell "0.846" [ref=f127e87]
+                - row [ref=f127e88]:
+                  - cell "vgg + ctc + lstm, + data augmentation, no language model, no dropout" [ref=f127e89]
+                  - cell "0.877" [ref=f127e90]
+                - row [ref=f127e91]:
+                  - cell "resnet + ctc" [ref=f127e92]
+                  - cell "0.885" [ref=f127e93]
+                - row [ref=f127e94]:
+                  - cell "+ dropout" [ref=f127e95]
+                  - cell "0.905" [ref=f127e96]
+                - row [ref=f127e97]:
+                  - cell "+ adjust center" [ref=f127e98]
+                  - cell "0.915" [ref=f127e99]
+                - row [ref=f127e100]:
+                  - cell "+ lstm + attention" [ref=f127e101]
+                  - cell "0.925" [ref=f127e102]
+                - row [ref=f127e103]:
+                  - cell "+ language model" [ref=f127e104]
+                  - cell "0.928" [ref=f127e105]
+                - row [ref=f127e106]:
+                  - cell "sgd finetune" [ref=f127e107]
+                  - cell "0.932" [ref=f127e108]
+                - row [ref=f127e109]:
+                  - cell "+ cutout" [ref=f127e110]
+                  - cell "0.935" [ref=f127e111]
+                - row [ref=f127e112]:
+                  - cell "remove duplicate" [ref=f127e113]
+                  - cell "0.938" [ref=f127e114]
+            - paragraph [ref=f127e115]:
+              - strong [ref=f127e116]: Hardware
+              - text: For detection network, we use 8xm40 for 5 days, and for recognition network, we use 8x2080ti to train for one week.
+          - generic [ref=f127e117]:
+            - generic [ref=f127e118]:
+              - text: Author
+              - generic [ref=f127e119]:
+                - link "kolman's profile" [ref=f127e120] [cursor=pointer]:
+                  - /url: /linhui
+                  - generic "kolman" [ref=f127e121]
+                - generic [ref=f127e125]:
+                  - link "kolman" [ref=f127e126] [cursor=pointer]:
+                    - /url: /linhui
+                  - paragraph [ref=f127e127]: linhui
+            - separator [ref=f127e128]
+            - generic [ref=f127e129]:
+              - generic [ref=f127e130]:
+                - button "Upvote" [ref=f127e131] [cursor=pointer]:
+                  - generic [ref=f127e132]: arrow_drop_up
+                - button "21 votes" [ref=f127e133] [cursor=pointer]: "21"
+              - button "Share" [ref=f127e134] [cursor=pointer]
+              - button "Writeup actions" [ref=f127e136] [cursor=pointer]: more_horiz
+        - heading "Citation" [level=2] [ref=f127e137]
+        - paragraph [ref=f127e138]: kolman. 4th place solution. https://www.kaggle.com/competitions/kuzushiji-recognition/writeups/youdaoocr-4th-place-solution. 2019. Kaggle
+        - separator [ref=f127e139]
+        - generic [ref=f127e140]:
+          - generic [ref=f127e142]:
+            - generic [ref=f127e143]:
+              - generic [aria-hidden] [ref=f127e144]: comment
+              - heading "8 Comments" [level=2] [ref=f127e146]
+            - generic [ref=f127e149]:
+              - combobox "Select combobox. Hotness currently selected." [ref=f127e150] [cursor=pointer]:
+                - generic [ref=f127e151]: Hotness
+              - textbox [aria-hidden]: Hotness
+          - generic [ref=f127e153]:
+            - generic [ref=f127e154]:
+              - generic [ref=f127e158]:
+                - link "TheNuttyNetter's profile" [ref=f127e159] [cursor=pointer]:
+                  - /url: /thenuttynetter
+                  - generic "TheNuttyNetter" [ref=f127e160]
+                - generic [ref=f127e166]:
+                  - generic [ref=f127e167]:
+                    - link [ref=f127e168] [cursor=pointer]:
+                      - /url: /thenuttynetter
+                      - heading "TheNuttyNetter" [level=3] [ref=f127e169]
+                    - paragraph [ref=f127e172]: Competition Host
+                  - paragraph [ref=f127e174]: Posted 7 years ago
+                - generic [ref=f127e176]:
+                  - generic [ref=f127e177]:
+                    - button "Upvote" [ref=f127e178] [cursor=pointer]:
+                      - generic [ref=f127e179]: arrow_drop_up
+                    - button "1 votes" [ref=f127e180] [cursor=pointer]: "1"
+                  - button "More Options for this Comment" [ref=f127e181] [cursor=pointer]: more_vert
+                - generic [ref=f127e184]:
+                  - paragraph [ref=f127e185]: Hello,
+                  - paragraph [ref=f127e186]: Organizer here. If you wouldn't mind, can you say how much time your method takes for inference per-page-image (even a ballpark or rough estimate is fine)?
+                  - paragraph [ref=f127e187]: Best,
+                  - paragraph [ref=f127e188]: Alex.
+                - button "Reply" [ref=f127e190] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f127e191]: reply
+                - generic [ref=f127e198]:
+                  - link "kolman's profile" [ref=f127e199] [cursor=pointer]:
+                    - /url: /linhui
+                    - generic "kolman" [ref=f127e200]
+                  - generic [ref=f127e206]:
+                    - generic [ref=f127e207]:
+                      - link [ref=f127e208] [cursor=pointer]:
+                        - /url: /linhui
+                        - heading "kolman" [level=3] [ref=f127e209]
+                      - paragraph [ref=f127e212]: Topic Author
+                    - generic [ref=f127e213]:
+                      - paragraph [ref=f127e214]: Posted 7 years ago
+                      - paragraph [ref=f127e216]: · 4th in this Competition
+                  - generic [ref=f127e218]:
+                    - generic [ref=f127e219]:
+                      - button "Upvote" [ref=f127e220] [cursor=pointer]:
+                        - generic [ref=f127e221]: arrow_drop_up
+                      - button "0 votes" [ref=f127e222] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f127e223] [cursor=pointer]: more_vert
+                  - paragraph [ref=f127e227]: Less than 500ms. It could be much faster if we optimize the code and model.
+                  - button "Reply" [ref=f127e229] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f127e230]: reply
+              - separator [ref=f127e232]
+            - generic [ref=f127e233]:
+              - generic [ref=f127e237]:
+                - link "Gaurav's profile" [ref=f127e238] [cursor=pointer]:
+                  - /url: /genesis96839
+                  - generic "Gaurav" [ref=f127e239]
+                - generic [ref=f127e245]:
+                  - link [ref=f127e247] [cursor=pointer]:
+                    - /url: /genesis96839
+                    - heading "Gaurav" [level=3] [ref=f127e248]
+                  - paragraph [ref=f127e250]: Posted 6 years ago
+                - generic [ref=f127e252]:
+                  - generic [ref=f127e253]:
+                    - button "Upvote" [ref=f127e254] [cursor=pointer]:
+                      - generic [ref=f127e255]: arrow_drop_up
+                    - button "0 votes" [ref=f127e256] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f127e257] [cursor=pointer]: more_vert
+                - paragraph [ref=f127e261]: Hi. I'm curious to now that where did you get this 8x2080Ti GPU system from? Do you own this yourself?
+                - button "Reply" [ref=f127e263] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f127e264]: reply
+              - separator [ref=f127e266]
+            - generic [ref=f127e267]:
+              - generic [ref=f127e271]:
+                - link "Bryce1010's profile" [ref=f127e272] [cursor=pointer]:
+                  - /url: /bryce1010
+                  - generic "Bryce1010" [ref=f127e273]
+                - generic [ref=f127e279]:
+                  - link [ref=f127e281] [cursor=pointer]:
+                    - /url: /bryce1010
+                    - heading "Bryce1010" [level=3] [ref=f127e282]
+                  - paragraph [ref=f127e284]: Posted 7 years ago
+                - generic [ref=f127e286]:
+                  - generic [ref=f127e287]:
+                    - button "Upvote" [ref=f127e288] [cursor=pointer]:
+                      - generic [ref=f127e289]: arrow_drop_up
+                    - button "0 votes" [ref=f127e290] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f127e291] [cursor=pointer]: more_vert
+                - paragraph [ref=f127e295]: There are many better ocr detectors and recognitors , why you choose the base one CRNN?
+                - button "Reply" [ref=f127e297] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f127e298]: reply
+                - generic [ref=f127e305]:
+                  - link "kolman's profile" [ref=f127e306] [cursor=pointer]:
+                    - /url: /linhui
+                    - generic "kolman" [ref=f127e307]
+                  - generic [ref=f127e313]:
+                    - generic [ref=f127e314]:
+                      - link [ref=f127e315] [cursor=pointer]:
+                        - /url: /linhui
+                        - heading "kolman" [level=3] [ref=f127e316]
+                      - paragraph [ref=f127e319]: Topic Author
+                    - generic [ref=f127e320]:
+                      - paragraph [ref=f127e321]: Posted 4 years ago
+                      - paragraph [ref=f127e323]: · 4th in this Competition
+                  - generic [ref=f127e325]:
+                    - generic [ref=f127e326]:
+                      - button "Upvote" [ref=f127e327] [cursor=pointer]:
+                        - generic [ref=f127e328]: arrow_drop_up
+                      - button "0 votes" [ref=f127e329] [cursor=pointer]: "0"
+                    - button "More Options for this Comment" [ref=f127e330] [cursor=pointer]: more_vert
+                  - paragraph [ref=f127e334]: We choose CRNN because it is simple. Yes there are many better detectors and recognizers, so the result could be better.
+                  - button "Reply" [ref=f127e336] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f127e337]: reply
+              - separator [ref=f127e339]
+            - generic [ref=f127e340]:
+              - generic [ref=f127e344]:
+                - link "Rishabh Shukla's profile" [ref=f127e345] [cursor=pointer]:
+                  - /url: /rishi09
+                  - generic "Rishabh Shukla" [ref=f127e346]
+                - generic [ref=f127e352]:
+                  - link [ref=f127e354] [cursor=pointer]:
+                    - /url: /rishi09
+                    - heading "Rishabh Shukla" [level=3] [ref=f127e355]
+                  - paragraph [ref=f127e357]: Posted 7 years ago
+                - generic [ref=f127e359]:
+                  - generic [ref=f127e360]:
+                    - button "Upvote" [ref=f127e361] [cursor=pointer]:
+                      - generic [ref=f127e362]: arrow_drop_up
+                    - button "0 votes" [ref=f127e363] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f127e364] [cursor=pointer]: more_vert
+                - paragraph [ref=f127e368]: Great
+                - button "Reply" [ref=f127e370] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f127e371]: reply
+              - separator [ref=f127e373]
+            - generic [ref=f127e374]:
+              - generic [ref=f127e378]:
+                - link "bingfeng's profile" [ref=f127e379] [cursor=pointer]:
+                  - /url: /fengerfuture
+                  - generic "bingfeng" [ref=f127e380]
+                - generic [ref=f127e386]:
+                  - link [ref=f127e388] [cursor=pointer]:
+                    - /url: /fengerfuture
+                    - heading "bingfeng" [level=3] [ref=f127e389]
+                  - paragraph [ref=f127e391]: Posted 7 years ago
+                - generic [ref=f127e393]:
+                  - generic [ref=f127e394]:
+                    - button "Upvote" [ref=f127e395] [cursor=pointer]:
+                      - generic [ref=f127e396]: arrow_drop_up
+                    - button "0 votes" [ref=f127e397] [cursor=pointer]: "0"
+                  - button "More Options for this Comment" [ref=f127e398] [cursor=pointer]: more_vert
+                - paragraph [ref=f127e402]: great!
+                - button "Reply" [ref=f127e404] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f127e405]: reply
+              - separator [ref=f127e407]
+            - paragraph [ref=f127e414]: This comment has been deleted.
+  - alert [ref=f127e417]
