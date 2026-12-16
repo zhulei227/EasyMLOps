@@ -207,7 +207,7 @@
 |------|------|---------|
 | TabularMLPClassification | 数值标准化 + 类别 Embedding + MLP 分类，输出概率列(列名=类别标签) | y, cols, categorical_cols/numeric_cols(None=按 dtype 自动), embedding_dim, hidden_dims, dropout, epochs, batch_size, lr, random_state |
 | TabularMLP.export_onnx | ONNX 导出（v0.2.21）：双输入 num_x/cat_x 动态 batch，onnxruntime 与 torch 一致（实测 6e-08）；无 cat 列时图仅 num_x，消费方按 session.get_inputs() 喂入 |
-| TabularJEPA | 表格 JEPA 自监督预训练+微调（v0.2.21）：列遮蔽表征预测+EMA target+线性探测（冻结 trunk），继承 export_onnx/save/load；列名语义经 id2label 反查 | y(绑定), cols, hidden_dims, pretrain_epochs, epochs, jepa_ema |
+| TabularJEPA | 表格 JEPA 自监督预训练+微调（v0.2.21；0.2.33 半监督两步 API pretrain→fit）：列遮蔽表征预测+EMA target+线性探测（冻结 trunk），继承 export_onnx/save/load；列名语义经 id2label 反查 | y(绑定), cols, hidden_dims, pretrain_epochs, epochs, jepa_ema |
 | TSJEPA | 时序 JEPA 自监督预训练+forecast（v0.2.21）：表征空间遮蔽预测 + EMA target encoder，下游接线性头；与 TFT/PatchTST 接口一致（TorchForecastMixin） | time_period, forecast_horizon, patch_len, stride, d_model, pretrain_epochs, epochs, ema_momentum |
 | export_decision_onnx | 决策模型本体 ONNX 导出（v0.2.21）：laya agent.model 5 输入→logits/act（opset 14 必须），logits 6.7e-06 一致 | router, output_path, state, questions, model_name, opset_version(14) |
 | TabularMLPRegression | 同上回归版，输出 pred_name 列 | 同上 + pred_name |

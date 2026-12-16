@@ -73,7 +73,27 @@ rout2 = rp2.transform(rdf[300:].copy())
 check("reg_save_load", np.allclose(rout["pred"].values,
                                    rout2["pred"].values, atol=1e-4))
 
-# ============ 3. save/load ============
+# ============ 3. 半监督两步 API: pretrain(无标注) → fit(少量标注) ============
+print("=== 3. semi-supervised two-step ===")
+x_ss, y_ss = make_classification(n_samples=600, n_features=5,
+                                 n_informative=3, random_state=41)
+ss_df = pd.DataFrame(x_ss, columns=["a", "b", "c", "d", "e"])
+ss_df["city"] = np.random.RandomState(2).choice(["bj", "sh", "sz"], 600)
+ss_y = pd.Series(y_ss)
+ps = TabularJEPAClassification(y=ss_y[300:400], pretrain_epochs=5, epochs=40,
+                               hidden_dims=(32,))
+ps.pretrain(ss_df[:300])            # 无标注预训练（无需 y）
+check("semi_pretrain_state", ps._jepa_pretrained_state is not None and
+      len(ps._jepa_pretrain_losses_) == 5)
+ps.fit(ss_df[300:400])              # 少量标注微调（自动迁移，跳过内部预训练）
+check("semi_fit_reuses_state", ps.pretrain_losses_ == ps._jepa_pretrain_losses_)
+os_ = ps.transform(ss_df[500:600].copy())
+pos_ss = [k for k, v in ps.id2label.items() if v == 1][0]
+auc_ss = roc_auc_score(ss_y[500:600], os_[pos_ss])
+check("semi_auc", max(auc_ss, 1 - auc_ss) > 0.75,
+      "auc={:.3f}".format(auc_ss))
+
+# ============ 4. save/load ============
 print("=== 3. save/load ===")
 pipe.save(PKL)
 p2 = TabularJEPAClassification(cols="all")

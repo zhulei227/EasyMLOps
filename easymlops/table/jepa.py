@@ -147,6 +147,26 @@ class TabularJEPAClassification(TabularMLPClassification):
                          epochs=epochs, batch_size=batch_size, lr=lr,
                          random_state=random_state, **kwargs)
         self.pretrain_losses_ = []
+        self._jepa_pretrained_state = None
+        self._jepa_pretrain_losses_ = []
+
+
+    def pretrain(self, s: pd.DataFrame):
+        """半监督两步 API 第一步：无标注数据上跑 JEPA 自监督预训练。
+
+        只需列结构一致（同 cols），不需要 y。之后调用 fit(labeled_df)
+        时自动迁移预训练权重（跳过 fit 内部的预训练阶段）。
+        可先在大规模无标注行上预训练，再用少量标注行微调。
+
+        Returns:
+            self
+        """
+        self._learn_prep(s)
+        pre_model, losses = self._jepa_pretrain(s)
+        self._jepa_pretrained_state = {
+            k: v.cpu().clone() for k, v in pre_model.state_dict().items()}
+        self._jepa_pretrain_losses_ = losses
+        return self
 
     def udf_fit(self, s, **kwargs):
         from easymlops.core.tracker import pop_tracker
@@ -155,7 +175,13 @@ class TabularJEPAClassification(TabularMLPClassification):
         targets = self.y.map(self.label2id).to_numpy(dtype=np.int64)
         out_dim = self.num_class
 
-        pre_model, self.pretrain_losses_ = self._jepa_pretrain(s)
+        if self._jepa_pretrained_state is not None:
+            # 半监督两步 API: pretrain() 已跑过自监督, 直接迁移
+            pre_model = self._build_model(out_dim=self.jepa_hidden_dims[-1])
+            pre_model.load_state_dict(self._jepa_pretrained_state)
+            self.pretrain_losses_ = self._jepa_pretrain_losses_
+        else:
+            pre_model, self.pretrain_losses_ = self._jepa_pretrain(s)
         target_model = self._build_model(out_dim=out_dim)
         self._jepa_transfer(pre_model, target_model)
         self._train(self._num_array(s), self._cat_array(s), targets, out_dim,
@@ -186,6 +212,26 @@ class TabularJEPARegression(TabularMLPRegression):
                          epochs=epochs, batch_size=batch_size, lr=lr,
                          random_state=random_state, **kwargs)
         self.pretrain_losses_ = []
+        self._jepa_pretrained_state = None
+        self._jepa_pretrain_losses_ = []
+
+
+    def pretrain(self, s: pd.DataFrame):
+        """半监督两步 API 第一步：无标注数据上跑 JEPA 自监督预训练。
+
+        只需列结构一致（同 cols），不需要 y。之后调用 fit(labeled_df)
+        时自动迁移预训练权重（跳过 fit 内部的预训练阶段）。
+        可先在大规模无标注行上预训练，再用少量标注行微调。
+
+        Returns:
+            self
+        """
+        self._learn_prep(s)
+        pre_model, losses = self._jepa_pretrain(s)
+        self._jepa_pretrained_state = {
+            k: v.cpu().clone() for k, v in pre_model.state_dict().items()}
+        self._jepa_pretrain_losses_ = losses
+        return self
 
     def udf_fit(self, s, **kwargs):
         from easymlops.core.tracker import pop_tracker
@@ -194,7 +240,12 @@ class TabularJEPARegression(TabularMLPRegression):
         targets = np.asarray(self.y, dtype=np.float32)
         out_dim = 1
 
-        pre_model, self.pretrain_losses_ = self._jepa_pretrain(s)
+        if self._jepa_pretrained_state is not None:
+            pre_model = self._build_model(out_dim=self.jepa_hidden_dims[-1])
+            pre_model.load_state_dict(self._jepa_pretrained_state)
+            self.pretrain_losses_ = self._jepa_pretrain_losses_
+        else:
+            pre_model, self.pretrain_losses_ = self._jepa_pretrain(s)
         target_model = self._build_model(out_dim=out_dim)
         self._jepa_transfer(pre_model, target_model)
         self._train(self._num_array(s), self._cat_array(s), targets, out_dim,
