@@ -324,6 +324,8 @@ The Table Pipeline is the core module for tabular data processing.
 | **export_decision_onnx** | Decision model → ONNX export (v0.2.21, `easymlops.llm.export`, logits/act consistency measured 6.7e-06) |
 | **TSJEPA** | Time-series JEPA self-supervised pretraining + forecasting (v0.2.21, latent-space masked prediction + EMA target encoder, zero new deps) |
 | **TabularJEPA** | Tabular JEPA self-supervised pretraining + finetuning (v0.2.21, column-masked latent prediction + linear probing, inherits export_onnx; v0.2.33 adds semi-supervised two-step `pretrain`→`fit` API) |
+| **TextJEPA** | Text JEPA sentence classification (v0.2.21, token-masked latent prediction + EMA target, bert-tiny CPU-trainable) |
+| **I-JEPA / V-JEPA** | Image/video JEPA self-supervised pretraining + classification (v0.2.21, `easymlops.vision.jepa`, patch/frame masking + VicReg variance regularization, zero new deps) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end

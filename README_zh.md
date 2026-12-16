@@ -324,6 +324,8 @@ table.transform_single(x_test.to_dict("record")[0])
 | **export_decision_onnx** | 决策模型本体 → ONNX 导出（v0.2.21，`easymlops.llm.export`，logits/act 一致性实测 6.7e-06） |
 | **TSJEPA** | 时序 JEPA 自监督预训练 + forecast（v0.2.21，表征空间遮蔽预测 + EMA target encoder，零新依赖） |
 | **TabularJEPA** | 表格 JEPA 自监督预训练 + 微调（v0.2.21，列遮蔽表征预测 + 线性探测，继承 export_onnx；0.2.33 增半监督两步 API `pretrain`→`fit`） |
+| **TextJEPA** | 文本 JEPA 句子分类（v0.2.21，token 遮蔽表征预测 + EMA target，bert-tiny CPU 可训） |
+| **I-JEPA / V-JEPA** | 图像/视频 JEPA 自监督预训练 + 分类（v0.2.21，`easymlops.vision.jepa`，patch/帧遮蔽 + VicReg 方差正则防塌缩，零新依赖） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
 > `docs/table_pipes_demo.ipynb`，验收测试见 `tests/test_*_pipes.py`。
