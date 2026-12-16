@@ -163,7 +163,14 @@ class TSJEPA(TorchForecastMixin, PipeBase):
         predictor = self._build_predictor().to(self.device)
 
         # context: 前 75% patches; target: 后 25% patches（表征空间遮蔽预测）
-        ctx_len = max(1, int(X_tensor.shape[1] * 0.75))
+        L = X_tensor.shape[1]
+        pl = self.patch_len
+        if L < 2 * pl:
+            # 窗口不足以切出两段完整 patch → 跳过预训练（表征随机初始化）
+            self.pretrain_losses_ = []
+            self.model.load_state_dict(self.ema_model.state_dict())
+            return
+        ctx_len = min(max(pl, int(L * 0.75)), L - pl)   # 保证 target 段 >= patch_len
         pre_opt = torch.optim.AdamW(
             list(self.model.parameters()) + list(predictor.parameters()),
             lr=self.pretrain_lr)
@@ -306,3 +313,268 @@ class TSJEPA(TorchForecastMixin, PipeBase):
                 return self.head(self.encoder(x.squeeze(-1)))
 
         self.inference_model = _Inference(self.model, self.head).eval()
+
+
+class TSJEPAClassification(PipeBase):
+    """时序 JEPA 分类：自监督预训练表征 + 线性分类头（v0.2.21 新增）。
+
+    场景：窗口级状态分类 / 异常检测——用大量无标注序列做 JEPA 表征
+    预训练，再用少量窗口标签微调分类头（可配合 pretrain() 两步 API）。
+
+    标签约定：y 与序列行对齐，每个窗口取【窗末行】的标签。
+
+    Example:
+        >>> from easymlops.ts.jepa import TSJEPAClassification
+        >>> pipe = TSJEPAClassification(time_period=64, pretrain_epochs=10)
+        >>> pipe.fit(ts_df, y=y_series)          # y 与 ts_df 行对齐
+        >>> pipe.transform(ts_df)                # {'label', 'confidence'}
+    """
+
+    def __init__(self, output_col="label", input_cols=None,
+                 time_period=64, patch_len=16, stride=16,
+                 d_model=32, nhead=4, num_layers=2,
+                 pretrain_epochs=10, epochs=30,
+                 ema_momentum=0.99, lr=1e-3, pretrain_lr=1e-3,
+                 dropout=0.1, class_weight=None, random_state=42, **kwargs):
+        super().__init__(**kwargs)
+        self.output_col = output_col
+        self.input_cols = input_cols
+        self.time_period = time_period
+        self.patch_len = patch_len
+        self.stride = stride
+        self.d_model = d_model
+        self.nhead = nhead
+        self.num_layers = num_layers
+        self.pretrain_epochs = pretrain_epochs
+        self.epochs = epochs
+        self.ema_momentum = float(ema_momentum)
+        self.lr = lr
+        self.pretrain_lr = pretrain_lr
+        self.dropout = dropout
+        self.class_weight = class_weight
+        self.random_state = int(random_state)
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = None
+        self.ema_model = None
+        self.head = None
+        self.label2id = {}
+        self.id2label = {}
+        self.pretrain_losses_ = []
+
+    def _build_encoder(self):
+        """与 TSJEPA 同构的 encoder（模块级共享逻辑，勿用 mixin——
+        框架 get_params 按 __base__ 链遍历，mixin 会破坏存档字段收集）。"""
+        class _Encoder(nn.Module):
+            def __init__(self, patch_len, d_model, nhead, num_layers, dropout):
+                super().__init__()
+                self.patch_len = patch_len
+                self.proj = nn.Linear(patch_len, d_model)
+                self.pos = nn.Parameter(torch.zeros(1, 512, d_model))
+                layer = nn.TransformerEncoderLayer(
+                    d_model, nhead, dim_feedforward=d_model * 4,
+                    dropout=dropout, batch_first=True)
+                self.blocks = nn.TransformerEncoder(layer, num_layers)
+                self.norm = nn.LayerNorm(d_model)
+
+            def forward(self, x):
+                patches = x.unfold(1, self.patch_len, self.patch_len)
+                h = self.proj(patches)
+                h = h + self.pos[:, :h.size(1), :]
+                h = self.blocks(h)
+                return self.norm(h.mean(dim=1))
+
+        return _Encoder(self.patch_len, self.d_model, self.nhead,
+                        self.num_layers, self.dropout)
+
+    def _ema_update(self):
+        with torch.no_grad():
+            d = self.ema_model.state_dict()
+            for k, v in self.model.state_dict().items():
+                d[k].mul_(self.ema_momentum).add_(v, alpha=1 - self.ema_momentum)
+            self.ema_model.load_state_dict(d)
+
+    def _jepa_pretrain(self, X_tensor):
+        """表征空间遮蔽预测预训练（context 75% → 尾部 25% 表征）。"""
+        self.model = self._build_encoder().to(self.device)
+        self.ema_model = self._build_encoder().to(self.device)
+        self.ema_model.load_state_dict(self.model.state_dict())
+        for p in self.ema_model.parameters():
+            p.requires_grad_(False)
+        predictor = nn.Sequential(
+            nn.Linear(self.d_model, self.d_model), nn.GELU(),
+            nn.Linear(self.d_model, self.d_model)).to(self.device)
+        L = X_tensor.shape[1]
+        pl = self.patch_len
+        if L < 2 * pl:
+            # 窗口不足以切出两段完整 patch → 跳过预训练（表征随机初始化）
+            self.pretrain_losses_ = []
+            self.model.load_state_dict(self.ema_model.state_dict())
+            return
+        ctx_len = min(max(pl, int(L * 0.75)), L - pl)   # 保证 target 段 >= patch_len
+        pre_opt = torch.optim.AdamW(
+            list(self.model.parameters()) + list(predictor.parameters()),
+            lr=self.pretrain_lr)
+        self.pretrain_losses_ = []
+        self.model.train()
+        predictor.train()
+        for ep in range(self.pretrain_epochs):
+            pre_opt.zero_grad()
+            s_ctx = self.model(X_tensor[:, :ctx_len])
+            with torch.no_grad():
+                s_tgt = self.ema_model(X_tensor[:, ctx_len:])
+            loss = nn.functional.mse_loss(predictor(s_ctx), s_tgt)
+            loss.backward()
+            pre_opt.step()
+            self._ema_update()
+            self.pretrain_losses_.append(float(loss.detach()))
+        self.model.load_state_dict(self.ema_model.state_dict())
+
+    def _window_label(self, y_series):
+        """滑窗 + 窗末标签: X (N, L), win_y (N,)。标签可为字符串。"""
+        v = np.asarray(y_series)
+        X = [v[i:i + self.time_period]
+             for i in range(len(v) - self.time_period + 1)]
+        win_y = [v[i + self.time_period - 1]
+                 for i in range(len(v) - self.time_period + 1)]
+        return np.array(X), np.array(win_y)
+
+    def fit(self, s: pd.DataFrame, y=None, **kwargs):
+        """y 与序列行对齐；每个训练窗口取窗末行的标签。"""
+        if self.input_cols is None or len(self.input_cols) == 0:
+            numeric = s.select_dtypes(include=[np.number]).columns.tolist()
+            self.input_cols = numeric[:1] if numeric else [s.columns[0]]
+        target = s[self.input_cols[0]].values.astype(np.float32)
+        self.data_mean = np.mean(target)
+        self.data_std = np.std(target) + 1e-8
+        target_norm = (target - self.data_mean) / self.data_std
+        self.time_period = min(self.time_period, len(target_norm))
+
+        # 标签映射（y 为原始标签序列，与行对齐）
+        y_series = pd.Series(y).reset_index(drop=True)
+        labels = sorted(y_series.dropna().unique().tolist(),
+                        key=lambda v: str(v))
+        self.id2label = {i: l for i, l in enumerate(labels)}
+        self.label2id = {l: i for i, l in self.id2label.items()}
+
+        X, win_y = self._window_label(target_norm)
+        # 窗末标签取自【原始标签序列】窗末行
+        _, win_raw_y = self._window_label(y_series.values)
+        X_tensor = torch.FloatTensor(X).to(self.device)
+        y_ids = torch.LongTensor([self.label2id[v] for v in win_raw_y
+                                  if v in self.label2id]).to(self.device)
+        # 对齐: 窗末原始标签若为 NaN 则剔除该窗
+        valid = np.array([v in self.label2id for v in win_raw_y])
+        X_tensor = X_tensor[torch.from_numpy(valid).to(self.device)]
+
+        torch.manual_seed(self.random_state)
+        # Phase 1: JEPA 自监督预训练
+        self._jepa_pretrain(X_tensor)
+
+        # Phase 2: 分类头微调（冻结 encoder，线性探测）
+        self.head = nn.Linear(self.d_model, len(labels)).to(self.device)
+        weight_t = None
+        if self.class_weight:
+            weight_t = torch.FloatTensor(
+                [self.class_weight.get(self.id2label[i], 1.0)
+                 for i in range(len(labels))]).to(self.device)
+        opt = torch.optim.AdamW(self.head.parameters(), lr=self.lr)
+        criterion = nn.CrossEntropyLoss(weight=weight_t)
+        self.model.eval()
+        self.head.train()
+        for ep in range(self.epochs):
+            opt.zero_grad()
+            with torch.no_grad():
+                s_all = self.model(X_tensor)
+            out = self.head(s_all)
+            loss = criterion(out, y_ids)
+            loss.backward()
+            opt.step()
+
+        self.model.eval()
+        self.head.eval()
+        # 框架字段: forecast 版经 _after_fit_ 设置, 分类版显式补
+        self.input_col_names = list(self.input_cols)
+        self.output_col_names = [self.output_col, "confidence"]
+        return self
+
+    def _predict_last_window(self, target_norm):
+        """末窗 → (label, confidence)。"""
+        x = torch.FloatTensor(np.asarray(target_norm[-self.time_period:],
+                                         dtype=np.float32))
+        x = x.unsqueeze(0).to(self.device)
+        self.model.eval()
+        self.head.eval()
+        with torch.no_grad():
+            probs = torch.softmax(self.head(self.model(x)), -1)[0].cpu().numpy()
+        idx = int(np.argmax(probs))
+        return self.id2label[idx], float(probs[idx])
+
+    def udf_transform(self, s: pd.DataFrame, **kwargs) -> pd.DataFrame:
+        target = s[self.input_cols[0]].values.astype(np.float32)
+        target_norm = (target - self.data_mean) / self.data_std
+        if len(target_norm) >= self.time_period:
+            label, conf = self._predict_last_window(target_norm)
+        else:
+            label, conf = None, None
+        return pd.DataFrame({self.output_col: [label],
+                             "confidence": [conf]})
+
+    def udf_transform_single(self, s, **kwargs):
+        target = float(s[self.input_cols[0]]) \
+            if not isinstance(s, dict) else float(s.get(self.input_cols[0], 0))
+        # 单条语义: 累积窗口由调用方维护; 此处按可用的历史推断
+        raise Exception("use transform with the full window DataFrame")
+
+    def udf_get_params(self) -> dict:
+        import io
+        buf = io.BytesIO()
+        torch.save({"encoder": self.model.state_dict(),
+                    "head": self.head.state_dict()}, buf)
+        return {"state_bytes": buf.getvalue(),
+                "label2id": self.label2id, "id2label": self.id2label,
+                "input_cols": self.input_cols,
+                "data_mean": self.data_mean, "data_std": self.data_std,
+                "time_period": self.time_period,
+                "pretrain_losses": self.pretrain_losses_,
+                "patch_len": self.patch_len, "stride": self.stride,
+                "d_model": self.d_model, "nhead": self.nhead,
+                "num_layers": self.num_layers,
+                "pretrain_epochs": self.pretrain_epochs, "epochs": self.epochs,
+                "ema_momentum": self.ema_momentum, "lr": self.lr,
+                "pretrain_lr": self.pretrain_lr, "dropout": self.dropout,
+                "class_weight": self.class_weight,
+                "random_state": self.random_state,
+                "output_col": self.output_col}
+
+    def udf_set_params(self, params: dict):
+        import io
+        # 先恢复标量属性（重建 encoder 需要正确维度）
+        self.label2id = params["label2id"]
+        self.id2label = {int(k): v for k, v in params["id2label"].items()}
+        self.input_cols = params["input_cols"]
+        self.data_mean = params["data_mean"]
+        self.data_std = params["data_std"]
+        self.time_period = params["time_period"]
+        self.pretrain_losses_ = params["pretrain_losses"]
+        self.patch_len = params["patch_len"]
+        self.stride = params["stride"]
+        self.d_model = params["d_model"]
+        self.nhead = params["nhead"]
+        self.num_layers = params["num_layers"]
+        self.pretrain_epochs = params["pretrain_epochs"]
+        self.epochs = params["epochs"]
+        self.ema_momentum = params["ema_momentum"]
+        self.lr = params["lr"]
+        self.pretrain_lr = params["pretrain_lr"]
+        self.dropout = params["dropout"]
+        self.class_weight = params["class_weight"]
+        self.random_state = params["random_state"]
+        self.output_col = params["output_col"]
+        buf = io.BytesIO(params["state_bytes"])
+        state = torch.load(buf, map_location="cpu")
+        self.model = self._build_encoder().to(self.device)
+        self.model.load_state_dict(state["encoder"])
+        self.head = nn.Linear(self.d_model, len(self.label2id)).to(self.device)
+        self.head.load_state_dict(state["head"])
+        self.model.eval()
+        self.head.eval()
