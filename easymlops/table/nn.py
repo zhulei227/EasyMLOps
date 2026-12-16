@@ -152,14 +152,18 @@ class NNBase(TablePipeObjectBase):
                           self.hidden_dims, self.dropout, out_dim)
 
     def _train(self, x_num: np.ndarray, x_cat: np.ndarray, targets: np.ndarray, out_dim: int,
-               tracker=None):
+               tracker=None, pretrained_model=None):
         import torch
         import torch.nn as nn
         torch.manual_seed(self.random_state)
         np.random.seed(self.random_state)
         device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = device
-        self.torch_model = self._build_model(out_dim).to(device)
+        if pretrained_model is not None:
+            # 预训练模型注入(如 TabularJEPA 两阶段): 跳过随机初始化
+            self.torch_model = pretrained_model.to(device)
+        else:
+            self.torch_model = self._build_model(out_dim).to(device)
         weight_t = None
         if self.task_ == "classification" and self.class_weight:
             weight_t = torch.FloatTensor(
@@ -199,7 +203,11 @@ class NNBase(TablePipeObjectBase):
         else:
             criterion = nn.MSELoss()
             targets_t = torch.FloatTensor(targets)
-        optimizer = torch.optim.Adam(self.torch_model.parameters(), lr=self.lr,
+        # 冻结的参数(如 TabularJEPA 预训练 trunk 线性探测)不进优化器
+        trainable = [p for p in self.torch_model.parameters() if p.requires_grad]
+        if not trainable:
+            raise Exception("no trainable parameters (all frozen)")
+        optimizer = torch.optim.Adam(trainable, lr=self.lr,
                                      weight_decay=self.weight_decay)
         # early stopping: 划验证集
         eval_t = None
