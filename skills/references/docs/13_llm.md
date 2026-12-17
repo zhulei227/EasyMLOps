@@ -104,6 +104,28 @@ tuner.merge_and_export("merged")   # 合并导出完整模型(可再服务化)
 - 完整四段 demo（数据准备/微调/保存加载/预测，choice+score 混合）见
   `docs/llm_finetune_demo.py`（实测跑通 loss 1.32→0.31）
 
+## 4.1 TextJEPAClassification（文本 JEPA，v0.2.35）
+
+句级表征预测（非 token 级 MLM）的自监督预训练 + 句子分类：
+
+```python
+from easymlops.llm.text_jepa import TextJEPAClassification
+
+pipe = TextJEPAClassification(pretrain_epochs=3, epochs=15, lr=1e-2)
+pipe.pretrain(corpus)                 # 无标注语料（token 遮蔽 15% [MASK]）
+pipe.fit(labeled_df, text_col="text", y=y)
+out = pipe.transform(test_df, text_col="text")   # {'label', 'confidence'}
+```
+
+- 基于 prajjwal1/bert-tiny（4.4M，CPU 可训，需 transformers）
+- 机制：token 遮蔽 → encoder mean-pool → predictor 在表征空间预测
+  EMA target 对完整句的表征；默认冻结 trunk 线性探测
+- 实测：语义双向正确（refund 0.843 / logistics 0.527）；
+  测试 test_text_jepa.py
+- 同族变体：TSJEPA/TSJEPAClassification（ts/jepa.py）、
+  TabularJEPA（table/jepa.py）、I/V-JEPA（vision/jepa.py，
+  VicReg collapse_weight=5.0 防表征塌缩）
+
 ## 5. DecisionModelServer（服务化部署模板）
 
 ```python

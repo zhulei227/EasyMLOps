@@ -1,0 +1,99 @@
+# Changelog
+
+EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
+要点版——完整细节见各版本 git tag 与 commit。
+
+## v0.2.35（当前）
+
+- **JEPA 家族扩展**：TextJEPA（`easymlops.llm.text_jepa`，token 遮蔽句级
+  表征预测，bert-tiny CPU 可训）、I-JEPA / V-JEPA（`easymlops.vision.jepa`
+  新模块，图像 patch / 视频帧遮蔽，**VicReg 方差正则 collapse_weight=5.0
+  防表征塌缩**）；合成数据 train/test acc 1.0；test_text_jepa.py 3 +
+  test_vision_jepa.py 8
+
+## v0.2.34
+
+- **TSJEPAClassification**（`easymlops.ts.jepa`）：时序 JEPA 分类
+  （状态/异常检测），自监督表征 + 冻结 encoder 线性头；实测异常双向
+  语义正确；test_ts_jepa_cls.py 6
+
+## v0.2.33
+
+- **TabularJEPA 半监督两步 API**：`pretrain(无标注 df)` →
+  `fit(labeled_df)` 自动迁移权重；test_jepa.py 扩至 10 项
+
+## v0.2.32
+
+- **TabularJEPA**（`easymlops.table.jepa`）：表格 JEPA 自监督预训练 +
+  微调（列遮蔽表征预测 + 线性探测冻结 trunk）；NNBase._train 支持
+  pretrained_model 注入与冻结参数过滤；分类 auc 0.925
+
+## v0.2.31
+
+- **TSJEPA**（`easymlops/ts/jepa.py`）：时序 JEPA 自监督预训练 +
+  forecast（表征空间遮蔽预测 + EMA target encoder）；兼容
+  TorchForecastMixin；forecast MAE 0.348
+
+## v0.2.30
+
+- **DecisionModelPipe noul 题归一化**：laya `{noul: p}` 无 p 键 → 补 p；
+  三题型（choice/score/noul）端到端闭环；test_laya_real.py 10 项
+
+## v0.2.29
+
+- **DecisionModelPipe score 题归一化**：laya `{score, legend,
+  probabilities(idx keys)}` 无 level 键 → 补 level=legend[argmax] 并映射
+  概率键回等级名
+
+## v0.2.28
+
+- `_train_laya_decision` 支持 score 题（criteria list 分支）；
+  新增 `docs/llm_finetune_demo.py`（四段微调 demo，实测 loss
+  1.32→0.31）
+
+## v0.2.27
+
+- **LoRAFineTuner modernbert 决策模型真实 LoRA 训练**：train_decision
+  分派 model_type='laya' → marker 选项段 CE；load_laya_adapter 装回
+  推理；实测 loss 0.166→0.018、可训练 0.85%；test_laya_finetune.py 4
+
+## v0.2.26
+
+- TSBoxCox scipy>=1.15 兼容；**py3.10 双门禁**（py3.8 + py3.10 双环境
+  CI/本地验证矩阵）
+
+## v0.2.25
+
+- **export_decision_onnx**：决策模型本体 → ONNX（laya agent.model 5 输入，
+  opset 14），logits/act 一致性实测 6.7e-06
+
+## v0.2.24
+
+- export_onnx（TabularMLP 双输入动态 batch，onnx-vs-torch 6e-08）；
+  laya 真实后端修复
+
+## v0.2.23
+
+- ConformalPrediction 保形预测区间（分布无关覆盖率）；LocalStorage 测试
+
+## v0.2.22
+
+- XGBoost/CatBoost 四件套（sklearn API）+ 三引擎 StackingClassification
+
+## v0.2.21
+
+- 安全修复（eval 输入校验）；**DriftMonitor**（在线漂移监控）；
+  **ModelRegistry**（版本注册/指标门禁/回滚）；CI（GitHub Actions）；
+  LoRAFineTuner（通用 LoRA 微调接口）；laya 真实后端接入
+  （DecisionModelPipe backend='laya'）
+
+## v0.2.19-0.2.20
+
+- audit_leakage 泄漏审计（四类检查）；WaveletFeaturePipe（时序小波
+  能量特征）；TabularMLP early stopping
+
+## v0.2.4-0.2.18
+
+- 框架成型期：table/ts/nlp/ocr/automl 五线管线、TablePipeLine 组合、
+  spark/hdfs 大数据支持、distillation/stacking/adversarial validation/
+  multi-seed averaging 等进阶组件（详见各版本 git tag）
