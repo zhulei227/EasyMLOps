@@ -211,7 +211,7 @@
 | TextJEPAClassification | 文本 JEPA 句子分类（v0.2.35）：token 遮蔽 15%→encoder mean-pool→predictor 预测 EMA 完整句表征；bert-tiny CPU 可训 | pretrain(corpus)→fit(df, text_col, y) | model_id, mask_ratio, pretrain_epochs, epochs, lr, freeze_backbone |
 | IJEPAClassification | 图像 JEPA 分类（v0.2.35）：patch 网格遮蔽 30%→CNN encoder→表征预测；VicReg 方差正则（collapse_weight=5.0）防表征塌缩；label 输出为原始标签值 | pretrain(images)→fit(images, y)→transform(image) | image_size, patch_size, mask_ratio, hidden_dims, collapse_weight |
 | VJEPAClassification | 视频 JEPA 分类（v0.2.35）：随机帧遮蔽+帧级 CNN+时序 mean-pool→表征预测；同 VicReg 防塌缩 | pretrain(videos)→fit(videos, y)→transform(video) | frames, image_size, mask_ratio, collapse_weight |
-| TSJEPA | 时序 JEPA 自监督预训练+forecast（v0.2.31）：表征空间遮蔽预测 + EMA target encoder，下游接线性头；与 TFT/PatchTST 接口一致（TorchForecastMixin） | time_period, forecast_horizon, patch_len, stride, d_model, pretrain_epochs, epochs, ema_momentum |
+| TSJEPA | 时序 JEPA 自监督预训练+forecast（v0.2.31；v0.2.36 半监督两步 API pretrain→fit）：表征空间遮蔽预测 + EMA target encoder，下游接线性头；与 TFT/PatchTST 接口一致（TorchForecastMixin） | time_period, forecast_horizon, patch_len, stride, d_model, pretrain_epochs, epochs, ema_momentum |
 | export_decision_onnx | 决策模型本体 ONNX 导出（v0.2.21）：laya agent.model 5 输入→logits/act（opset 14 必须），logits 6.7e-06 一致 | router, output_path, state, questions, model_name, opset_version(14) |
 | TabularMLPRegression | 同上回归版，输出 pred_name 列 | 同上 + pred_name |
 

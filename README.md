@@ -322,7 +322,7 @@ The Table Pipeline is the core module for tabular data processing.
 | **ConformalPrediction** | Conformal prediction intervals: distribution-free coverage guarantee (v0.2.21, alpha=0.1 measured coverage 0.896) |
 | **TabularMLP.export_onnx** | Torch tabular model → ONNX export (v0.2.21, onnxruntime-vs-torch consistency measured 6e-08) |
 | **export_decision_onnx** | Decision model → ONNX export (v0.2.21, `easymlops.llm.export`, logits/act consistency measured 6.7e-06) |
-| **TSJEPA** | Time-series JEPA self-supervised pretraining + forecasting (v0.2.31, latent-space masked prediction + EMA target encoder, zero new deps) |
+| **TSJEPA** | Time-series JEPA self-supervised pretraining + forecasting (v0.2.31, latent-space masked prediction + EMA target encoder, zero new deps; v0.2.36 adds semi-supervised two-step API) |
 | **TabularJEPA** | Tabular JEPA self-supervised pretraining + finetuning (v0.2.32, column-masked latent prediction + linear probing, inherits export_onnx; v0.2.33 adds semi-supervised two-step `pretrain`→`fit` API) |
 | **TextJEPA** | Text JEPA sentence classification (v0.2.35, token-masked latent prediction + EMA target, bert-tiny CPU-trainable) |
 | **I-JEPA / V-JEPA** | Image/video JEPA self-supervised pretraining + classification (v0.2.35, `easymlops.vision.jepa`, patch/frame masking + VicReg variance regularization, zero new deps) |

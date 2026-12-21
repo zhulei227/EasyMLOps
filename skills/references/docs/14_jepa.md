@@ -17,11 +17,11 @@ Joint-Embedding Predictive Architecture（LeCun 路线）的框架内实现：
 | 表征空间损失 | 不重建像素/原值，只预测目标表征——学到更抽象的语义 |
 | EMA target encoder | 动量 0.99 缓慢跟随，防坍缩的第一道防线 |
 | 线性探测下游 | 默认冻结迁移的 trunk 只训 final 头（防小标注带偏） |
-| 两步半监督 API | `pretrain(无标注)` → `fit(少量标注)`（TabularJEPA/TextJEPA） |
+| 两步半监督 API | `pretrain(无标注)` → `fit(少量标注)`——五变体全支持（v0.2.33 TabularJEPA；v0.2.36 TSJEPA/TSJEPAClassification；TextJEPA/I-V-JEPA 内建） |
 | 模块函数勿 mixin | 框架 get_params 按 `__base__` 链遍历，插入非
   TablePipeObjectBase 子类的 mixin 会使遍历提前终止（存档缺框架字段） |
 
-## 1. TSJEPA — 时序 forecast（`easymlops/ts/jepa.py`，v0.2.31）
+## 1. TSJEPA — 时序 forecast（`easymlops/ts/jepa.py`，v0.2.31；v0.2.36 半监督）
 
 ```python
 from easymlops.ts.jepa import TSJEPA
@@ -35,9 +35,11 @@ out = pipe.transform(ts_df)          # forecast_horizon 行预测
   预测尾部 25% patches 表征
 - 兼容 TorchForecastMixin（权重持久化/单条流式 `_predict_first_step`）
 - 实测：周期序列 forecast MAE 0.348（噪声 std 0.5）
+- 半监督：`pipe.pretrain(unlabeled_ts)` → `pipe.fit(labeled_ts)`（自动迁移
+  EMA 权重）
 - 序列化：`udf_set_params` **先恢复维度属性再 load state_dict**
 
-## 2. TSJEPAClassification — 时序分类/异常检测（v0.2.34）
+## 2. TSJEPAClassification — 时序分类/异常检测（v0.2.34；v0.2.36 半监督）
 
 ```python
 from easymlops.ts.jepa import TSJEPAClassification
@@ -51,6 +53,7 @@ out = pipe.transform(ts_df)          # {'label', 'confidence'}（末窗）
   欠拟合）
 - 非 forecast 版无 `_after_fit_`——fit 显式设 `input_col_names`/
   `output_col_names`
+- 半监督：`pipe.pretrain(unlabeled_ts)` → `pipe.fit(ts_df, y=labels)`
 - 窗口 < 2×patch_len 时跳过预训练（划分防护：
   `ctx_len=min(max(patch_len,0.75L), L-patch_len)`）
 - 实测：异常段（幅值 1.6×）双向语义正确

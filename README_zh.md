@@ -322,7 +322,7 @@ table.transform_single(x_test.to_dict("record")[0])
 | **ConformalPrediction** | 保形预测区间：分布无关覆盖率保证（v0.2.21，实测 alpha=0.1 覆盖 0.896） |
 | **TabularMLP.export_onnx** | torch 表格模型 → ONNX 导出（v0.2.21，onnxruntime 与 torch 一致性实测 6e-08） |
 | **export_decision_onnx** | 决策模型本体 → ONNX 导出（v0.2.21，`easymlops.llm.export`，logits/act 一致性实测 6.7e-06） |
-| **TSJEPA** | 时序 JEPA 自监督预训练 + forecast（v0.2.31，表征空间遮蔽预测 + EMA target encoder，零新依赖） |
+| **TSJEPA** | 时序 JEPA 自监督预训练 + forecast（v0.2.31，表征空间遮蔽预测 + EMA target encoder，零新依赖；v0.2.36 增半监督两步 API） |
 | **TabularJEPA** | 表格 JEPA 自监督预训练 + 微调（v0.2.32，列遮蔽表征预测 + 线性探测，继承 export_onnx；v0.2.33 增半监督两步 API `pretrain`→`fit`） |
 | **TextJEPA** | 文本 JEPA 句子分类（v0.2.35，token 遮蔽表征预测 + EMA target，bert-tiny CPU 可训） |
 | **I-JEPA / V-JEPA** | 图像/视频 JEPA 自监督预训练 + 分类（v0.2.35，`easymlops.vision.jepa`，patch/帧遮蔽 + VicReg 方差正则防塌缩，零新依赖） |
