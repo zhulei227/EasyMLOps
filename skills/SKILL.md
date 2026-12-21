@@ -188,6 +188,7 @@ pip install "numpy<2" "Pillow<10" "torch>=1.12.0" "torchvision>=0.13.0"
 | YOLO 视觉任务 | [11_yolo.md](./references/docs/11_yolo.md) |
 | OCR 文本识别 | [12_ocr.md](./references/docs/12_ocr.md) |
 | LLM/决策模型（类 Jev 生态）与 LoRA 微调 | [13_llm.md](./references/docs/13_llm.md)；微调四段 demo：docs/llm_finetune_demo.py（choice+score 混合，实测跑通） |
+| JEPA 家族（五模态自监督表征预训练） | [14_jepa.md](./references/docs/14_jepa.md)：TSJEPA/TSJEPAClassification/TabularJEPA/TextJEPA/I-V-JEPA 统一机制+API+塌缩教训 |
 
 ## Kaggle 优胜方案挖掘（kaggle_solutions/ 子技能，离线自包含）
 
