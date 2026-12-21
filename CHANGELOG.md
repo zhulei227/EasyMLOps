@@ -3,7 +3,13 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.35（当前）
+## v0.2.36（当前）
+
+- **TSJEPA / TSJEPAClassification 半监督两步 API**：`pretrain(无标注
+  时序)` → `fit()` 自动迁移 EMA 权重——ts 线与 table/text 线 API 对齐；
+  test_ts_jepa.py 10 项 + test_ts_jepa_cls.py 9 项
+
+## v0.2.35
 
 - **JEPA 家族扩展**：TextJEPA（`easymlops.llm.text_jepa`，token 遮蔽句级
   表征预测，bert-tiny CPU 可训）、I-JEPA / V-JEPA（`easymlops.vision.jepa`

@@ -50,6 +50,21 @@ future_true = 10 * np.sin(2 * np.pi * np.arange(n, n + 7) / 24) + \
 mae = float(np.abs(out["jepa_predict"].values - future_true).mean())
 check("forecast_accuracy", mae < 2.0, "mae={:.3f}".format(mae))
 
+# ============ 2.5 半监督两步 API: pretrain(无标注) → fit ============
+print("=== 2.5 semi-supervised two-step ===")
+p_semi = TSJEPA(time_period=64, forecast_horizon=7, patch_len=16, stride=16,
+                d_model=32, nhead=4, num_layers=2,
+                pretrain_epochs=10, epochs=40)
+p_semi.pretrain(ts_df[:200])
+check("semi_pretrain_state", p_semi._jepa_pretrained_state is not None and
+      len(p_semi._jepa_pretrain_losses_) == 10)
+p_semi.fit(ts_df[200:])
+check("semi_fit_reuses_state",
+      p_semi.pretrain_losses_ == p_semi._jepa_pretrain_losses_)
+out_semi = p_semi.transform(ts_df[200:].copy())
+check("semi_forecast_works", len(out_semi) == 7 and
+      np.isfinite(out_semi["jepa_predict"].values).all())
+
 # ============ 3. save/load（跨维度恢复） ============
 print("=== 3. save/load ===")
 pipe.save(PKL)

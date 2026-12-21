@@ -77,6 +77,8 @@ class TSJEPA(TorchForecastMixin, PipeBase):
         self.model = None
         self.ema_model = None
         self.pretrain_losses_ = []
+        self._jepa_pretrained_state = None
+        self._jepa_pretrain_losses_ = []
 
     # ---- 组件 ----
 
@@ -135,6 +137,61 @@ class TSJEPA(TorchForecastMixin, PipeBase):
 
     # ---- 主流程 ----
 
+    def pretrain(self, ts_df: pd.DataFrame):
+        """半监督两步 API：无标注时序上跑 JEPA 自监督预训练。
+
+        之后调用 fit() 时自动迁移 EMA 权重（跳过 fit 内部预训练）。
+        Returns:
+            self
+        """
+        self.device = torch.device("cuda" if torch.cuda.is_available()
+                                   else "cpu")
+        if self.input_cols is None or len(self.input_cols) == 0:
+            numeric_cols = ts_df.select_dtypes(include=[np.number]).columns.tolist()
+            self.input_cols = numeric_cols[:1] if numeric_cols \
+                else [ts_df.columns[0]]
+        target = ts_df[self.input_cols[0]].values.astype(np.float32)
+        self.data_mean = np.mean(target)
+        self.data_std = np.std(target) + 1e-8
+        target_norm = (target - self.data_mean) / self.data_std
+        self.time_period = min(self.time_period,
+                               len(target_norm) - self.forecast_horizon)
+        X, _ = self._windowize(target_norm)
+        X_tensor = torch.FloatTensor(X).to(self.device)
+
+        self.model = self._build_encoder().to(self.device)
+        self.ema_model = self._build_encoder().to(self.device)
+        self.ema_model.load_state_dict(self.model.state_dict())
+        predictor = self._build_predictor().to(self.device)
+        L = X_tensor.shape[1]
+        pl = self.patch_len
+        if L < 2 * pl:
+            self.pretrain_losses_ = []
+        else:
+            ctx_len = min(max(pl, int(L * 0.75)), L - pl)
+            pre_opt = torch.optim.AdamW(
+                list(self.model.parameters()) +
+                list(predictor.parameters()), lr=self.pretrain_lr)
+            self.pretrain_losses_ = []
+            self.model.train()
+            predictor.train()
+            for ep in range(self.pretrain_epochs):
+                pre_opt.zero_grad()
+                s_ctx = self.model(X_tensor[:, :ctx_len])
+                with torch.no_grad():
+                    s_tgt = self.ema_model(X_tensor[:, ctx_len:])
+                loss = nn.functional.mse_loss(predictor(s_ctx), s_tgt)
+                loss.backward()
+                pre_opt.step()
+                self._ema_update()
+                self.pretrain_losses_.append(float(loss.detach()))
+        # EMA 权重缓存（fit 时迁移）
+        self._jepa_pretrained_state = {k: v.cpu().clone()
+                                       for k, v in
+                                       self.ema_model.state_dict().items()}
+        self._jepa_pretrain_losses_ = list(self.pretrain_losses_)
+        return self
+
     def udf_fit(self, s: pd.DataFrame, **kwargs):
         from easymlops.core.tracker import pop_tracker
         tracker = pop_tracker(kwargs)
@@ -158,6 +215,42 @@ class TSJEPA(TorchForecastMixin, PipeBase):
         self.model = self._build_encoder().to(self.device)
         self.ema_model = self._build_encoder().to(self.device)
         self.ema_model.load_state_dict(self.model.state_dict())
+        if getattr(self, "_jepa_pretrained_state", None) is not None:
+            # 半监督两步 API: pretrain() 已跑过自监督, 直接迁移 EMA 权重
+            self.model.load_state_dict({k: v.to(self.device)
+                                        for k, v in
+                                        self._jepa_pretrained_state.items()})
+            self.pretrain_losses_ = self._jepa_pretrain_losses_
+            # ============ Phase 2: 下游 forecast 微调 ============
+            head = nn.Linear(self.d_model,
+                             self.forecast_horizon).to(self.device)
+            opt = torch.optim.AdamW(list(self.model.parameters()) +
+                                    list(head.parameters()), lr=self.lr)
+            self.model.train()
+            head.train()
+            for ep in range(self.epochs):
+                opt.zero_grad()
+                out = head(self.model(X_tensor))
+                loss = nn.functional.mse_loss(out, y_tensor)
+                loss.backward()
+                opt.step()
+                if tracker is not None:
+                    tracker.log({"loss": float(loss.detach())}, step=ep + 1)
+            self.model.eval()
+            self.head = head.eval()
+
+            class _Inference(nn.Module):
+                def __init__(s, encoder, hd):
+                    super().__init__()
+                    s.encoder = encoder
+                    s.hd = hd
+
+                def forward(s, x):
+                    return s.hd(s.encoder(x.squeeze(-1)))
+
+            self.inference_model = _Inference(self.model, self.head)
+            self._after_fit_(target_norm)
+            return self
         for p in self.ema_model.parameters():
             p.requires_grad_(False)
         predictor = self._build_predictor().to(self.device)
@@ -360,6 +453,8 @@ class TSJEPAClassification(PipeBase):
         self.label2id = {}
         self.id2label = {}
         self.pretrain_losses_ = []
+        self._jepa_pretrained_state = None
+        self._jepa_pretrain_losses_ = []
 
     def _build_encoder(self):
         """与 TSJEPA 同构的 encoder（模块级共享逻辑，勿用 mixin——
@@ -438,6 +533,28 @@ class TSJEPAClassification(PipeBase):
                  for i in range(len(v) - self.time_period + 1)]
         return np.array(X), np.array(win_y)
 
+    def pretrain(self, ts_df: pd.DataFrame):
+        """半监督两步 API：无标注时序上跑 JEPA 自监督预训练（无需 y）。"""
+        if self.input_cols is None or len(self.input_cols) == 0:
+            numeric_cols = ts_df.select_dtypes(include=[np.number]).columns.tolist()
+            self.input_cols = numeric_cols[:1] if numeric_cols \
+                else [ts_df.columns[0]]
+        target = ts_df[self.input_cols[0]].values.astype(np.float32)
+        self.data_mean = np.mean(target)
+        self.data_std = np.std(target) + 1e-8
+        target_norm = (target - self.data_mean) / self.data_std
+        self.time_period = min(self.time_period, len(target_norm))
+        X, _ = self._window_label(target_norm)
+        torch.manual_seed(self.random_state)
+        self.device = torch.device("cuda" if torch.cuda.is_available()
+                                   else "cpu")
+        self._jepa_pretrain(torch.FloatTensor(X).to(self.device))
+        self._jepa_pretrained_state = {k: v.cpu().clone()
+                                       for k, v in
+                                       self.model.state_dict().items()}
+        self._jepa_pretrain_losses_ = list(self.pretrain_losses_)
+        return self
+
     def fit(self, s: pd.DataFrame, y=None, **kwargs):
         """y 与序列行对齐；每个训练窗口取窗末行的标签。"""
         if self.input_cols is None or len(self.input_cols) == 0:
@@ -467,8 +584,15 @@ class TSJEPAClassification(PipeBase):
         X_tensor = X_tensor[torch.from_numpy(valid).to(self.device)]
 
         torch.manual_seed(self.random_state)
-        # Phase 1: JEPA 自监督预训练
-        self._jepa_pretrain(X_tensor)
+        # Phase 1: JEPA 自监督预训练（pretrain() 已跑过则迁移其权重）
+        if getattr(self, "_jepa_pretrained_state", None) is not None:
+            self._jepa_pretrain(X_tensor)
+            self.model.load_state_dict({k: v.to(self.device)
+                                        for k, v in
+                                        self._jepa_pretrained_state.items()})
+            self.pretrain_losses_ = self._jepa_pretrain_losses_
+        else:
+            self._jepa_pretrain(X_tensor)
 
         # Phase 2: 分类头微调（冻结 encoder，线性探测）
         self.head = nn.Linear(self.d_model, len(labels)).to(self.device)

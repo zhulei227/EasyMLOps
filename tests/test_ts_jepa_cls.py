@@ -61,6 +61,20 @@ check("normal_pred", normal_out.iloc[0]["label"] == "normal",
       "label={} conf={:.3f}".format(normal_out.iloc[0]["label"],
                                     normal_out.iloc[0]["confidence"]))
 
+# 3.5 semi-supervised two-step API
+print("=== 3.5 semi-supervised two-step ===")
+p_semi = TSJEPAClassification(time_period=48, patch_len=16, d_model=32,
+                              nhead=4, num_layers=2, pretrain_epochs=10,
+                              epochs=200, lr=1e-2)
+p_semi.pretrain(ts_df[:300])
+check("cls_semi_pretrain_state", p_semi._jepa_pretrained_state is not None)
+p_semi.fit(ts_df[300:], y=labels[300:])
+check("cls_semi_fit_reuses_state",
+      p_semi.pretrain_losses_ == p_semi._jepa_pretrain_losses_)
+semi_out = p_semi.transform(ts_df.iloc[330:500].copy())
+check("cls_semi_works", semi_out.iloc[0]["label"] in ("abnormal", "normal"),
+      "label={}".format(semi_out.iloc[0]["label"]))
+
 # 4. save/load
 print("=== 4. save/load ===")
 pipe.save(PKL)
