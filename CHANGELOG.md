@@ -114,3 +114,14 @@ EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
   环境验证
 - 正确组合：torch 2.4.1+cpu / torchvision 0.19.1+cpu / numpy 2.2.6 /
   onnx 1.23.2 / onnxruntime 1.19.2
+
+## 环境备忘（py3.10 vnpy_env_py310）
+
+- torch 2.4.1+cpu 与 torchvision **必须严格配对 0.19.1+cpu**（0.20.1 对应
+  torch 2.5，混装 → `torchvision::nms does not exist`）；torchvision
+  0.29.x 为纯 Python 新架构，需 torch 2.10+，勿与 2.4.x 混装
+- **勿在 py3.10 安装 ultralytics/easyocr**：其依赖解析会把 torch 升到
+  2.14.1（DLL 崩）并破坏 numpy/ml_dtypes/onnx 链；yolo/ocr 线在主 py3.8
+  环境验证
+- 正确组合：torch 2.4.1+cpu / torchvision 0.19.1+cpu / numpy 2.2.6 /
+  onnx 1.23.2 / onnxruntime 1.19.2
