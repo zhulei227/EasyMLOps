@@ -326,6 +326,7 @@ The Table Pipeline is the core module for tabular data processing.
 | **TabularJEPA** | Tabular JEPA self-supervised pretraining + finetuning (v0.2.32, column-masked latent prediction + linear probing, inherits export_onnx; v0.2.33 adds semi-supervised two-step `pretrain`→`fit` API) |
 | **TextJEPA** | Text JEPA sentence classification (v0.2.35, token-masked latent prediction + EMA target, bert-tiny CPU-trainable) |
 | **I-JEPA / V-JEPA** | Image/video JEPA self-supervised pretraining + classification (v0.2.35, `easymlops.vision.jepa`, patch/frame masking + VicReg variance regularization, zero new deps) |
+| **TabPFN** | Tabular foundation model zero-shot inference (v0.2.37, `easymlops.table.tabpfn`, small-table SOTA, auc 0.967 vs MLP 0.874) |
 
 > All derived from high-frequency winning techniques mined from the bundled
 > kaggle_solutions corpus. See `docs/table_pipes_demo.ipynb` for end-to-end
