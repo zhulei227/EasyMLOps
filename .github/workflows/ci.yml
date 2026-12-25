@@ -30,11 +30,19 @@ jobs:
       # 轻量核心套件: 排除 text_embedding(HF 模型下载)/spark_hdfs(Java)/ts_all(重型)
       - name: Run test suites
         run: |
+          failed=""
           for t in test_new_pipes test_second_pipes test_third_pipes \
                    test_wave2_pipes test_wave3_pipes test_wave4_pipes \
                    test_wave5_pipes test_llm_pipes test_nn_pipes \
                    test_tabnet_pipes test_tracker test_drift_monitor; do
             echo "::group::$t"
-            python tests/$t.py
+            if ! python tests/$t.py; then
+              failed="$failed $t"
+              echo "::error::suite failed: $t"
+            fi
             echo "::endgroup::"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::failed suites:$failed"
+            exit 1
+          fi
