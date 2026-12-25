@@ -3,7 +3,22 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.36（当前）
+## v0.2.38（当前）
+
+- **ChronosForecast**（`easymlops.ts.chronos`）：时序基础模型
+  zero-shot forecast（Amazon Chronos T5，免训练冷启动，与
+  TSJEPA 训练式互补）；20 路采样均值 + seed 确定性；依赖
+  chronos-forecasting==1.5.2（勿装 2.x——要求 torch>=2.7）；
+  实测正弦 MAE 0.72；test_chronos.py 5 项
+
+## v0.2.37
+
+- **TabPFN**（`easymlops.table.tabpfn`）：表格基础模型零训练推理
+  （TabPFNClassification/Regression）；小表格（≤10k 行）SOTA——
+  实测 auc 0.967（同数据 MLP 0.874）/reg r2 0.994；依赖
+  tabpfn==2.0.9（python>=3.9，torch>=2.1 兼容框架 pin；**勿装
+  10.5.0**——要求 torch>=2.5 会破坏环境）；回归 ckpt 需手动下载
+  Prior-Labs/TabPFN-v2-reg；test_tabpfn.py 6 项
 
 - **TSJEPA / TSJEPAClassification 半监督两步 API**：`pretrain(无标注
   时序)` → `fit()` 自动迁移 EMA 权重——ts 线与 table/text 线 API 对齐；
@@ -114,6 +129,11 @@ EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
   环境验证
 - 正确组合：torch 2.4.1+cpu / torchvision 0.19.1+cpu / numpy 2.2.6 /
   onnx 1.23.2 / onnxruntime 1.19.2
+- **requirements 上界策略**：无上界的包在 CI 会解析到最新版致
+  漂移红灯（同代码上次绿下次红）——按本地实测绿组合收紧：
+  numpy>=1.24.4,<2.3 / pandas<2.1 / scipy<1.11 / sklearn<1.1 /
+  statsmodels<0.15 / arch<5.7 / dask<2024.8；新依赖（tabpfn==2.0.9 /
+  chronos-forecasting==1.5.2）装前必 --dry-run 查 Would install
 
 ## 环境备忘（py3.10 vnpy_env_py310）
 
