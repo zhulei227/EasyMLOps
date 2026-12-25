@@ -328,6 +328,7 @@ table.transform_single(x_test.to_dict("record")[0])
 | **I-JEPA / V-JEPA** | 图像/视频 JEPA 自监督预训练 + 分类（v0.2.35，`easymlops.vision.jepa`，patch/帧遮蔽 + VicReg 方差正则防塌缩，零新依赖） |
 | **TabPFN** | 表格基础模型零训练推理（v0.2.37，`easymlops.table.tabpfn`，小表格 SOTA，auc 0.967 超 MLP 0.874） |
 | **Chronos** | 时序基础模型 zero-shot forecast（v0.2.38，`easymlops.ts.chronos`，免训练冷启动，与 TSJEPA 训练式互补） |
+| **Chronos** | 时序基础模型 zero-shot forecast（v0.2.38，`easymlops.ts.chronos`，免训练冷启动，与 TSJEPA 训练式互补） |
 | **TabPFN** | 表格基础模型零训练推理（v0.2.37，`easymlops.table.tabpfn`，小表格 SOTA，auc 0.967 超 MLP 0.874） |
 
 > 以上均源自 kaggle_solutions 离线语料的高频优胜技术挖掘，端到端示例见
