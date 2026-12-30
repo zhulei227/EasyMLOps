@@ -3,7 +3,14 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.40（当前）
+## v0.2.41（当前）
+
+- **audit_labels**（`easymlops.table.validation`）：标签错误检测
+  （cleanlab 思路）——K 折 OOF 概率 × 类内自置信（StratifiedKFold +
+  pipe 工厂回调），注入 12% 错标实测召回 0.944；suggested_labels 为
+  margin 过滤弱参考（人工复核用）；test_audit_labels.py 5 项
+
+## v0.2.40
 
 - **AdaptiveConformalForecast**（`easymlops.ts.aci`）：时序自适应保形
   区间（ACI, Gibbs & Candès 2021）——分布漂移下静态 conformal 分位数
