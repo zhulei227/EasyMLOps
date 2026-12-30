@@ -19,7 +19,7 @@ from easymlops.table.classification import LGBMClassification, LogisticRegressio
 from easymlops.table.regression import LGBMRegression
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_wave2.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_wave2.pkl")
 
 
 def check(name, cond, detail=""):

@@ -10,8 +10,8 @@ import pandas as pd
 from easymlops.ocr import RapidOCRText, OCRPipeLine
 
 PASS, FAIL = [], []
-IMG = "d:/datas/share/traes/easymlops-trae/tests/_ocr_sample.png"
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_rapidocr.pkl"
+IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ocr_sample.png")
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_rapidocr.pkl")
 
 
 def check(name, cond, detail=""):
@@ -109,7 +109,7 @@ if HAS_PADDLE:
     except Exception:
         pfont = ImageFont.load_default()
     d.text((30, 70), "Hello easymlops 12345", fill="black", font=pfont)
-    PIMG = "d:/datas/share/traes/easymlops-trae/tests/_paddle_sample.png"
+    PIMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_paddle_sample.png")
     img_p.save(PIMG)
     pdf = pd.DataFrame({"image_path": [PIMG]})
 
@@ -142,7 +142,7 @@ except ImportError:
 
 if HAS_STRUCT:
     # 复用 _paddle_sample.png(纯文本) + 生成带表格的图
-    SIMG = "d:/datas/share/traes/easymlops-trae/tests/_structure_sample.png"
+    SIMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_structure_sample.png")
     from PIL import Image, ImageDraw, ImageFont
     img_s = Image.new("RGB", (500, 300), "white")
     ds = ImageDraw.Draw(img_s)
@@ -227,7 +227,7 @@ if HAS_STRUCT:
     except Exception:
         vfont = ImageFont.load_default()
     dv.text((20, 40), "mock doc", fill="black", font=vfont)
-    VIMG = "d:/datas/share/traes/easymlops-trae/tests/_vlm_sample.png"
+    VIMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_vlm_sample.png")
     img_v.save(VIMG)
     vdf = pd.DataFrame({"image_path": [VIMG]})
 

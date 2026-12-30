@@ -213,10 +213,10 @@ except Exception as e:
 
 # ============ 10. save/load(SeasonalMean profile 持久化) ============
 print("=== 10. save/load ===")
-sm.save("d:/datas/share/traes/easymlops-trae/tests/ts_p1_sm.pkl")
+sm.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p1_sm.pkl"))
 sm_loaded = SeasonalMean(cols=["value"], period=7, per_group=True, mode="both",
                          group_cols=["group"], time_col="date")
-sm_loaded.load("d:/datas/share/traes/easymlops-trae/tests/ts_p1_sm.pkl")
+sm_loaded.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p1_sm.pkl"))
 before = sm.transform(seasonal)
 after = sm_loaded.transform(seasonal)
 check("seasonal_profile_persisted",
@@ -239,7 +239,7 @@ check("parallel_cols_present",
 check("parallel_rows_kept", list(pout.index) == list(data.index))
 psingle = par.transform_single(dict(data.iloc[0]))
 check("parallel_single_keys", expect_cols.issubset(set(psingle.keys())))
-par_path = "d:/datas/share/traes/easymlops-trae/tests/ts_p1_parallel.pkl"
+par_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p1_parallel.pkl")
 par.save(par_path)
 par_loaded = TSPipeLine()
 par_loaded.load(par_path)

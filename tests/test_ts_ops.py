@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # TS 基础操作测试: 分组语义/批单一致性/auto_test/save-load/防泄漏
+import os
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -236,17 +237,17 @@ pipe.pipe(LagFeature(cols=["value"], lags=[1], group_cols=["group"], time_col="d
     .pipe(RollingFeature(cols=["value"], window=3, stats=["mean"], group_cols=["group"], time_col="date"))
 pipe.fit(train)
 before = pipe.transform(test)
-pipe.save("d:/datas/share/traes/easymlops-trae/tests/ts_ops_model.pkl")
+pipe.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_ops_model.pkl"))
 loaded = TSPipeLine()
-loaded.load("d:/datas/share/traes/easymlops-trae/tests/ts_ops_model.pkl")
+loaded.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_ops_model.pkl"))
 after = loaded.transform(test)
 check("ts_save_load_consistent",
       np.allclose(before["value_roll3_mean"].to_numpy(), after["value_roll3_mean"].to_numpy()) and
       np.allclose(before["value_lag1"].to_numpy(), after["value_lag1"].to_numpy()))
 
-inv.save("d:/datas/share/traes/easymlops-trae/tests/ts_ops_inv.pkl")
+inv.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_ops_inv.pkl"))
 inv_loaded = TSDiff(cols=["value"], periods=1, inverse=True, group_cols=["group"], time_col="date")
-inv_loaded.load("d:/datas/share/traes/easymlops-trae/tests/ts_ops_inv.pkl")
+inv_loaded.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_ops_inv.pkl"))
 r2 = inv_loaded.transform(diff_out)
 check("diff_seed_persisted", np.allclose(r2["value"].to_numpy(), restored["value"].to_numpy()))
 

@@ -9,7 +9,7 @@ import pandas as pd
 from sklearn.datasets import make_classification, make_regression
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_drift.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_drift.pkl")
 
 
 def check(name, cond, detail=""):
@@ -56,7 +56,7 @@ print("=== 3. tracker + alert ===")
 from easymlops.core.tracker import Tracker
 
 t = Tracker(mode="offline", experiment_name="drift-test",
-            log_dir="d:/datas/share/traes/easymlops-trae/tests/_tmp_drift_logs")
+            log_dir=os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_drift_logs"))
 alerts = []
 m2 = DriftMonitor(reference_df=ref, tracker=t,
                   alert_callback=lambda r: alerts.append(r), random_state=9)
@@ -64,7 +64,7 @@ m2.watch(shifted)
 m2.watch(same)
 t.summary()
 check("tracker_logged", os.path.exists(
-    "d:/datas/share/traes/easymlops-trae/tests/_tmp_drift_logs"), )
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_drift_logs")), )
 check("alert_fired_once", len(alerts) == 1,
       "alerts={}".format(len(alerts)))
 check("history_recorded", len(m2.history_) == 2)

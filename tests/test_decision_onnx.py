@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
 PASS, FAIL = [], []
-ONNX_PATH = "d:/datas/share/traes/easymlops-trae/tests/_tmp_decision.onnx"
+ONNX_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_decision.onnx")
 
 
 def check(name, cond, detail=""):

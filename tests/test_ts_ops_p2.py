@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # TS P2 操作测试: 百分比变化/对数收益/BoxCox/skew-kurt/滚动相关/傅里叶/STL/熵/Hurst
+import os
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -250,9 +251,9 @@ except Exception as e:
 
 # ============ 10. save/load(TSBoxCox lambda 持久化) ============
 print("=== 10. save/load ===")
-bc.save("d:/datas/share/traes/easymlops-trae/tests/ts_p2_bc.pkl")
+bc.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p2_bc.pkl"))
 bc_loaded = TSBoxCox(cols=["value"], method="auto", group_cols=["group"], time_col="date")
-bc_loaded.load("d:/datas/share/traes/easymlops-trae/tests/ts_p2_bc.pkl")
+bc_loaded.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p2_bc.pkl"))
 before = bc.transform(test)
 after = bc_loaded.transform(test)
 check("boxcox_lambda_persisted",

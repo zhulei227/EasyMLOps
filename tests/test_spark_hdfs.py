@@ -17,7 +17,7 @@ from easymlops.table.nn import TabularMLPClassification
 from easymlops.table.preprocessing import FillNa
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_spark.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_spark.pkl")
 
 
 def check(name, cond, detail=""):

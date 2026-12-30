@@ -11,7 +11,7 @@ from sklearn.datasets import make_classification, make_regression
 from easymlops.table.nn import TabNetClassification, TabNetRegression
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_tabnet.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_tabnet.pkl")
 
 
 def check(name, cond, detail=""):

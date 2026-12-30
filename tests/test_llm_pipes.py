@@ -16,7 +16,7 @@ from easymlops.llm import DecisionModelPipe, LoRAFineTuner
 from easymlops import TablePipeLine
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_llm.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_llm.pkl")
 
 QUESTIONS = [
     {"name": "intent", "type": "choice", "instructions": "用户意图",
@@ -167,7 +167,7 @@ except ImportError:
 
 if HAS_FT_DEPS:
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
-    TINY_DIR = "d:/datas/share/traes/easymlops-trae/tests/_tiny_lm"
+    TINY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tiny_lm")
     if not os.path.isdir(TINY_DIR):
         from transformers import GPT2Config, GPT2LMHeadModel
         cfg = GPT2Config(vocab_size=256, n_positions=64, n_embd=32, n_layer=2, n_head=2)
@@ -198,7 +198,7 @@ if HAS_FT_DEPS:
         {"prompt": "route: where is my order\n", "completion": "answer: logistics\n"},
         {"prompt": "route: angry complaint\n", "completion": "answer: other\n"},
     ]
-    OUT_DIR = "d:/datas/share/traes/easymlops-trae/tests/_lora_out"
+    OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_lora_out")
     result = tuner.train_sft(samples, output_dir=OUT_DIR, epochs=1, lr=5e-4, batch_size=2)
     check("ft_train_sft", result["steps"] >= 2 and
           os.path.exists(os.path.join(OUT_DIR, "adapter_config.json")))
@@ -206,7 +206,7 @@ if HAS_FT_DEPS:
     model = tuner.load_adapter(OUT_DIR)
     check("ft_load_adapter", model is not None)
     # merge_and_export
-    merged_dir = "d:/datas/share/traes/easymlops-trae/tests/_lora_merged"
+    merged_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_lora_merged")
     tuner.merge_and_export(merged_dir)
     check("ft_merge_export", os.path.exists(os.path.join(merged_dir, "config.json")))
     # 清理

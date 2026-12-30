@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import os
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -33,7 +34,7 @@ y_preds_dict = {
     "Model_B": np.random.rand(15),
     "Model_C": np.random.rand(15)
 }
-best_scores = plot_pr_curve(y_true, y_preds_dict, bins=5, save_path="d:/datas/share/traes/easymlops-trae/tests/pr_curve.png")
+best_scores = plot_pr_curve(y_true, y_preds_dict, bins=5, save_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "pr_curve.png"))
 print("Best scores:")
 for model_name, scores in best_scores.items():
     print(f"  {model_name}: F1={scores['best_f1']:.4f}, threshold={scores['best_threshold']:.4f}")
@@ -51,7 +52,7 @@ y_preds_dict_roc = {
     "Model_B": np.random.rand(15),
     "Model_C": np.random.rand(15)
 }
-aucs = plot_roc_curve(y_true, y_preds_dict_roc, bins=5, save_path="d:/datas/share/traes/easymlops-trae/tests/roc_curve.png")
+aucs = plot_roc_curve(y_true, y_preds_dict_roc, bins=5, save_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "roc_curve.png"))
 print("AUCs:")
 for model_name, auc in aucs.items():
     print(f"  {model_name}: AUC={auc:.4f}")

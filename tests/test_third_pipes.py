@@ -14,7 +14,7 @@ from easymlops.table.feature_selection import NullImportanceFilter, RFEFilter
 from easymlops.table.text_features import TextTfidfSvd
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_third_pipes.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_third_pipes.pkl")
 
 
 def check(name, cond, detail=""):

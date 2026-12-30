@@ -15,7 +15,7 @@ from easymlops.table.feature_selection import CorrFilter
 from easymlops.table.core import TablePipeLine
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_second_pipes.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_second_pipes.pkl")
 
 
 def check(name, cond, detail=""):

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_tsc.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_tsc.pkl")
 
 
 def check(name, cond, detail=""):

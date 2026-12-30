@@ -10,7 +10,7 @@ from sklearn.datasets import make_classification, make_regression
 from sklearn.metrics import roc_auc_score, mean_squared_error
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_xgbcat.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_xgbcat.pkl")
 
 
 def check(name, cond, detail=""):

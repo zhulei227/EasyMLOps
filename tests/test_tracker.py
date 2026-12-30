@@ -12,7 +12,7 @@ from sklearn.datasets import make_classification
 from easymlops.core import Tracker, pop_tracker
 
 PASS, FAIL = [], []
-LOG_DIR = "d:/datas/share/traes/easymlops-trae/tests/_tmp_tracker_logs"
+LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_tracker_logs")
 
 
 def check(name, cond, detail=""):

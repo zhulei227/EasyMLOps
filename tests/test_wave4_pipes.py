@@ -14,7 +14,7 @@ from easymlops.table.features import PolynomialInteractionPipe
 from easymlops.table.postprocess import ThresholdOptimization
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_wave4.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_wave4.pkl")
 
 
 def check(name, cond, detail=""):

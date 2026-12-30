@@ -10,7 +10,7 @@ import pandas as pd
 from easymlops.table.validation import audit_leakage
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_wave5.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_wave5.pkl")
 
 
 def check(name, cond, detail=""):

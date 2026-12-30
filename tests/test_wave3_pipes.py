@@ -15,7 +15,7 @@ from easymlops.table.nn import TabularMLPClassification
 from easymlops.ts.features import FFTSpectralFeature
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_wave3.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_wave3.pkl")
 
 
 def check(name, cond, detail=""):

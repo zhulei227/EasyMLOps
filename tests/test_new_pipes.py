@@ -15,7 +15,7 @@ from easymlops.table.regression import LGBMRegression
 from easymlops import TablePipeLine
 
 PASS, FAIL = [], []
-PKL = "d:/datas/share/traes/easymlops-trae/tests/_tmp_new_pipes.pkl"
+PKL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_new_pipes.pkl")
 
 
 def check(name, cond, detail=""):

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # 新增诊断能力测试：PSI/KS/Lift/评分卡刻度、重采样、sample_weight、概率校准、漂移监控
 # 重点：所有 pipe 均通过 auto_test 一致性检查
+import os
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -128,9 +129,9 @@ check("drift_detected_on_shift", monitor.last_drift_cols_ == ["a"],
       f"drift_cols={monitor.last_drift_cols_}")
 
 # save/load 一致性
-table.save("d:/datas/share/traes/easymlops-trae/tests/diag_model.pkl")
+table.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "diag_model.pkl"))
 online = TablePipeLine()
-online.load("d:/datas/share/traes/easymlops-trae/tests/diag_model.pkl")
+online.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "diag_model.pkl"))
 reload_out = online.transform(x_test)
 check("save_load_consistent",
       np.allclose(reload_out[pos_col].values, calibrated[pos_col].values))

@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
 PASS, FAIL = [], []
-ADAPTER = "d:/datas/share/traes/easymlops-trae/tests/_tmp_laya_ft"
+ADAPTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_laya_ft")
 
 
 def check(name, cond, detail=""):

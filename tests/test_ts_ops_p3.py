@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # TS P3 操作测试: 统计模型(ARIMA/SARIMA/ARIMAX/SARIMAX 分组迁移 + GARCH)
+import os
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -195,10 +196,10 @@ check("pipeline_arima_rows_and_col",
 # ============ 8. save/load(模型对象持久化) ============
 print("=== 8. save/load ===")
 before = gpipe.transform(test_sorted)
-gpipe.save("d:/datas/share/traes/easymlops-trae/tests/ts_p3_arima.pkl")
+gpipe.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p3_arima.pkl"))
 loaded = ArimaRegression(input_cols=["value"], p=1, d=1, q=1,
                          group_cols=["group"], time_col="date")
-loaded.load("d:/datas/share/traes/easymlops-trae/tests/ts_p3_arima.pkl")
+loaded.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ts_p3_arima.pkl"))
 after = loaded.transform(test_sorted)
 check("arima_model_persisted",
       np.allclose(before["arima_predict"].to_numpy(), after["arima_predict"].to_numpy()))

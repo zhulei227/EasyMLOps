@@ -11,7 +11,7 @@ import pandas as pd
 from sklearn.datasets import make_classification
 
 PASS, FAIL = [], []
-REG_DIR = "d:/datas/share/traes/easymlops-trae/tests/_tmp_registry"
+REG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_registry")
 
 
 def check(name, cond, detail=""):

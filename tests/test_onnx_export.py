@@ -10,7 +10,7 @@ import pandas as pd
 from sklearn.datasets import make_classification, make_regression
 
 PASS, FAIL = [], []
-ONNX_PATH = "d:/datas/share/traes/easymlops-trae/tests/_tmp_export.onnx"
+ONNX_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_export.onnx")
 
 
 def check(name, cond, detail=""):
