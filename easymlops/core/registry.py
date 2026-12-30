@@ -80,11 +80,15 @@ class ModelRegistry(object):
         import pickle
         with open(self._pipe_path(name, version), "wb") as f:
             pickle.dump(pipe, f)
+        import easymlops
         meta = {"name": name, "version": version,
                 "metrics": metrics or {}, "tags": tags or [],
                 "stage": None,
                 "pipe_class": "{}.{}".format(pipe.__class__.__module__,
-                                             pipe.__class__.__name__)}
+                                             pipe.__class__.__name__),
+                # pickle 恢复隐式绑定创建时的类定义, 显式记录库版本供
+                # load 时比对告警(升级后旧版本兼容性无承诺)
+                "easymlops_version": easymlops.__version__}
         self._write_json(self._meta_path(name, version), meta)
         return version
 
@@ -121,6 +125,17 @@ class ModelRegistry(object):
             if not versions:
                 raise Exception("no versions registered for '{}'".format(name))
             version = max(v["version"] for v in versions)
+        meta = self._read_json(self._meta_path(name, version)) \
+            if os.path.exists(self._meta_path(name, version)) else {}
+        reg_ver = meta.get("easymlops_version")
+        if reg_ver:
+            import easymlops
+            if reg_ver != easymlops.__version__:
+                print("[registry] warning: '{}' v{} was registered under "
+                      "easymlops {}, but current is {} - pickle recovery "
+                      "relies on class definitions, please verify behavior "
+                      "or re-register".format(
+                          name, version, reg_ver, easymlops.__version__))
         pipe_path = self._pipe_path(name, version)
         if not os.path.exists(pipe_path):
             raise Exception("artifact missing for '{}' v{}".format(name, version))

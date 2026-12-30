@@ -2,6 +2,7 @@
 # ModelRegistry 验收 (v0.2.21): 版本化注册/门禁/回滚/清单/删除
 import os
 import shutil
+import json
 import sys
 sys.path.insert(0, "d:/datas/share/traes/easymlops-trae")
 
@@ -50,6 +51,31 @@ v1 = reg.register(pipe_v1, "churn_lgbm", metrics={"auc": 0.90},
 v2 = reg.register(pipe_v2, "churn_lgbm", metrics={"auc": 0.95},
                   tags=["tuned"])
 check("register_versions", v1 == 1 and v2 == 2, "v1={} v2={}".format(v1, v2))
+
+# ============ 1.5 easymlops 版本追踪 (v0.2.21 增强) ============
+print("=== 1.5 easymlops version tracking ===")
+import easymlops
+meta_v1 = reg.list_versions("churn_lgbm")[0]
+check("meta_records_version",
+      meta_v1.get("easymlops_version") == easymlops.__version__,
+      "recorded={}".format(meta_v1.get("easymlops_version")))
+# 版本不一致告警路径(load 应打印 warning 且仍恢复)
+meta_path = os.path.join(REG_DIR, "churn_lgbm", "v1", "meta.json")
+with open(meta_path, encoding="utf-8") as f:
+    m = json.load(f)
+m["easymlops_version"] = "0.0.1"
+with open(meta_path, "w", encoding="utf-8") as f:
+    json.dump(m, f)
+import io as _io
+import contextlib
+buf = contextlib.redirect_stderr(_io.StringIO())
+with buf:
+    p_warn = reg.load("churn_lgbm", version=1)
+check("version_mismatch_warn_loads", p_warn is not None)
+# 恢复真实版本号
+m["easymlops_version"] = easymlops.__version__
+with open(meta_path, "w", encoding="utf-8") as f:
+    json.dump(m, f)
 versions = reg.list_versions("churn_lgbm")
 check("list_versions", len(versions) == 2 and
       versions[0]["metrics"]["auc"] == 0.90 and

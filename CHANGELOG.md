@@ -3,7 +3,14 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.38（当前）
+## v0.2.39（当前）
+
+- **Registry 版本追踪**：register 的 meta.json 显式记录
+  `easymlops_version`（pickle 恢复隐式绑定创建时类定义，显式化版本
+  依赖）；load 时比对当前版本不一致打印 warning（不硬拒）；生产建议
+  pin 库版本 + 升级后重新 register；test_registry.py 补 2 项断言
+
+## v0.2.38
 
 - **ChronosForecast**（`easymlops.ts.chronos`）：时序基础模型
   zero-shot forecast（Amazon Chronos T5，免训练冷启动，与
