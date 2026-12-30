@@ -3,7 +3,16 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.39（当前）
+## v0.2.40（当前）
+
+- **AdaptiveConformalForecast**（`easymlops.ts.aci`）：时序自适应保形
+  区间（ACI, Gibbs & Candès 2021）——分布漂移下静态 conformal 分位数
+  失效，ACI 在线更新失败率（err 反馈 → alpha 降 → q 变宽）；包装任意
+  forecast pipe（TSJEPA/ChronosForecast），calibrate 滚窗残差校准 +
+  update 在线反馈 + coverage_report；实测漂移段幅值 1.8×：q 1.86→15.02
+  自适应追漂移；save/load 含在线状态；test_aci.py 7 项（py3.10）
+
+## v0.2.39
 
 - **Registry 版本追踪**：register 的 meta.json 显式记录
   `easymlops_version`（pickle 恢复隐式绑定创建时类定义，显式化版本
