@@ -160,6 +160,7 @@
 |------|------|---------|
 | group_kfold_eval | GroupKFold 分组防泄漏 CV 评估（同一实体不跨折） | build_model, x, y, groups, cv, task |
 | audit_leakage | 数据泄漏审计（v0.2.18，第五波语料热度 80/34 全场最高）：目标泄漏(|corr|>阈值)/分布漂移(std 归一)/时间乱序/train-test 重复行四类检查，返回 warnings+suspect_cols | train_df, y, test_df, time_col, corr_threshold |
+| audit_labels | 标签错误检测（v0.2.41，cleanlab 思路）：StratifiedKFold K 折 OOF 概率×类内自置信（阈值=类内均值），注入 12% 错标召回 0.944；suggested_labels margin=0.3 弱参考需人工复核 | df, y, pipe=callable(y_fold)工厂回调, n_splits |
 
 ## 预测后处理 (postprocess，v0.2.5)
 
