@@ -330,6 +330,7 @@ The Table Pipeline is the core module for tabular data processing.
 | **Chronos** | Time-series foundation model zero-shot forecasting (v0.2.38, `easymlops.ts.chronos`, training-free cold-start, complements TSJEPA) |
 | **ACI Intervals** | Adaptive conformal prediction intervals for time series (v0.2.40, `easymlops.ts.aci`, online failure-rate adaptation under drift, Gibbs & Candès 2021) |
 | **audit_labels** | Label error detection (v0.2.41, `easymlops.table.validation`, cleanlab-style K-fold OOF self-confidence, recall 0.944 on 12% injected noise) |
+| **SHAP Explanations** | Native TreeSHAP interface for the three GBDT engines (v0.2.42, `easymlops.table.explain`, zero new deps, per-feature contributions) |
 | **Chronos** | Time-series foundation model zero-shot forecasting (v0.2.38, `easymlops.ts.chronos`, training-free cold-start, complements TSJEPA) |
 | **TabPFN** | Tabular foundation model zero-shot inference (v0.2.37, `easymlops.table.tabpfn`, small-table SOTA, auc 0.967 vs MLP 0.874) |
 

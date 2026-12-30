@@ -330,6 +330,7 @@ table.transform_single(x_test.to_dict("record")[0])
 | **Chronos** | 时序基础模型 zero-shot forecast（v0.2.38，`easymlops.ts.chronos`，免训练冷启动，与 TSJEPA 训练式互补） |
 | **ACI 保形区间** | 时序自适应保形预测区间（v0.2.40，`easymlops.ts.aci`，漂移下在线更新失败率，Gibbs & Candès 2021） |
 | **audit_labels** | 标签错误检测（v0.2.41，`easymlops.table.validation`，cleanlab 思路 K 折 OOF 自置信，注入 12% 错标召回 0.944） |
+| **SHAP 可解释性** | 三引擎原生 TreeSHAP 接口（v0.2.42，`easymlops.table.explain`，零新依赖，特征贡献排序） |
 | **Chronos** | 时序基础模型 zero-shot forecast（v0.2.38，`easymlops.ts.chronos`，免训练冷启动，与 TSJEPA 训练式互补） |
 | **TabPFN** | 表格基础模型零训练推理（v0.2.37，`easymlops.table.tabpfn`，小表格 SOTA，auc 0.967 超 MLP 0.874） |
 

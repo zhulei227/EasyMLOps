@@ -3,7 +3,16 @@
 EasyMLOps 版本历史（PyPI: https://pypi.org/project/easymlops/）。
 要点版——完整细节见各版本 git tag 与 commit。
 
-## v0.2.41（当前）
+## v0.2.42（当前）
+
+- **PipeExplainer**（`easymlops.table.explain`）：三引擎 SHAP 可解释性
+  接口——**零新依赖**（引擎原生 TreeSHAP：LightGBM pred_contrib /
+  XGBoost pred_contribs / CatBoost ShapValues）；shap_values 输出
+  DataFrame（特征 SHAP + expected_value；LGBM 二分类取正类半段），
+  top_features 单样本贡献排序；实测三引擎 top1 特征一致；仅支持数值
+  特征（类别列先过 pipeline 编码）；test_explain.py 12 项（py3.10）
+
+## v0.2.41
 
 - **audit_labels**（`easymlops.table.validation`）：标签错误检测
   （cleanlab 思路）——K 折 OOF 概率 × 类内自置信（StratifiedKFold +
